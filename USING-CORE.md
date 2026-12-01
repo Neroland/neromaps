@@ -20,7 +20,7 @@ Core is consumed per cell as `za.co.neroland.nerolandcore:nerolandcore-<loader>-
 from:
 
 1. `mavenLocal()` — run Core's `publishToMavenLocal` for local development, or
-2. GitHub Packages (`NerolandCoreGitHubPackages` in `stonecutter.gradle`) — needs `gpr.user` / `gpr.key`
+2. GitHub Packages (`NerolandCoreGitHubPackages` in `stonecutter.gradle.kts`) — needs `gpr.user` / `gpr.key`
    Gradle properties, or `GITHUB_ACTOR` / `GITHUB_TOKEN` in the environment (CI has both).
 
 ## Core APIs NeroMaps uses

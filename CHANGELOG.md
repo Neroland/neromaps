@@ -6,6 +6,14 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-01
+
+### Changed
+
+- Build: every Gradle script is now Kotlin DSL (`settings.gradle.kts`, `stonecutter.gradle.kts` and each loader's
+  `build.gradle.kts`). The conversion is one to one: the jars, their contents and the build tasks are unchanged. The
+  inert root `build.gradle` is now an inert `build.gradle.kts`, kept so Dependabot finds the Gradle project.
+
 ## [0.4.0] - 2026-11-27
 
 ### Added
