@@ -6,10 +6,13 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.4.1] - 2026-12-01
+## [0.4.1] - 2026-12-02
 
 ### Changed
 
+- Build: the Gradle scripts now use the shared Neroland convention plugins (`za.co.neroland.*` from
+  [neroland-gradle](https://github.com/Neroland/neroland-gradle)), so they hold only what NeroMaps does differently.
+  The jars are unchanged.
 - Build: every Gradle script is now Kotlin DSL (`settings.gradle.kts`, `stonecutter.gradle.kts` and each loader's
   `build.gradle.kts`). The conversion is one to one: the jars, their contents and the build tasks are unchanged. The
   inert root `build.gradle` is now an inert `build.gradle.kts`, kept so Dependabot finds the Gradle project.
