@@ -105,6 +105,10 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 
 ## Conventions
 
+- **Shared build conventions.** The scripts apply the `za.co.neroland.*` convention plugins from
+  [neroland-gradle](https://github.com/Neroland/neroland-gradle) (`settings`, `controller`, `neoforge`, `forge`,
+  `fabric`) and hold only what this mod does differently, through the `neroland { }` extension. Change shared build
+  behaviour in neroland-gradle, not here; plugin and loader-tool versions are pinned there.
 - **Core floor is derived, never hardcoded.** `nerolandcore_version_range: "[${nerolandcoreVersion},2.0)"` in
   the NeoForge and Forge builds, `">=${nerolandcore_version} <2.0.0"` in `fabric.mod.json`. Pin
   `nerolandcore_version` to a tagged Core release.
