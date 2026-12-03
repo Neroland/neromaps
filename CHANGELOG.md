@@ -6,6 +6,14 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-03
+
+### Changed
+
+- Build: the Gradle scripts use neroland-gradle 0.2.0. Maven Central dependencies are fetched through Google's
+  mirror first, so release builds stall less often when Maven Central is slow (`-Pneroland.centralMirror=false`
+  turns the mirror off).
+
 ## [0.4.2] - 2026-12-03
 
 ### Fixed
