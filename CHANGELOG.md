@@ -6,6 +6,10 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The GitHub wiki copy of each page now opens with a link to the same page on nerolandmc.net (wiki publish workflow only; the mod is unchanged).
+
 ## [0.4.2] - 2026-12-03
 
 ### Fixed
