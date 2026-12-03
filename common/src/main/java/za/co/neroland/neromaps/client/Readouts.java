@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.LightLayer;
 
@@ -12,6 +13,8 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
 /**
  * The minimap's text readouts (coordinates, facing, biome, dimension, time, light), each toggled separately.
  * Computed once per tick and rebuilt only when a value changes, so a still player costs no string building. The
+ * translated lines (facing, biome, dimension, light) are also rebuilt when the client language changes: a language
+ * change installs a new {@link Language} instance, so an identity check is enough and needs no loader event. The
  * strings are drawn on the client only and never logged or stored.
  */
 public final class Readouts {
@@ -38,6 +41,8 @@ public final class Readouts {
     private static String time = "";
     private static int lastLight = -1;
     private static String light = "";
+    /** The language the translated lines were built with; a different instance means the player switched language. */
+    private static Language lastLanguage;
 
     private static final String[] DIRS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 
@@ -46,6 +51,11 @@ public final class Readouts {
 
     public static void update(Minecraft mc, ClientLevel level, LocalPlayer player) {
         MinimapSettings s = ClientMap.SETTINGS;
+        Language lang = Language.getInstance();
+        if (lang != lastLanguage) {
+            lastLanguage = lang;
+            invalidateTranslated();
+        }
         int n = 0;
         BlockPos pos = player.blockPosition();
         if (s.showCoords) {
@@ -117,6 +127,14 @@ public final class Readouts {
             LINES[n++] = light;
         }
         count = n;
+    }
+
+    /** Forces the translated lines to be rebuilt on the next update. */
+    private static void invalidateTranslated() {
+        lastFacing = -1;
+        lastBiome = null; // never equal to a biome id
+        lastDim = null;
+        lastLight = -1;
     }
 
     /** Time of day for the night tint (0..23999). */

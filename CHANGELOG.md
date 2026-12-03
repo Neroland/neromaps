@@ -6,6 +6,13 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-03
+
+### Fixed
+
+- The minimap's biome, dimension, facing and light readouts now switch to the new language as soon as the client
+  language changes, instead of keeping the old language until the player re-entered the world (#2).
+
 ## [0.4.1] - 2026-12-02
 
 ### Changed
