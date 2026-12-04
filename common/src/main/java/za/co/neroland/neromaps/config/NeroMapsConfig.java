@@ -78,6 +78,9 @@ public final class NeroMapsConfig {
     private static final ConfigValue<Boolean> MARKER_CARDS = SCHEMA.bool("markerCards", true, true,
             "show marker cards: a mod's link-module section for a selected marker, asked as that player, and its "
                     + "listed actions (server policy)");
+    private static final ConfigValue<Boolean> MAP_INK = SCHEMA.bool("mapInk", true, true,
+            "allow map ink: players draw sheets of lines, zones and notes on their maps, share them by consent and "
+                    + "print them on wall maps; off refuses edits and sends no ink, and keeps stored ink (server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -182,6 +185,10 @@ public final class NeroMapsConfig {
 
     public static boolean markerCards() {
         return MARKER_CARDS.get();
+    }
+
+    public static boolean mapInk() {
+        return MAP_INK.get();
     }
 
     public static String nameDenyList() {

@@ -21,6 +21,10 @@ the same colours and style as the minimap.
 
 See [Waypoints](Waypoints).
 
+## Ink
+
+The **Ink** panel lets you draw lines, areas and notes on sheets of your own. See [Map Ink](Map-Ink).
+
 ## Layers
 
 The **Layers** panel lists the map layers of the Nero mods on this server, and only those: a mod that is not

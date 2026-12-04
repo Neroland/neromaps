@@ -25,6 +25,20 @@ All notable changes to NeroMaps are documented here. The format follows
 - Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
   `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
 
+- Map ink: sheets of lines, areas and notes you draw on the world map (an **Ink** panel with Pen, Zone, Note and
+  Eraser tools, seven colours and three pen widths; right or middle drag pans while a tool is active). Each sheet
+  belongs to one dimension. Lines and area outlines also show on the minimap (setting **Ink on minimap**, on by
+  default). Up to 16 sheets per player, 256 items and 4096 points a sheet, 64 points a line or area; a drawn line is
+  simplified before it is sent.
+- Ink is kept in the player's record (schema 2; records without ink load unchanged), and `/neromaps export`, Core's
+  `/neroland data exportme` summary, erasure and retention cover it.
+- `/neromaps share ink <player> <id>` and `/neromaps unshare <player> ink`: a sheet is seen by another player only
+  after they accept, read-only and kept up to date. Deleting a sheet or erasing either player's data ends its shares.
+- Printing a sheet on a wall map: use a printed wall map with an empty hand. The wall keeps an anonymous copy of the
+  lines, area outlines and note dots on its area, shown to everyone who sees it, while it shows the same print.
+- Server policy key `mapInk` (on by default, policy flag bit 17). With it off the server takes no ink edits and sends
+  no ink; stored sheets are kept. Ink edits are rate limited (8 additions and 4 other edits a second per player).
+
 ### Fixed
 
 - Player records loaded without an explored map no longer share one empty map in memory, so exploring could not

@@ -21,6 +21,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [World Map](World-Map)
 - [Customising](Customising): every setting and preset
 - [Waypoints](Waypoints)
+- [Map Ink](Map-Ink): draw lines, areas and notes on your map
 - [Sharing and Privacy](Sharing-and-Privacy)
 - [Atlases and the Desk](Atlases-and-the-Desk)
 - [Wall Maps and Signposts](Wall-Maps-and-Signposts)
@@ -44,7 +45,8 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 Where you are is personal data. NeroMaps **never writes a player's position to disk**: no trails, no position
 history, no last-seen location. It never shows anyone where another player is, has been or has built without that
 player's consent or the server's stated policy (a public map, which players are told about when they join). What a
-server stores about you (waypoints, death points, which chunks you explored, your shares and privacy toggles) can be
+server stores about you (waypoints, death points, which chunks you explored, your map ink, your shares and privacy
+toggles) can be
 exported with `/neromaps export` and erased with Neroland Core's `/neroland data eraseme`. The full text is the mod's
 `PRIVACY.md`.
 

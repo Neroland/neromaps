@@ -25,6 +25,14 @@ atlases they merged, or everything on a public-map server. A wall map never show
 the land changes. A wall map stores an area and a dimension, never an owner. It is drawn only within 48 blocks and only
 from the front.
 
+### Ink on a wall map
+
+Use a printed wall map with an empty hand to print one of your [map ink](Map-Ink) sheets of that dimension onto the
+whole array, or to clear the ink on it. You need to be within reach and allowed to build there. The wall copies the
+lines, area outlines and note dots that fall on its area (no fill and no note text on the wall), with no sheet name
+and no author, and everyone who looks at it sees them. The ink shows while the array shows the print it was made on;
+a new print hides it. It is part of the world, so it stays if you later erase your data.
+
 ## Map Table
 
 A table with a flat map of its own surroundings in its glass top. Use it to show 32, 64 or 128 blocks across. Like a

@@ -370,6 +370,7 @@ public final class MapServer {
         if (p != null) {
             syncWaypoints(s, p);
             syncShares(s, p);
+            InkService.syncAll(s, p);
         }
     }
 
@@ -427,6 +428,7 @@ public final class MapServer {
             if (ep != null) {
                 syncWaypoints(s, ep);
                 syncShares(s, ep);
+                InkService.syncAll(s, ep);
                 MapNetwork.send(ep, new Payloads.Positions(List.of()));
             }
         }

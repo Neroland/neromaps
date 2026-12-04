@@ -46,6 +46,14 @@ public interface ClientSink {
 
     default void cardAnswer(Payloads.CardAnswer p) { }
 
+    // --- map ink ------------------------------------------------------------------------------------------------
+
+    default void inkIndex(Payloads.InkIndex p) { }
+
+    default void inkSheet(Payloads.InkSheetData p) { }
+
+    default void inkPrintOpen(Payloads.InkPrintOpen p) { }
+
     /** The installed sink. */
     final class Holder {
         static volatile ClientSink sink = NONE;

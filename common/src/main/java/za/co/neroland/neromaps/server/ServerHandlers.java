@@ -50,22 +50,27 @@ public final class ServerHandlers {
     /** Marker cards: 2 a second, for requests and actions each. */
     static final RateLimiter CARDS = new RateLimiter(2, 500);
     static final RateLimiter CARD_ACTIONS = new RateLimiter(2, 500);
+    /** Map ink: adds 8 a second, every other ink edit 4 a second. */
+    static final RateLimiter INK_ADDS = new RateLimiter(8, 125);
+    static final RateLimiter INK_EDITS = new RateLimiter(4, 250);
 
     private ServerHandlers() {
     }
 
     static void reset() {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS)) {
             r.forgetAll();
         }
+        InkService.reset();
     }
 
     public static void forget(UUID id) {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS)) {
             r.forget(id);
         }
+        InkService.forget(id);
     }
 
     private static @Nullable MinecraftServer server(ServerPlayer p) {
@@ -229,6 +234,10 @@ public final class ServerHandlers {
             tell(p, "neromaps.share.no_player");
             return false;
         }
+        if (scope.kind() == ShareScope.Kind.INK_SHEET && !MapServer.policy().mapInk()) {
+            tell(p, "gui.neromaps.locked.map_ink");
+            return false;
+        }
         ConsentLedger ledger = MapServer.ledger(s);
         long[] id = new long[1];
         ConsentLedger.Offer o = ledger.offer(p.getUUID(), target.getUUID(), scope, MapServer.today(), id);
@@ -236,6 +245,7 @@ public final class ServerHandlers {
             case SELF -> tell(p, "neromaps.share.self");
             case ALREADY_SHARED -> tell(p, "neromaps.share.already");
             case NO_SUCH_WAYPOINT -> tell(p, "neromaps.waypoint.not_found");
+            case NO_SUCH_SHEET -> tell(p, "neromaps.ink.not_found");
             case SENT -> {
                 tell(p, "neromaps.share.sent", target.getGameProfile().name());
                 if (id[0] != 0) {
@@ -255,6 +265,7 @@ public final class ServerHandlers {
             case WAYPOINT -> "waypoint";
             case EXPLORED_MAP -> "map";
             case LIVE_POSITION -> "position";
+            case INK_SHEET -> "ink";
         };
     }
 
@@ -280,6 +291,9 @@ public final class ServerHandlers {
             }
             MapServer.syncWaypoints(s, p);
             LayerService.sharesChanged(p.getUUID());
+            if (q.scope().kind() == ShareScope.Kind.INK_SHEET) {
+                InkService.syncAll(s, p);
+            }
         } else {
             tell(p, "neromaps.share.declined_you", who);
         }
@@ -417,8 +431,35 @@ public final class ServerHandlers {
             return;
         }
         LayerService.clientHello(p, msg.protocol());
+        MinecraftServer s = server(p);
+        if (s != null) {
+            InkService.hello(s, p);
+        }
         za.co.neroland.neromaps.server.layers.RangeService.forget(p.getUUID());
         za.co.neroland.neromaps.server.layers.FieldService.sendCatalogue(p);
+    }
+
+    // --- map ink -------------------------------------------------------------------------------------------------
+
+    public static void inkEdit(Payloads.InkEdit msg, ServerPlayer p) {
+        MinecraftServer s = server(p);
+        if (s == null || LayerService.protocol(p.getUUID()) < 2 || !INK_EDITS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        InkService.edit(s, p, msg);
+    }
+
+    public static void inkAdd(Payloads.InkAdd msg, ServerPlayer p) {
+        MinecraftServer s = server(p);
+        if (s == null || LayerService.protocol(p.getUUID()) < 2 || !INK_ADDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        InkService.add(s, p, msg);
+    }
+
+    /** True while {@code p} may spend one ink edit (the wall-map print shares the edit budget). */
+    public static boolean inkEditAllowed(ServerPlayer p) {
+        return INK_EDITS.tryAcquire(p.getUUID());
     }
 
     public static void fieldRequest(Payloads.FieldRequest msg, ServerPlayer p) {

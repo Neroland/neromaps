@@ -83,6 +83,11 @@ public final class MapCommands {
                         .then(Commands.literal("position")
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .executes(c -> offer(c, ShareScope.livePosition()))))
+                        .then(Commands.literal("ink")
+                                .then(Commands.argument("player", StringArgumentType.word())
+                                        .then(Commands.argument("id", IntegerArgumentType.integer(1))
+                                                .executes(c -> offer(c, ShareScope.inkSheet(
+                                                        IntegerArgumentType.getInteger(c, "id")))))))
                         .then(Commands.literal("accept")
                                 .then(Commands.argument("request", LongArgumentType.longArg(1))
                                         .executes(c -> answer(c, true))))
@@ -96,7 +101,8 @@ public final class MapCommands {
                                 .then(Commands.literal("waypoints").executes(c -> unshare(c, ShareScope.Kind.WAYPOINT)))
                                 .then(Commands.literal("map").executes(c -> unshare(c, ShareScope.Kind.EXPLORED_MAP)))
                                 .then(Commands.literal("position")
-                                        .executes(c -> unshare(c, ShareScope.Kind.LIVE_POSITION)))))
+                                        .executes(c -> unshare(c, ShareScope.Kind.LIVE_POSITION)))
+                                .then(Commands.literal("ink").executes(c -> unshare(c, ShareScope.Kind.INK_SHEET)))))
                 .then(Commands.literal("privacy")
                         .executes(MapCommands::privacyShow)
                         .then(Commands.literal("deathpoints")
@@ -312,7 +318,8 @@ public final class MapCommands {
                 "publicMap=" + pol.publicMap(), "exploreRadiusChunks=" + pol.exploreRadiusChunks(),
                 "serverCapture=" + pol.serverCapture(), "debugOverlays=" + pol.debugOverlays(),
                 "fields=" + pol.fields(), "ranges=" + pol.ranges(), "systemChart=" + pol.systemChart(),
-                "locatedAlerts=" + pol.locatedAlerts(), "markerCards=" + pol.markerCards())) {
+                "locatedAlerts=" + pol.locatedAlerts(), "markerCards=" + pol.markerCards(),
+                "mapInk=" + pol.mapInk())) {
             ok(c, Component.literal("  " + line));
         }
         ok(c, Component.translatable("neromaps.command.policy.edit"));

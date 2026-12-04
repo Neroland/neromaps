@@ -14,7 +14,7 @@ import java.util.function.LongSupplier;
 public final class ConsentLedger {
 
     /** The outcome of an offer. {@code SENT} is also returned when the recipient refuses requests (silently). */
-    public enum Offer { SENT, SELF, ALREADY_SHARED, NO_SUCH_WAYPOINT }
+    public enum Offer { SENT, SELF, ALREADY_SHARED, NO_SUCH_WAYPOINT, NO_SUCH_SHEET }
 
     /** Pending offers one sender may have waiting on one recipient (the recipient holds {@link ShareRequest#MAX_PENDING}). */
     public static final int MAX_PENDING_PER_SENDER = 3;
@@ -41,6 +41,10 @@ public final class ConsentLedger {
         if (scope.kind() == ShareScope.Kind.WAYPOINT
                 && state.find(from).flatMap(r -> r.waypoint(scope.waypointId())).isEmpty()) {
             return Offer.NO_SUCH_WAYPOINT;
+        }
+        if (scope.kind() == ShareScope.Kind.INK_SHEET
+                && state.find(from).flatMap(r -> r.ink.sheet(scope.sheetId())).isEmpty()) {
+            return Offer.NO_SUCH_SHEET;
         }
         for (Grant g : state.grantsOf(from)) {
             if (g.to().equals(to) && g.scope().equals(scope)) {
@@ -115,6 +119,10 @@ public final class ConsentLedger {
         if (q.scope().kind() == ShareScope.Kind.WAYPOINT && sharer.waypoint(q.scope().waypointId()).isEmpty()) {
             state.changed();
             return null; // the thing offered no longer exists
+        }
+        if (q.scope().kind() == ShareScope.Kind.INK_SHEET && sharer.ink.sheet(q.scope().sheetId()).isEmpty()) {
+            state.changed();
+            return null; // the sheet was deleted since the offer
         }
         sharer.grants.removeIf(g -> g.to().equals(recipient) && g.scope().equals(q.scope()));
         sharer.grants.add(new Grant(recipient, q.scope()));
@@ -278,5 +286,34 @@ public final class ConsentLedger {
         return out;
     }
 
+    /**
+     * Ink sheets other players shared with {@code viewer}: (sharer, sheet) pairs. Read-only views: the viewer can
+     * never change a shared sheet, and it goes from their view when the grant or the sheet goes.
+     */
+    public List<SharedSheet> inkSharedWith(UUID viewer) {
+        List<SharedSheet> out = new ArrayList<>();
+        state.forEach((id, r) -> {
+            for (Grant g : r.grants) {
+                if (g.to().equals(viewer) && g.scope().kind() == ShareScope.Kind.INK_SHEET) {
+                    r.ink.sheet(g.scope().sheetId()).ifPresent(sh -> out.add(new SharedSheet(id, sh)));
+                }
+            }
+        });
+        return out;
+    }
+
+    /** Recipients of {@code sharer}'s grants of sheet {@code sheetId}. */
+    public List<UUID> inkViewersOf(UUID sharer, int sheetId) {
+        List<UUID> out = new ArrayList<>();
+        for (Grant g : state.grantsOf(sharer)) {
+            if (g.scope().kind() == ShareScope.Kind.INK_SHEET && g.scope().sheetId() == sheetId) {
+                out.add(g.to());
+            }
+        }
+        return out;
+    }
+
     public record SharedWaypoint(UUID sharer, Waypoint waypoint) { }
+
+    public record SharedSheet(UUID sharer, InkSheet sheet) { }
 }

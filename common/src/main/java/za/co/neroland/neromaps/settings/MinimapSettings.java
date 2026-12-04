@@ -73,6 +73,8 @@ public final class MinimapSettings {
     public int beamRange = 1024;
     public boolean waypointsOnMinimap = true;
     public boolean deathPointsShown = true;
+    /** Draw visible map ink (strokes and zone outlines) on the minimap too. */
+    public boolean showInkOnMinimap = true;
     /** Layer ids the player turned off on the world map / turned on or off on the minimap (overrides defaults). */
     public final java.util.Set<String> layersOffWorld = new java.util.TreeSet<>();
     public final java.util.Set<String> layersOnWorld = new java.util.TreeSet<>();
@@ -202,6 +204,7 @@ public final class MinimapSettings {
         p.setProperty("beamRange", Integer.toString(beamRange));
         p.setProperty("waypointsOnMinimap", Boolean.toString(waypointsOnMinimap));
         p.setProperty("deathPointsShown", Boolean.toString(deathPointsShown));
+        p.setProperty("showInkOnMinimap", Boolean.toString(showInkOnMinimap));
         p.setProperty("layersOffWorld", String.join(",", layersOffWorld));
         p.setProperty("layersOnWorld", String.join(",", layersOnWorld));
         p.setProperty("layersOnMinimap", String.join(",", layersOnMinimap));
@@ -247,6 +250,7 @@ public final class MinimapSettings {
         beamRange = integer(p, "beamRange", beamRange);
         waypointsOnMinimap = bool(p, "waypointsOnMinimap", waypointsOnMinimap);
         deathPointsShown = bool(p, "deathPointsShown", deathPointsShown);
+        showInkOnMinimap = bool(p, "showInkOnMinimap", showInkOnMinimap);
         setOf(p, "layersOffWorld", layersOffWorld);
         setOf(p, "layersOnWorld", layersOnWorld);
         setOf(p, "layersOnMinimap", layersOnMinimap);

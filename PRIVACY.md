@@ -29,6 +29,11 @@ read through Neroland Core's corrupt-file recovery. For each player it holds onl
   reading covered, as the same one-bit-per-chunk regions as the explored map: no reading, no value, no time, no order.
   At most 16 fields per player and 1024 regions per field and dimension. It is recorded only while the `fields`
   policy is on, and it is part of your record, so export, erasure and retention below cover it.
+- **Map ink** (NeroMaps 1.0): the sheets you draw on the world map, each with a name (filtered like a waypoint name),
+  a dimension, a colour, whether it shows, and its lines, areas and notes (block coordinates, a colour, a width and,
+  for a note, up to 32 filtered characters). At most 16 sheets, 256 items and 4096 points per sheet. Ink has no times
+  and no order beyond how you drew it, and it is never written from your position: only what you draw is kept. You
+  make, rename, clear and delete sheets yourself; with the `mapInk` policy off the server neither takes nor sends ink.
 - **Consent lists**: the shares you gave (what, and to whom, by their UUID) and the share requests waiting for you
   (who offered what, a random request id and the day it was made). Requests expire after 7 days.
 - **Two privacy toggles**: death points on or off, and whether you accept share requests at all.
@@ -74,6 +79,10 @@ These are items and blocks, and **none of them holds an identity**: no UUID, no 
   loaded.
 - A **signpost** stores its label, symbol and colour and whether it shows on maps. When shown, anyone within 128
   blocks sees it and its label on their map. Nothing records who wrote it.
+- **Ink printed on a wall map** is a copy of the lines, areas and notes of one sheet that fall on the wall's area,
+  with no sheet name, no id and no author. Anyone who can see the wall map sees it. It is world data, like the print,
+  so it **stays when the person who printed it erases their data**; anyone allowed to build there can clear it from
+  the wall map's ink screen, or print over it.
 - A **trail marker** stores only its colour. Anyone within 64 blocks sees it as a dot on their map.
 
 ### Map milestones
@@ -102,8 +111,12 @@ and they accept:
   `/neromaps share position <player>` sends an offer. The other player accepts or declines it
   (`/neromaps share accept|decline <request>`, or the buttons in chat and on the world map's Waypoints panel).
   Only the person the offer was made to can accept it.
+- `/neromaps share ink <player> <id>` (or **Offer** on a sheet's screen) offers a read-only view of one of your map
+  ink sheets the same way. They see it, labelled with your name while you are online, only after they accept, and
+  they see later changes to it. Deleting the sheet ends every share of it. They can hide it on their own maps without
+  you being told.
 - There is no "share with everyone" for live position.
-- Either side can end a share at any time with `/neromaps unshare <player> [waypoints|map|position]`. It ends at
+- Either side can end a share at any time with `/neromaps unshare <player> [waypoints|map|position|ink]`. It ends at
   once: the grant is deleted, the other player's view of your position stops, and terrain they saw through your
   share is dropped from their client.
 - Your live position is sent at most once a second, only to players you share it with, only while you are both
@@ -119,8 +132,8 @@ when they join.
 ## Export, erasure and retention
 
 - **Erasure.** NeroMaps is registered with Neroland Core's erasure hook. `/neroland data eraseme`, an operator's
-  erase, or Core's inactivity sweep deletes your whole NeroMaps record **and** removes you from every other
-  player's consent lists in the same step, ends any live sharing with you at once, and refreshes the store's
+  erase, or Core's inactivity sweep deletes your whole NeroMaps record (map ink included) **and** removes you from
+  every other player's consent lists in the same step, ends any live sharing with you at once, and refreshes the store's
   backup so the erased data cannot come back from it.
 - **Retention.** Inactive players are erased by Core's scheduled sweep when the server sets `dataRetentionDays`.
   Pending share requests expire after 7 days on their own.
@@ -133,9 +146,9 @@ when they join.
   of the players you share with, so treat it like any other personal file before passing it on.
 - **Core's combined export.** `/neroland data exportme` (Neroland Core) also includes a summary of your NeroMaps
   record: your waypoints and death points, how many chunks you have explored in each dimension (and, per measured
-  field, how many chunks you measured), your sharing
-  settings, and the shares you gave or received by scope only. It never names another player (no UUIDs) and does not
-  include the explored-map bitsets; `/neromaps export` remains the complete copy. Nothing is written or logged.
+  field, how many chunks you measured), each ink sheet's name, dimension and how many items and points it holds,
+  your sharing settings, and the shares you gave or received by scope only. It never names another player (no UUIDs)
+  and does not include the explored-map bitsets or ink points; `/neromaps export` remains the complete copy. Nothing is written or logged.
 
 ## The NeroLink companion app
 

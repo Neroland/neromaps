@@ -13,6 +13,7 @@ map (you are told when you join).
 | A waypoint | That waypoint on their map, kept up to date while the share lasts |
 | Your explored map (one dimension, or all) | Terrain you have explored, drawn on their world map. It is kept in their client's memory only |
 | Your live position | Your position on their map, at most once a second, while you are both online |
+| One [map ink](Map-Ink) sheet | A read-only copy of that sheet on their maps, kept up to date while the share lasts |
 
 There is no "everyone" option for your live position.
 
@@ -22,6 +23,7 @@ There is no "everyone" option for your live position.
 /neromaps share waypoint <player> <id>
 /neromaps share map <player> [here]
 /neromaps share position <player>
+/neromaps share ink <player> <id>
 ```
 
 The other player gets a chat message with **Accept** and **Decline** buttons. Pending requests are also on the world
@@ -31,7 +33,7 @@ expire after 7 days.
 End a share at any time, from either side:
 
 ```
-/neromaps unshare <player> [waypoints|map|position]
+/neromaps unshare <player> [waypoints|map|position|ink]
 ```
 
 It ends at once, on both sides, in game and in the app. Offers go to online players only. A counterparty who is

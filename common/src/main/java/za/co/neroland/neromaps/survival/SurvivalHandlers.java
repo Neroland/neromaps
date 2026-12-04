@@ -6,10 +6,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 import za.co.neroland.neromaps.block.SignpostBlockEntity;
+import za.co.neroland.neromaps.block.WallMapBlockEntity;
 import za.co.neroland.neromaps.menu.CartographyDeskMenu;
+import za.co.neroland.neromaps.network.MapNetwork;
 import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.network.RateLimiter;
 import za.co.neroland.neromaps.registry.ModSounds;
+import za.co.neroland.neromaps.server.InkRules;
+import za.co.neroland.neromaps.server.MapServer;
+import za.co.neroland.neromaps.store.InkSheet;
+import za.co.neroland.neromaps.store.PlayerStore;
 
 /** Serverbound handlers of the survival layer: validated against the sender, rate-limited, server thread. */
 public final class SurvivalHandlers {
@@ -51,6 +57,61 @@ public final class SurvivalHandlers {
             if (e != null) {
                 p.level().playSound(null, pos, e, SoundSource.BLOCKS, 0.8f, 1f);
             }
+        }
+    }
+
+    /**
+     * Prints one of the sender's own ink sheets onto a wall-map array, or clears its ink ({@code sheet} 0). Checked like
+     * a signpost edit (reach, a loaded wall map, build permission at that position), then the policy, that the wall
+     * shows a print, and that the sheet is the sender's own and of the print's dimension. Only the items are copied,
+     * with no author, id or name.
+     */
+    public static void inkPrint(Payloads.InkPrint msg, ServerPlayer p) {
+        if (!za.co.neroland.neromaps.server.ServerHandlers.inkEditAllowed(p)) {
+            return;
+        }
+        BlockPos pos = BlockPos.of(msg.pos());
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > REACH_SQ
+                || !p.level().isLoaded(pos) || !(p.level().getBlockEntity(pos) instanceof WallMapBlockEntity be)) {
+            return;
+        }
+        if (!mayEdit(p, pos)) {
+            return;
+        }
+        za.co.neroland.neromaps.atlas.WallPrint print = be.print();
+        if (print == null) {
+            return;
+        }
+        InkSheet sheet = null;
+        if (msg.sheet() != 0) {
+            net.minecraft.server.MinecraftServer s = p.level().getServer();
+            if (s == null) {
+                return;
+            }
+            sheet = PlayerStore.get(s).find(p.getUUID()).flatMap(r -> r.ink().sheet(msg.sheet())).orElse(null);
+            if (sheet == null) {
+                MapNetwork.send(p, Payloads.Notice.of("neromaps.ink.not_found"));
+                return;
+            }
+        }
+        InkRules.Verdict v = InkRules.print(MapServer.policy().mapInk(), msg.sheet(), print.dimension(),
+                sheet == null ? "" : sheet.dimension());
+        if (v != InkRules.Verdict.OK) {
+            MapNetwork.send(p, Payloads.Notice.of(v == InkRules.Verdict.DISABLED ? "gui.neromaps.locked.map_ink"
+                    : "neromaps.ink.print_dimension"));
+            return;
+        }
+        if (sheet == null) {
+            be.clearInk();
+            MapNetwork.send(p, Payloads.Notice.of("neromaps.ink.print_cleared"));
+        } else {
+            int n = be.printInk(sheet.items());
+            MapNetwork.send(p, Payloads.Notice.of("neromaps.ink.printed", Integer.toString(n),
+                    Integer.toString(sheet.items().size())));
+        }
+        SoundEvent e = ModSounds.get("wall_map.set");
+        if (e != null) {
+            p.level().playSound(null, pos, e, SoundSource.BLOCKS, 0.8f, 1.2f);
         }
     }
 

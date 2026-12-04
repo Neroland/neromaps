@@ -42,8 +42,8 @@ public final class MapPresets {
     public static final Set<String> KEYS = Set.of("enabled", "shape", "anchor", "freeX", "freeY", "margin", "size",
             "zoom", "opacity", "border", "rotate", "style", "highContrast", "grid", "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
-            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "reduceMotion", "keyline",
-            "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
+            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
+            "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
             "layersOffMinimap");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

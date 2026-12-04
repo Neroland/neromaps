@@ -214,6 +214,15 @@ public final class MinimapHud {
         for (int i = 0; i < st.markerCount; i++) {
             FRAME.addMarker(st.markerX[i], st.markerZ[i], st.markerColour[i]);
         }
+        FRAME.clearInk();
+        if (s.showInkOnMinimap && st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.MAP_INK)) {
+            za.co.neroland.neromaps.client.ClientInk ink = st.ink();
+            ink.refreshSegments(ClientMap.dimensionId());
+            for (int i = 0; i < ink.segments; i++) {
+                FRAME.addInk(ink.segX0[i], ink.segZ0[i], ink.segX1[i], ink.segZ1[i], ink.segColour[i],
+                        ink.segWidth[i]);
+            }
+        }
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave

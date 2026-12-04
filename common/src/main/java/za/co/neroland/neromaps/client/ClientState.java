@@ -46,6 +46,8 @@ public final class ClientState implements ClientSink {
     private PolicySnapshot policy = PolicySnapshot.CLIENT_ONLY;
     /** Fields, ranges, system chart, alerts and card answers (protocol 2); memory only, cleared on disconnect. */
     private final ClientExtras extras = new ClientExtras();
+    /** Map ink: own and shared sheets and the selected tool; memory only, cleared on disconnect. */
+    private final ClientInk ink = new ClientInk();
     private List<Waypoint> own = List.of();
     private List<DeathPoint> deaths = List.of();
     private List<Payloads.SharedWaypoint> shared = List.of();
@@ -87,6 +89,10 @@ public final class ClientState implements ClientSink {
 
     public boolean allows(PolicySnapshot.Feature f) {
         return policy.allows(f);
+    }
+
+    public ClientInk ink() {
+        return ink;
     }
 
     public List<Waypoint> own() {
@@ -226,6 +232,7 @@ public final class ClientState implements ClientSink {
         sharedEtags.clear();
         WallTiles.clear();
         extras.clear();
+        ink.clear();
         version++;
     }
 
@@ -445,6 +452,27 @@ public final class ClientState implements ClientSink {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             ClientMap.setScreen(mc, new za.co.neroland.neromaps.client.screen.SignpostEditScreen(p));
+        }
+    }
+
+    @Override
+    public void inkIndex(Payloads.InkIndex p) {
+        attach(Minecraft.getInstance());
+        ink.index(p);
+    }
+
+    @Override
+    public void inkSheet(Payloads.InkSheetData p) {
+        attach(Minecraft.getInstance());
+        ink.sheet(p);
+    }
+
+    @Override
+    public void inkPrintOpen(Payloads.InkPrintOpen p) {
+        attach(Minecraft.getInstance());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            ClientMap.setScreen(mc, new za.co.neroland.neromaps.client.screen.InkPrintScreen(p));
         }
     }
 

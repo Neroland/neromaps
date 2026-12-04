@@ -249,6 +249,8 @@ public final class MapSettingsScreen extends Screen {
         toggle(p + "distance_labels", () -> s().distanceLabels, v -> s().distanceLabels = v, null);
         toggle(p + "death_points", () -> s().deathPointsShown, v -> s().deathPointsShown = v,
                 PolicySnapshot.Feature.DEATH_POINTS);
+        toggle(p + "ink_on_minimap", () -> s().showInkOnMinimap, v -> s().showInkOnMinimap = v,
+                PolicySnapshot.Feature.MAP_INK);
         int limit = ClientState.INSTANCE.policy().waypointLimit();
         Button count = addRenderableWidget(Button.builder(Component.translatable(p + "limit",
                 ClientState.INSTANCE.own().size(), limit), b -> { }).bounds(controlsX, row, controlsW, 20).build());

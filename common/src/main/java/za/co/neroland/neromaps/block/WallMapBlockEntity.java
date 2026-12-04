@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -29,13 +30,21 @@ import za.co.neroland.neromaps.atlas.WallPrint;
 import za.co.neroland.neromaps.registry.ModBlockEntities;
 import za.co.neroland.neromaps.registry.ModDataComponents;
 import za.co.neroland.neromaps.registry.ModSounds;
+import za.co.neroland.neromaps.store.InkItem;
+import za.co.neroland.neromaps.store.InkLimits;
 import za.co.neroland.neromaps.survival.PlacedIndex;
 
 /**
  * One panel of a wall-map array. Stores the array's {@link WallPrint} (an area and a dimension), the print's stamp
  * (game time of placement, so the newest print wins when two arrays join) and this panel's place in the array. No
- * owner, no player name, nothing a player typed. The server re-lays the array out when a panel's connection mask
- * changes; the client reads the same fields from the update tag.
+ * owner, no player name, nothing a player typed but the note texts of printed ink. The server re-lays the array out
+ * when a panel's connection mask changes; the client reads the same fields from the update tag.
+ *
+ * <p>Map ink printed onto the array is a copy: each panel keeps the items of the printed sheet that cross its own
+ * area (at most {@link InkLimits#MAX_PANEL_ITEMS} items and {@link InkLimits#MAX_PANEL_POINTS} points), with no
+ * sheet id, name or author, and the print it was made on: it shows only while the array still shows that print (a
+ * new print hides it; a chunk loading late never loses it). It is world data, like the print itself, and stays when
+ * its author's data is erased. A new ink print replaces it; the clear action removes it.
  */
 public class WallMapBlockEntity extends BlockEntity {
 
@@ -51,6 +60,12 @@ public class WallMapBlockEntity extends BlockEntity {
     private boolean dirty = true;
     private int lastMask = -1;
     private int ticks;
+    /** The printed ink crossing this panel (owner-less copy, world data). */
+    private List<InkItem> ink = List.of();
+    /** The print the ink was made on; the ink shows only while {@link #print} is the same. */
+    private @Nullable WallPrint inkPrint;
+
+    private static final com.mojang.serialization.Codec<List<InkItem>> INK_CODEC = InkItem.CODEC.listOf();
 
     public WallMapBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WALL_MAP.get(), pos, state);
@@ -74,6 +89,16 @@ public class WallMapBlockEntity extends BlockEntity {
 
     public int rows() {
         return rows;
+    }
+
+    /** The ink printed on this panel (block coordinates of the printed area). */
+    public List<InkItem> ink() {
+        return ink;
+    }
+
+    /** True when this panel has printed ink made on the print it shows now. */
+    public boolean inkShown() {
+        return !ink.isEmpty() && print != null && print.equals(inkPrint);
     }
 
     /** Placed from an item: a printed wall map brings its print (and wins the array). */
@@ -108,31 +133,8 @@ public class WallMapBlockEntity extends BlockEntity {
 
     /** Flood the coplanar array this panel belongs to and give every member its place and the newest print. */
     private void relayout(ServerLevel sl) {
-        BlockState self = getBlockState();
-        Direction facing = self.getValue(MapBlockProperties.FACING);
-        Direction right = WallMapBlock.right(facing);
-        List<WallMapBlockEntity> members = new ArrayList<>();
-        Set<BlockPos> seen = new HashSet<>();
-        ArrayDeque<BlockPos> open = new ArrayDeque<>();
-        open.add(worldPosition);
-        seen.add(worldPosition);
-        while (!open.isEmpty() && members.size() < MAX_SIDE * MAX_SIDE) {
-            BlockPos p = open.poll();
-            BlockState st = sl.getBlockState(p);
-            if (!st.is(self.getBlock()) || st.getValue(MapBlockProperties.FACING) != facing
-                    || !(sl.getBlockEntity(p) instanceof WallMapBlockEntity be)) {
-                continue;
-            }
-            members.add(be);
-            for (Direction d : new Direction[] {Direction.UP, Direction.DOWN, right, right.getOpposite()}) {
-                BlockPos n = p.relative(d);
-                if (Math.abs(along(n, right) - along(worldPosition, right)) < MAX_SIDE
-                        && Math.abs(n.getY() - worldPosition.getY()) < MAX_SIDE && seen.add(n)
-                        && sl.isLoaded(n)) {
-                    open.add(n);
-                }
-            }
-        }
+        Direction right = WallMapBlock.right(getBlockState().getValue(MapBlockProperties.FACING));
+        List<WallMapBlockEntity> members = members(sl);
         int minU = Integer.MAX_VALUE;
         int maxU = Integer.MIN_VALUE;
         int minV = Integer.MAX_VALUE;
@@ -158,6 +160,110 @@ public class WallMapBlockEntity extends BlockEntity {
                     maxV - m.worldPosition.getY(), c, r);
             m.lastMask = m.getBlockState().getValue(MapBlockProperties.MASK);
             m.dirty = false;
+        }
+    }
+
+    /** The panels of the coplanar array this panel belongs to (itself included), at most 8 x 8. */
+    private List<WallMapBlockEntity> members(ServerLevel sl) {
+        BlockState self = getBlockState();
+        Direction facing = self.getValue(MapBlockProperties.FACING);
+        Direction right = WallMapBlock.right(facing);
+        List<WallMapBlockEntity> members = new ArrayList<>();
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        open.add(worldPosition);
+        seen.add(worldPosition);
+        while (!open.isEmpty() && members.size() < MAX_SIDE * MAX_SIDE) {
+            BlockPos p = open.poll();
+            BlockState st = sl.getBlockState(p);
+            if (!st.is(self.getBlock()) || st.getValue(MapBlockProperties.FACING) != facing
+                    || !(sl.getBlockEntity(p) instanceof WallMapBlockEntity be)) {
+                continue;
+            }
+            members.add(be);
+            for (Direction d : new Direction[] {Direction.UP, Direction.DOWN, right, right.getOpposite()}) {
+                BlockPos n = p.relative(d);
+                if (Math.abs(along(n, right) - along(worldPosition, right)) < MAX_SIDE
+                        && Math.abs(n.getY() - worldPosition.getY()) < MAX_SIDE && seen.add(n)
+                        && sl.isLoaded(n)) {
+                    open.add(n);
+                }
+            }
+        }
+        return members;
+    }
+
+    /**
+     * Prints map ink onto the whole array: each panel keeps the items crossing its own area, up to the panel caps,
+     * replacing any ink it had. The caller has checked that the items belong to the print's dimension. Returns how many
+     * items landed on at least one panel.
+     */
+    public int printInk(List<InkItem> items) {
+        if (!(level instanceof ServerLevel sl) || print == null) {
+            return 0;
+        }
+        relayout(sl); // the array as it stands now
+        java.util.Set<Integer> used = new HashSet<>();
+        for (WallMapBlockEntity m : members(sl)) {
+            if (m.print == null) {
+                continue;
+            }
+            int x0 = m.print.panelMinX(m.col, m.cols);
+            int z0 = m.print.panelMinZ(m.row, m.rows);
+            int span = m.print.span();
+            List<InkItem> mine = new ArrayList<>();
+            int points = 0;
+            for (int i = 0; i < items.size(); i++) {
+                InkItem it = items.get(i);
+                if (!it.touches(x0, z0, x0 + span, z0 + span)) {
+                    continue;
+                }
+                if (mine.size() >= InkLimits.MAX_PANEL_ITEMS
+                        || points + it.pointCount() > InkLimits.MAX_PANEL_POINTS) {
+                    break;
+                }
+                mine.add(it);
+                points += it.pointCount();
+                used.add(i);
+            }
+            m.setInk(List.copyOf(mine), m.print);
+        }
+        return used.size();
+    }
+
+    /** Removes the printed ink from every panel of the array. */
+    public void clearInk() {
+        if (!(level instanceof ServerLevel sl)) {
+            return;
+        }
+        for (WallMapBlockEntity m : members(sl)) {
+            m.setInk(List.of(), null);
+        }
+    }
+
+    /** True when any panel of the array shows printed ink. */
+    public boolean arrayHasInk() {
+        if (!(level instanceof ServerLevel sl)) {
+            return inkShown();
+        }
+        for (WallMapBlockEntity m : members(sl)) {
+            if (m.inkShown()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void setInk(List<InkItem> value, @Nullable WallPrint on) {
+        if (ink.equals(value) && java.util.Objects.equals(inkPrint, on)) {
+            return;
+        }
+        ink = value;
+        inkPrint = value.isEmpty() ? null : on;
+        if (level != null) {
+            setChanged();
+            BlockState st = getBlockState();
+            level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -198,6 +304,10 @@ public class WallMapBlockEntity extends BlockEntity {
         tag.putInt("row", row);
         tag.putInt("cols", cols);
         tag.putInt("rows", rows);
+        if (!ink.isEmpty() && inkPrint != null) {
+            INK_CODEC.encodeStart(NbtOps.INSTANCE, ink).result().ifPresent(t -> tag.put("ink", t));
+            WallPrint.CODEC.encodeStart(NbtOps.INSTANCE, inkPrint).result().ifPresent(t -> tag.put("inkPrint", t));
+        }
     }
 
     //? if >=1.21.6 {
@@ -221,6 +331,10 @@ public class WallMapBlockEntity extends BlockEntity {
         output.putInt("row", row);
         output.putInt("cols", cols);
         output.putInt("rows", rows);
+        if (!ink.isEmpty() && inkPrint != null) {
+            output.store("ink", INK_CODEC, ink);
+            output.store("inkPrint", WallPrint.CODEC, inkPrint);
+        }
     }
 
     //? if >=1.21.6 {
@@ -241,7 +355,26 @@ public class WallMapBlockEntity extends BlockEntity {
         rows = Math.max(1, Math.min(MAX_SIDE, input.getIntOr("rows", 1)));
         col = Math.max(0, Math.min(cols - 1, input.getIntOr("col", 0)));
         row = Math.max(0, Math.min(rows - 1, input.getIntOr("row", 0)));
+        inkPrint = input.read("inkPrint", WallPrint.CODEC).orElse(null);
+        ink = inkPrint == null ? List.of() : capped(input.read("ink", INK_CODEC).orElse(List.of()));
         dirty = true;
+    }
+
+    /** A stored or received copy, cut back to the panel caps and to valid items. */
+    static List<InkItem> capped(List<InkItem> stored) {
+        List<InkItem> out = new ArrayList<>();
+        int points = 0;
+        for (InkItem it : stored) {
+            if (!it.valid()) {
+                continue;
+            }
+            if (out.size() >= InkLimits.MAX_PANEL_ITEMS || points + it.pointCount() > InkLimits.MAX_PANEL_POINTS) {
+                break;
+            }
+            out.add(it);
+            points += it.pointCount();
+        }
+        return List.copyOf(out);
     }
 
     @Override

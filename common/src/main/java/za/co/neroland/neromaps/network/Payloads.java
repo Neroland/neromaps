@@ -8,6 +8,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import za.co.neroland.neromaps.policy.PolicySnapshot;
 import za.co.neroland.neromaps.store.DeathPoint;
+import za.co.neroland.neromaps.store.InkItem;
+import za.co.neroland.neromaps.store.InkLimits;
+import za.co.neroland.neromaps.store.InkSheet;
 import za.co.neroland.neromaps.store.ShareScope;
 import za.co.neroland.neromaps.store.Waypoint;
 
@@ -46,6 +49,9 @@ public final class Payloads {
     public static final int MAX_LABEL_ARGS = 4;
     /** Largest marker-card answer, in UTF-8 bytes. */
     public static final int MAX_CARD_BYTES = 16 * 1024;
+    /** Shared ink sheets one viewer can see at once. */
+    public static final int MAX_SHARED_SHEETS = 256;
+
 
     private Payloads() {
     }
@@ -93,6 +99,84 @@ public final class Payloads {
     static void writeScope(FriendlyByteBuf b, ShareScope s) {
         b.writeByte(s.kind().ordinal());
         Wire.string(b, s.arg());
+    }
+
+    /**
+     * One ink item: kind, colour, width, then the points as the first pair in full and every later pair as a zig-zag
+     * delta (a drawn line moves a few blocks per point, so most pairs take two bytes). Text only for a note.
+     */
+    static void writeInkItem(FriendlyByteBuf b, InkItem it) {
+        b.writeByte(it.kind().ordinal());
+        b.writeInt(it.colour());
+        b.writeByte(it.width());
+        int n = it.pointCount();
+        b.writeVarInt(n);
+        int px = 0;
+        int pz = 0;
+        for (int i = 0; i < n; i++) {
+            int x = it.x(i);
+            int z = it.z(i);
+            if (i == 0) {
+                b.writeInt(x);
+                b.writeInt(z);
+            } else {
+                b.writeVarInt(zigzag(x - px));
+                b.writeVarInt(zigzag(z - pz));
+            }
+            px = x;
+            pz = z;
+        }
+        if (it.kind() == InkItem.Kind.NOTE) {
+            Wire.string(b, it.text());
+        }
+    }
+
+    static InkItem readInkItem(FriendlyByteBuf b) {
+        InkItem.Kind kind = InkItem.Kind.byOrdinal(b.readByte());
+        int colour = b.readInt();
+        int width = b.readByte();
+        int n = b.readVarInt();
+        if (n < 0 || n > InkLimits.MAX_POINTS) {
+            throw new IllegalArgumentException("too many ink points: " + n);
+        }
+        int[] xz = new int[n * 2];
+        for (int i = 0; i < n; i++) {
+            if (i == 0) {
+                xz[0] = b.readInt();
+                xz[1] = b.readInt();
+            } else {
+                xz[i * 2] = xz[i * 2 - 2] + unzigzag(b.readVarInt());
+                xz[i * 2 + 1] = xz[i * 2 - 1] + unzigzag(b.readVarInt());
+            }
+        }
+        String text = kind == InkItem.Kind.NOTE ? Wire.string(b) : "";
+        return new InkItem(kind, colour, width, xz, text);
+    }
+
+    static int zigzag(int v) {
+        return (v << 1) ^ (v >> 31);
+    }
+
+    static int unzigzag(int v) {
+        return (v >>> 1) ^ -(v & 1);
+    }
+
+    static void writeInkSheet(FriendlyByteBuf b, InkSheet s) {
+        b.writeVarInt(s.id());
+        Wire.string(b, s.name());
+        Wire.string(b, s.dimension());
+        b.writeInt(s.colour());
+        b.writeBoolean(s.visible());
+        Wire.list(b, s.items(), InkLimits.MAX_ITEMS, Payloads::writeInkItem);
+    }
+
+    static InkSheet readInkSheet(FriendlyByteBuf b) {
+        int id = b.readVarInt();
+        String name = Wire.string(b);
+        String dim = Wire.string(b);
+        int colour = b.readInt();
+        boolean visible = b.readBoolean();
+        return new InkSheet(id, name, dim, colour, visible, Wire.list(b, InkLimits.MAX_ITEMS, Payloads::readInkItem));
     }
 
     static ShareScope readScope(FriendlyByteBuf b) {
@@ -925,6 +1009,79 @@ public final class Payloads {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------- map ink
+
+    /**
+     * Which ink sheets the player has now: their own sheet ids and the keys of sheets shared with them. Sent before the
+     * sheets themselves on every full sync and whenever a sheet or share comes or goes; the client drops every sheet
+     * not listed. An empty index (map ink off by policy) clears the client's ink.
+     */
+    public record InkIndex(List<Integer> own, List<String> shared) implements CustomPacketPayload {
+        public static final Type<InkIndex> TYPE = Wire.type("ink_index");
+        public static final StreamCodec<FriendlyByteBuf, InkIndex> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.list(b, p.own, InkLimits.MAX_SHEETS, (bb, id) -> bb.writeVarInt(id));
+                    Wire.strings(b, p.shared, MAX_SHARED_SHEETS);
+                },
+                b -> new InkIndex(Wire.list(b, InkLimits.MAX_SHEETS, FriendlyByteBuf::readVarInt),
+                        Wire.strings(b, MAX_SHARED_SHEETS)));
+
+        @Override
+        public Type<InkIndex> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * One whole ink sheet, the server's copy. {@code key} is empty for the player's own sheet; for a shared one it is
+     * an opaque per-view key and {@code sharerName} the label shared waypoints use (name while online, else a short
+     * handle; never a UUID).
+     */
+    public record InkSheetData(String key, String sharerName, InkSheet sheet) implements CustomPacketPayload {
+        public static final Type<InkSheetData> TYPE = Wire.type("ink_sheet");
+        public static final StreamCodec<FriendlyByteBuf, InkSheetData> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.key);
+                    Wire.string(b, p.sharerName);
+                    writeInkSheet(b, p.sheet);
+                },
+                b -> new InkSheetData(Wire.string(b), Wire.string(b), readInkSheet(b)));
+
+        public boolean own() {
+            return key.isEmpty();
+        }
+
+        @Override
+        public Type<InkSheetData> type() {
+            return TYPE;
+        }
+    }
+
+    /** The key of a sheet shared with a viewer: the sharer's label and the sheet id. */
+    public static String sharedInkKey(String sharerName, int sheetId) {
+        return sharerName + "/" + sheetId;
+    }
+
+    /**
+     * Opens the wall-map print chooser for the wall map at {@code pos}: {@code dimension} is the dimension its print
+     * shows (only sheets of that dimension can be printed), {@code hasInk} whether ink is printed on it now.
+     */
+    public record InkPrintOpen(long pos, String dimension, boolean hasInk) implements CustomPacketPayload {
+        public static final Type<InkPrintOpen> TYPE = Wire.type("ink_print_open");
+        public static final StreamCodec<FriendlyByteBuf, InkPrintOpen> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeLong(p.pos);
+                    Wire.string(b, p.dimension);
+                    b.writeBoolean(p.hasInk);
+                },
+                b -> new InkPrintOpen(b.readLong(), Wire.string(b), b.readBoolean()));
+
+        @Override
+        public Type<InkPrintOpen> type() {
+            return TYPE;
+        }
+    }
+
     // ============================================================================================ C2S
 
     /** Create, update or delete one of the sender's own waypoints, or delete one of their death points. */
@@ -1174,6 +1331,85 @@ public final class Payloads {
 
         @Override
         public Type<SignpostOpen> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A change to one of the sender's own ink sheets (adds go through {@link InkAdd}). {@code text} is the name for
+     * {@code CREATE} and {@code RENAME}; {@code dimension} and {@code colour} only for {@code CREATE}; {@code index}
+     * and {@code hash} only for {@code REMOVE_ITEM} (the item's {@link InkItem#contentHash()}, so a stale index
+     * removes nothing).
+     */
+    public record InkEdit(int op, int sheet, String text, String dimension, int colour, boolean visible, int index,
+            int hash) implements CustomPacketPayload {
+        public static final int CREATE = 0;
+        public static final int RENAME = 1;
+        public static final int DELETE = 2;
+        public static final int VISIBLE = 3;
+        public static final int REMOVE_ITEM = 4;
+        public static final int CLEAR = 5;
+        public static final int OPS = 6;
+        public static final Type<InkEdit> TYPE = Wire.type("ink_edit");
+        public static final StreamCodec<FriendlyByteBuf, InkEdit> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeByte(p.op);
+                    b.writeVarInt(p.sheet);
+                    Wire.string(b, p.text);
+                    Wire.string(b, p.dimension);
+                    b.writeInt(p.colour);
+                    b.writeBoolean(p.visible);
+                    b.writeVarInt(p.index);
+                    b.writeInt(p.hash);
+                },
+                b -> new InkEdit(Wire.ordinal(b, OPS), b.readVarInt(), Wire.string(b), Wire.string(b), b.readInt(),
+                        b.readBoolean(), b.readVarInt(), b.readInt()));
+
+        public static InkEdit create(String name, String dimension, int colour) {
+            return new InkEdit(CREATE, 0, name, dimension, colour, true, 0, 0);
+        }
+
+        public static InkEdit of(int op, int sheet) {
+            return new InkEdit(op, sheet, "", "", 0, true, 0, 0);
+        }
+
+        @Override
+        public Type<InkEdit> type() {
+            return TYPE;
+        }
+    }
+
+    /** Adds one item to one of the sender's own sheets. */
+    public record InkAdd(int sheet, InkItem item) implements CustomPacketPayload {
+        public static final Type<InkAdd> TYPE = Wire.type("ink_add");
+        public static final StreamCodec<FriendlyByteBuf, InkAdd> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeVarInt(p.sheet);
+                    writeInkItem(b, p.item);
+                },
+                b -> new InkAdd(b.readVarInt(), readInkItem(b)));
+
+        @Override
+        public Type<InkAdd> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Prints one of the sender's own sheets onto the wall map at {@code pos} ({@code sheet} 0 clears the wall's ink).
+     * Validated like a signpost edit: reach, block, build permission, policy, rate.
+     */
+    public record InkPrint(long pos, int sheet) implements CustomPacketPayload {
+        public static final Type<InkPrint> TYPE = Wire.type("ink_print");
+        public static final StreamCodec<FriendlyByteBuf, InkPrint> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeLong(p.pos);
+                    b.writeVarInt(p.sheet);
+                },
+                b -> new InkPrint(b.readLong(), b.readVarInt()));
+
+        @Override
+        public Type<InkPrint> type() {
             return TYPE;
         }
     }

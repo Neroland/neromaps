@@ -21,8 +21,9 @@ The server also enforces every rule on its own side.
 | `systemChart` | `true` | Answer system-chart requests: the worlds and each player's own stations and routes |
 | `locatedAlerts` | `true` | Pass located alerts (a stalled duct, a hot reactor) to their owner's map while they are online |
 | `markerCards` | `true` | Show marker cards: what a mod's companion-app section shows that player for a selected marker, and the actions it lists |
+| `mapInk` | `true` | Allow [map ink](Map-Ink): sheets players draw on their world map, sharing them by consent and printing them on wall maps. Off: the server takes no ink edits and sends no ink (stored sheets are kept) |
 
-With any of the last five off, the server sends nothing of that kind, and players' clients drop what they held.
+With any of `fields` to `mapInk` off, the server sends nothing of that kind, and players' clients drop what they held.
 Clients from before NeroMaps 1.0 get none of them either way.
 
 `/neromaps policy` (operators) shows the live values. Edit the file, then run `/neromaps reload`.
@@ -58,4 +59,5 @@ notifications in the companion app are off until each player turns them on in th
   eraseme` and `/neroland data erase <uuid>`, and by Core's inactive-player retention.
 - For a field you must measure (a mod's Geiger counter, for instance), which chunks each player measured, inside the
   same player record: no reading and no time. Ranges, the system chart, alerts and marker cards are never stored.
+- Each player's [map ink](Map-Ink) sheets, inside the same player record: no times, never a position.
 - `<world>/data/neromaps/tiles/`: terrain tiles only, capped by `serverTileDiskMb`. Safe to delete at any time.

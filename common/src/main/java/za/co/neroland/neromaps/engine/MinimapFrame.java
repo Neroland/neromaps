@@ -5,9 +5,10 @@ import za.co.neroland.neromaps.settings.MinimapSettings.Border;
 
 /**
  * The minimap's whole per-frame CPU path: the surface geometry (one quad or a 64-wedge fan) and the overlay batch
- * (frame, north mark, markers, player arrow). Preallocated; {@link #update} allocates nothing. Markers are
+ * (frame, north mark, ink, markers, player arrow). Preallocated; {@link #update} allocates nothing. Markers are
  * world positions added by layer code (none beyond the player at this level); they are projected, rotated with the
- * map and culled to the shape.
+ * map and culled to the shape. Ink segments (map ink strokes and zone outlines) are projected the same way, clipped
+ * to the shape and drawn under the markers, never taking the room the markers and the arrow need.
  */
 public final class MinimapFrame {
 
@@ -23,6 +24,42 @@ public final class MinimapFrame {
     private int markers;
 
     public float markerHalf = 3f;
+
+    public static final int INK_CAPACITY = 768;
+    private final double[] inkX0 = new double[INK_CAPACITY];
+    private final double[] inkZ0 = new double[INK_CAPACITY];
+    private final double[] inkX1 = new double[INK_CAPACITY];
+    private final double[] inkZ1 = new double[INK_CAPACITY];
+    private final int[] inkColour = new int[INK_CAPACITY];
+    private final float[] inkWidth = new float[INK_CAPACITY];
+    private int inkSegments;
+    /** Clipping results (screen offsets from the centre). */
+    private float clipAx;
+    private float clipAy;
+    private float clipBx;
+    private float clipBy;
+    private final float[] clipEdges = new float[8];
+
+    public void clearInk() {
+        inkSegments = 0;
+    }
+
+    /** One ink segment between two world positions (blocks), {@code width} GUI pixels wide. */
+    public void addInk(double x0, double z0, double x1, double z1, int argb, float width) {
+        if (inkSegments < INK_CAPACITY) {
+            inkX0[inkSegments] = x0;
+            inkZ0[inkSegments] = z0;
+            inkX1[inkSegments] = x1;
+            inkZ1[inkSegments] = z1;
+            inkColour[inkSegments] = argb;
+            inkWidth[inkSegments] = width;
+            inkSegments++;
+        }
+    }
+
+    public int inkCount() {
+        return inkSegments;
+    }
 
     public void clearMarkers() {
         markers = 0;
@@ -117,6 +154,19 @@ public final class MinimapFrame {
         if (!artFrame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos)) {
             frame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos);
         }
+        // ink, leaving room for every marker and the arrow
+        float inkLimit = radius - 1f;
+        for (int i = 0; i < inkSegments && b.quads < b.capacity - 1 - markers; i++) {
+            float ax = (float) (inkX0[i] - px) * zoom;
+            float az = (float) (inkZ0[i] - pz) * zoom;
+            float bx = (float) (inkX1[i] - px) * zoom;
+            float bz = (float) (inkZ1[i] - pz) * zoom;
+            if (!clip(ax * cos + az * sin, -ax * sin + az * cos, bx * cos + bz * sin, -bx * sin + bz * cos, round,
+                    inkLimit)) {
+                continue;
+            }
+            segment(b, cx + clipAx, cy + clipAy, cx + clipBx, cy + clipBy, inkWidth[i], inkColour[i]);
+        }
         // markers
         float limit = radius - markerHalf;
         float limitSq = limit * limit;
@@ -143,6 +193,106 @@ public final class MinimapFrame {
         }
         b.rotated(cx, cy, 9f, 9f, arrowSin, arrowCos, Sprites.ARROW_U0, Sprites.ARROW_V0, Sprites.ARROW_U1,
                 Sprites.ARROW_V1, 0xFFFFFFFF);
+    }
+
+    /**
+     * Clips the segment A-B (screen offsets from the centre) to the map's shape: a circle of radius {@code r} or a
+     * square of half-side {@code r}. The kept part lands in {@code clipAx..clipBy}; false when nothing is left.
+     */
+    boolean clip(float ax, float ay, float bx, float by, boolean round, float r) {
+        float dx = bx - ax;
+        float dy = by - ay;
+        float t0 = 0f;
+        float t1 = 1f;
+        if (round) {
+            float a = dx * dx + dy * dy;
+            float c = ax * ax + ay * ay - r * r;
+            if (a < 1e-6f) {
+                if (c > 0f) {
+                    return false;
+                }
+            } else {
+                float half = ax * dx + ay * dy;
+                float disc = half * half - a * c;
+                if (disc < 0f) {
+                    return false;
+                }
+                float sq = (float) Math.sqrt(disc);
+                t0 = Math.max(0f, (-half - sq) / a);
+                t1 = Math.min(1f, (-half + sq) / a);
+            }
+        } else {
+            // Liang-Barsky against [-r, r] on both axes
+            float[] e = clipEdges;
+            e[0] = -dx;
+            e[1] = ax + r;
+            e[2] = dx;
+            e[3] = r - ax;
+            e[4] = -dy;
+            e[5] = ay + r;
+            e[6] = dy;
+            e[7] = r - ay;
+            for (int k = 0; k < 8; k += 2) {
+                float p = e[k];
+                float q = e[k + 1];
+                if (p == 0f) {
+                    if (q < 0f) {
+                        return false;
+                    }
+                } else {
+                    float t = q / p;
+                    if (p < 0f) {
+                        t0 = Math.max(t0, t);
+                    } else {
+                        t1 = Math.min(t1, t);
+                    }
+                }
+            }
+        }
+        if (t0 > t1) {
+            return false;
+        }
+        clipAx = ax + dx * t0;
+        clipAy = ay + dy * t0;
+        clipBx = ax + dx * t1;
+        clipBy = ay + dy * t1;
+        return true;
+    }
+
+    float clipAx() {
+        return clipAx;
+    }
+
+    float clipAy() {
+        return clipAy;
+    }
+
+    float clipBx() {
+        return clipBx;
+    }
+
+    float clipBy() {
+        return clipBy;
+    }
+
+    /** A thick line as one quad, wound like {@link QuadBatch#rect} whatever its direction. */
+    private static void segment(QuadBatch b, float ax, float ay, float bx, float by, float w, int argb) {
+        float dx = bx - ax;
+        float dy = by - ay;
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-3f) {
+            // a zero-length piece: a dot of the line's width
+            float h = Math.max(0.5f, w * 0.5f);
+            b.rect(ax - h, ay - h, ax + h, ay + h, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U1,
+                    Sprites.WHITE_V1, argb);
+            return;
+        }
+        float h = Math.max(0.5f, w * 0.5f);
+        float nx = -dy / len * h;
+        float ny = dx / len * h;
+        b.quad(ax - nx, ay - ny, ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, Sprites.WHITE_U0,
+                Sprites.WHITE_V0, Sprites.WHITE_U0, Sprites.WHITE_V1, Sprites.WHITE_U1, Sprites.WHITE_V1,
+                Sprites.WHITE_U1, Sprites.WHITE_V0, argb);
     }
 
     private static float u(int texel) {

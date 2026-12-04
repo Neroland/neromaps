@@ -79,6 +79,11 @@ public final class MapNetwork {
         serverbound(Payloads.SystemRequest.TYPE, Payloads.SystemRequest.STREAM_CODEC, ServerHandlers::systemRequest);
         serverbound(Payloads.CardRequest.TYPE, Payloads.CardRequest.STREAM_CODEC, ServerHandlers::cardRequest);
         serverbound(Payloads.CardAction.TYPE, Payloads.CardAction.STREAM_CODEC, ServerHandlers::cardAction);
+        // map ink (protocol 2; refused, and nothing sent, while the mapInk policy is off)
+        serverbound(Payloads.InkEdit.TYPE, Payloads.InkEdit.STREAM_CODEC, ServerHandlers::inkEdit);
+        serverbound(Payloads.InkAdd.TYPE, Payloads.InkAdd.STREAM_CODEC, ServerHandlers::inkAdd);
+        serverbound(Payloads.InkPrint.TYPE, Payloads.InkPrint.STREAM_CODEC,
+                za.co.neroland.neromaps.survival.SurvivalHandlers::inkPrint);
 
         clientbound(Payloads.Hello.TYPE, Payloads.Hello.STREAM_CODEC, p -> ClientSink.Holder.get().hello(p));
         clientbound(Payloads.Waypoints.TYPE, Payloads.Waypoints.STREAM_CODEC,
@@ -112,6 +117,11 @@ public final class MapNetwork {
                 p -> ClientSink.Holder.get().locatedAlert(p));
         clientbound(Payloads.CardAnswer.TYPE, Payloads.CardAnswer.STREAM_CODEC,
                 p -> ClientSink.Holder.get().cardAnswer(p));
+        clientbound(Payloads.InkIndex.TYPE, Payloads.InkIndex.STREAM_CODEC, p -> ClientSink.Holder.get().inkIndex(p));
+        clientbound(Payloads.InkSheetData.TYPE, Payloads.InkSheetData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().inkSheet(p));
+        clientbound(Payloads.InkPrintOpen.TYPE, Payloads.InkPrintOpen.STREAM_CODEC,
+                p -> ClientSink.Holder.get().inkPrintOpen(p));
     }
 
     /** Sends to one player; false when the client has no NeroMaps channel. Never throws. */

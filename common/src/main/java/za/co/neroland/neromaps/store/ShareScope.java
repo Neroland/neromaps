@@ -5,14 +5,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
  * What one share covers: a single waypoint ({@code arg} = its id), the explored map of one dimension or
- * of all ({@code arg} = dimension id or {@link #ALL}), or the live position ({@code arg} empty).
+ * of all ({@code arg} = dimension id or {@link #ALL}), the live position ({@code arg} empty), or a read-only view of
+ * one ink sheet ({@code arg} = its id; appended last, so the stored and wire ordinals of the others are unchanged).
  */
 public record ShareScope(Kind kind, String arg) {
 
     public static final String ALL = "*";
 
     public enum Kind {
-        WAYPOINT, EXPLORED_MAP, LIVE_POSITION;
+        WAYPOINT, EXPLORED_MAP, LIVE_POSITION, INK_SHEET;
 
         public static Kind byOrdinal(int o) {
             Kind[] v = values();
@@ -31,7 +32,7 @@ public record ShareScope(Kind kind, String arg) {
         }
         arg = switch (kind) {
             case LIVE_POSITION -> "";
-            case WAYPOINT -> Waypoint.cleanId(arg, "0");
+            case WAYPOINT, INK_SHEET -> Waypoint.cleanId(arg, "0");
             case EXPLORED_MAP -> ALL.equals(arg) ? ALL : Waypoint.cleanId(arg, ALL);
         };
     }
@@ -54,6 +55,22 @@ public record ShareScope(Kind kind, String arg) {
 
     public static ShareScope livePosition() {
         return new ShareScope(Kind.LIVE_POSITION, "");
+    }
+
+    public static ShareScope inkSheet(int id) {
+        return new ShareScope(Kind.INK_SHEET, Integer.toString(id));
+    }
+
+    /** The sheet id of an {@code INK_SHEET} scope, or -1. */
+    public int sheetId() {
+        if (kind != Kind.INK_SHEET) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(arg);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /** The waypoint id of a {@code WAYPOINT} scope, or -1. */
