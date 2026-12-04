@@ -8,6 +8,10 @@
     {
       "id": "neromaps:map_table",
       "required": false
+    },
+    {
+      "id": "neromaps:planet_globe",
+      "required": false
     }
   ]
 }

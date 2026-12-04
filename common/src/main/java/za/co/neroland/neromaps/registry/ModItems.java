@@ -16,10 +16,11 @@ import za.co.neroland.neromaps.atlas.AtlasUpgradeItem;
 import za.co.neroland.neromaps.item.ChartFragmentItem;
 import za.co.neroland.neromaps.item.ChartItem;
 import za.co.neroland.neromaps.item.SurveyKitItem;
+import za.co.neroland.neromaps.item.TooltipBlockItem;
 import za.co.neroland.neromaps.item.WaypointCompassItem;
 
 /**
- * NeroMaps items, registered through Core's registration seam: the Waypoint Compass, the five block items,
+ * NeroMaps items, registered through Core's registration seam: the Waypoint Compass, the six block items,
  * the atlas (blank and filled) and its two upgrades, the Survey Kit (Instrument Maps), and the Chart and Chart
  * Fragment (Charts; registered but not in the creative tab, since an empty chart or fragment is unreadable).
  */
@@ -45,6 +46,9 @@ public final class ModItems {
     public static final RegistryEntry<Item> SIGNPOST = block(MapIds.SIGNPOST, ModBlocks.SIGNPOST);
     public static final RegistryEntry<Item> MAP_TABLE = block(MapIds.MAP_TABLE, ModBlocks.MAP_TABLE);
     public static final RegistryEntry<Item> TRAIL_MARKER = block(MapIds.TRAIL_MARKER, ModBlocks.TRAIL_MARKER);
+    public static final RegistryEntry<Item> PLANET_GLOBE = ITEMS.register(MapIds.PLANET_GLOBE,
+            key -> new TooltipBlockItem(ModBlocks.PLANET_GLOBE.get(),
+                    new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 
     public static final RegistryEntry<Item> ATLAS_BLANK = ITEMS.register(MapIds.ATLAS_BLANK,
             key -> new AtlasItem(new Item.Properties().setId(key).stacksTo(16), true));
@@ -70,6 +74,7 @@ public final class ModItems {
         ModCreativeTab.add(MAP_TABLE::get);
         ModCreativeTab.add(SIGNPOST::get);
         ModCreativeTab.add(TRAIL_MARKER::get);
+        ModCreativeTab.add(PLANET_GLOBE::get);
         ModCreativeTab.add(ATLAS_BLANK::get);
         ModCreativeTab.add(ATLAS::get);
         ModCreativeTab.add(ATLAS_UPGRADE_PAGES::get);

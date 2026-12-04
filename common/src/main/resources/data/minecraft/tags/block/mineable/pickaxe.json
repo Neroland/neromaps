@@ -20,6 +20,10 @@
     {
       "id": "neromaps:trail_marker",
       "required": false
+    },
+    {
+      "id": "neromaps:planet_globe",
+      "required": false
     }
   ]
 }

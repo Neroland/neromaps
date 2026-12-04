@@ -1,0 +1,101 @@
+{
+  "name": "blueprint.neromaps.survey_office_3",
+  "category": "civic",
+  "stage": "growing",
+  "priority": 53,
+  "max": 1,
+  "level": 3,
+  "roles": ["social"],
+  "capacity": {"housing": 0, "storage": 0, "jobs": 0},
+  "palette": {
+    "#": "nerolandcore:nero_alloy_block",
+    "A": "nerolandcore:plasma_glass_block",
+    "B": "nerolandcore:starsteel_block",
+    "C": "nerolandcore:void_crystal_block",
+    "D": "neromaps:cartography_desk[facing=south]",
+    "E": "neromaps:planet_globe",
+    "F": "neromaps:wall_map[facing=south,lit=false,mask=11]",
+    "G": "neromaps:wall_map[facing=south,lit=false,mask=12]",
+    "H": "neromaps:wall_map[facing=south,lit=false,mask=14]",
+    "I": "neromaps:wall_map[facing=south,lit=false,mask=3]",
+    "J": "neromaps:wall_map[facing=south,lit=false,mask=6]",
+    "K": "neromaps:wall_map[facing=south,lit=false,mask=9]",
+    "_": "minecraft:air"
+  },
+  "layers": [
+    [
+      "BBBBBBBBBBB",
+      "BBCBBBBBBBB",
+      "BBBBBBCBBBB",
+      "BBBBBBBBBBB",
+      "BBBBBBBBBBB",
+      "BBBBBBBBBBB",
+      "BBBBBBBCBBB",
+      "BBCBBBBBBBB",
+      "BBBBBBBBBBB",
+      "BBBBCBBBBBB",
+      "BBBBBBBBBBB"
+    ],
+    [
+      "B#########B",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "#__BBBBB__#",
+      "#__D___E__#",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "B###___###B"
+    ],
+    [
+      "B#########B",
+      "#_________#",
+      "A_________A",
+      "#_________#",
+      "A__BBBBB__A",
+      "#___IFK___#",
+      "A_________A",
+      "#_________#",
+      "A_________A",
+      "#_________#",
+      "B###___###B"
+    ],
+    [
+      "B#########B",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "#__BBBBB__#",
+      "#___JHG___#",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "#_________#",
+      "B#########B"
+    ],
+    [
+      "BBBBBBBBBBB",
+      "B#########B",
+      "B#########B",
+      "B####A####B",
+      "B####A####B",
+      "B##AAAAA##B",
+      "B####A####B",
+      "B####A####B",
+      "B#########B",
+      "B#########B",
+      "BBBBBBBBBBB"
+    ]
+  ],
+  "materials": [
+    {"item": "nerolandcore:starsteel_block", "count": 83},
+    {"item": "nerolandcore:nero_alloy_block", "count": 75},
+    {"item": "nerolandcore:plasma_glass_block", "count": 17},
+    {"item": "nerolandcore:void_crystal_block", "count": 5},
+    {"item": "neromaps:wall_map", "count": 4},
+    {"item": "neromaps:planet_globe", "count": 1}
+  ],
+  "rotate": true
+}

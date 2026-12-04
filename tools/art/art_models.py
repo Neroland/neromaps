@@ -155,6 +155,18 @@ def trail_marker():
     BLOCK_MODELS["trail_marker_wall"] = model(tex, els)
 
 
+def planet_globe():
+    tex = {"particle": "planet_globe", "body": "planet_globe"}
+    side = {d: face("body", [4, 0, 12, 2]) for d in ("north", "south", "east", "west")}
+    els = [
+        box([4, 0, 4], [12, 2, 12], {**side, "up": face("body", [0, 2, 8, 10]), "down": face("body", [0, 2, 8, 10], "down")}),
+        box([7, 2, 7], [9, 5, 9], {d: face("body", [8, 2, 10, 5]) for d in ("north", "south", "east", "west")}),
+        box([6, 5, 6], [10, 6, 10], all_faces("body", [10, 8, 14, 9], [10, 8, 14, 12])),
+        box([5.5, 7.5, 5.5], [10.5, 12.5, 10.5], all_faces("body", [10, 2, 15, 7], [10, 2, 15, 7])),
+    ]
+    BLOCK_MODELS["planet_globe"] = model(tex, els)
+
+
 def item_models():
     def gen(name, *layers):
         save_json({"parent": "minecraft:item/generated",
@@ -174,7 +186,7 @@ def item_models():
         gen(f"waypoint_compass_{f:02d}", f"waypoint_compass_{f:02d}")
         gen(f"waypoint_compass_locked_{f:02d}", f"waypoint_compass_{f:02d}", "waypoint_compass_locked_glow")
     gen("waypoint_compass", "waypoint_compass_00")
-    for b in ("cartography_desk", "map_table"):
+    for b in ("cartography_desk", "map_table", "planet_globe"):
         save_json({"parent": NS + "block/" + b}, MODELS, f"item/{b}.json", "Block item model (inherits the block model)")
 
 
@@ -184,6 +196,7 @@ def run():
     signpost()
     map_table()
     trail_marker()
+    planet_globe()
     for name, m in BLOCK_MODELS.items():
         save_json(m, MODELS, f"block/{name}.json", "Block model")
     item_models()

@@ -26,7 +26,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.neromaps.atlas.PooledCoverage;
 import za.co.neroland.neromaps.atlas.WallPrint;
+import za.co.neroland.neromaps.item.ChartData;
 import za.co.neroland.neromaps.registry.ModBlockEntities;
 import za.co.neroland.neromaps.registry.ModDataComponents;
 import za.co.neroland.neromaps.registry.ModSounds;
@@ -45,6 +47,11 @@ import za.co.neroland.neromaps.survival.PlacedIndex;
  * sheet id, name or author, and the print it was made on: it shows only while the array still shows that print (a
  * new print hides it; a chunk loading late never loses it). It is world data, like the print itself, and stays when
  * its author's data is erased. A new ink print replaces it; the clear action removes it.
+ *
+ * <p><b>Pooled charts.</b> Every panel also keeps a copy of the array's {@link PooledCoverage}: the chunks of Charts
+ * players pinned to the wall, in the dimension it shows. The wall draws those to anyone who looks at it. The pool names
+ * nobody (one dimension id and region bits), so it is world data too. Arrays that join pool their charts together;
+ * a new print of another dimension drops the pool. Clients learn only how many chunks are pooled, never which.
  */
 public class WallMapBlockEntity extends BlockEntity {
 
@@ -64,6 +71,11 @@ public class WallMapBlockEntity extends BlockEntity {
     private List<InkItem> ink = List.of();
     /** The print the ink was made on; the ink shows only while {@link #print} is the same. */
     private @Nullable WallPrint inkPrint;
+
+    /** The array's pooled chart coverage (server; every member holds the same copy). */
+    private PooledCoverage pool = PooledCoverage.EMPTY;
+    /** Pooled chunks: the server's count, and the client's only knowledge of the pool. */
+    private int pooledChunks;
 
     private static final com.mojang.serialization.Codec<List<InkItem>> INK_CODEC = InkItem.CODEC.listOf();
 
@@ -89,6 +101,16 @@ public class WallMapBlockEntity extends BlockEntity {
 
     public int rows() {
         return rows;
+    }
+
+    /** The array's pooled coverage (server side; empty on the client). */
+    public PooledCoverage pool() {
+        return pool;
+    }
+
+    /** How many chunks are pooled on the array (both sides; the client knows nothing else about the pool). */
+    public int pooledChunks() {
+        return pooledChunks;
     }
 
     /** The ink printed on this panel (block coordinates of the printed area). */
@@ -155,7 +177,14 @@ public class WallMapBlockEntity extends BlockEntity {
         }
         int c = maxU - minU + 1;
         int r = maxV - minV + 1;
+        PooledCoverage pooled = PooledCoverage.EMPTY;
+        if (best != null) {
+            for (WallMapBlockEntity m : members) {
+                pooled = pooled.union(m.pool, best.dimension());
+            }
+        }
         for (WallMapBlockEntity m : members) {
+            m.setPool(pooled);
             m.apply(best, bestStamp == Long.MIN_VALUE ? 0 : bestStamp, along(m.worldPosition, right) - minU,
                     maxV - m.worldPosition.getY(), c, r);
             m.lastMask = m.getBlockState().getValue(MapBlockProperties.MASK);
@@ -229,6 +258,63 @@ public class WallMapBlockEntity extends BlockEntity {
             m.setInk(List.copyOf(mine), m.print);
         }
         return used.size();
+    }
+
+    /**
+     * Pins a chart to the whole array: the covered chunks inside the array's printed area join the pool (the chart
+     * itself is not used up). The caller has checked the policy and the player's permission.
+     */
+    public PooledCoverage.Outcome poolChart(ChartData chart) {
+        if (!(level instanceof ServerLevel sl) || print == null) {
+            return new PooledCoverage.Outcome(PooledCoverage.Kind.WRONG_WORLD, 0, pool);
+        }
+        relayout(sl); // the array as it stands now
+        int[] area = chunkArea(print, cols, rows);
+        PooledCoverage.Outcome out = pool.merge(chart, print.dimension(), area[0], area[1], area[2], area[3]);
+        if (out.kind() == PooledCoverage.Kind.MERGED) {
+            for (WallMapBlockEntity m : members(sl)) {
+                m.setPool(out.pool());
+            }
+        }
+        return out;
+    }
+
+    /** Empties the pool of every panel of the array; true when there was anything to clear. */
+    public boolean clearPool() {
+        if (!(level instanceof ServerLevel sl)) {
+            return false;
+        }
+        boolean any = false;
+        for (WallMapBlockEntity m : members(sl)) {
+            any |= !m.pool.isEmpty();
+            m.setPool(PooledCoverage.EMPTY);
+        }
+        return any;
+    }
+
+    /**
+     * The chunk rectangle {minX, minZ, maxX, maxZ} (inclusive) an array of {@code cols} x {@code rows} panels shows
+     * for {@code p}.
+     */
+    public static int[] chunkArea(WallPrint p, int cols, int rows) {
+        int x0 = p.panelMinX(0, cols);
+        int z0 = p.panelMinZ(0, rows);
+        int x1 = p.panelMinX(cols - 1, cols) + p.span() - 1;
+        int z1 = p.panelMinZ(rows - 1, rows) + p.span() - 1;
+        return new int[] {x0 >> 4, z0 >> 4, x1 >> 4, z1 >> 4};
+    }
+
+    private void setPool(PooledCoverage value) {
+        if (pool.equals(value)) {
+            return;
+        }
+        pool = value;
+        pooledChunks = value.chunkCount();
+        if (level != null) {
+            setChanged();
+            BlockState st = getBlockState();
+            level.sendBlockUpdated(worldPosition, st, st, Block.UPDATE_CLIENTS);
+        }
     }
 
     /** Removes the printed ink from every panel of the array. */
@@ -308,6 +394,9 @@ public class WallMapBlockEntity extends BlockEntity {
             INK_CODEC.encodeStart(NbtOps.INSTANCE, ink).result().ifPresent(t -> tag.put("ink", t));
             WallPrint.CODEC.encodeStart(NbtOps.INSTANCE, inkPrint).result().ifPresent(t -> tag.put("inkPrint", t));
         }
+        if (pooledChunks > 0) {
+            tag.putInt("pooled", pooledChunks); // a count only: the client never learns which chunks
+        }
     }
 
     //? if >=1.21.6 {
@@ -335,6 +424,9 @@ public class WallMapBlockEntity extends BlockEntity {
             output.store("ink", INK_CODEC, ink);
             output.store("inkPrint", WallPrint.CODEC, inkPrint);
         }
+        if (!pool.isEmpty()) {
+            output.store("pool", PooledCoverage.CODEC, pool);
+        }
     }
 
     //? if >=1.21.6 {
@@ -357,6 +449,9 @@ public class WallMapBlockEntity extends BlockEntity {
         row = Math.max(0, Math.min(rows - 1, input.getIntOr("row", 0)));
         inkPrint = input.read("inkPrint", WallPrint.CODEC).orElse(null);
         ink = inkPrint == null ? List.of() : capped(input.read("ink", INK_CODEC).orElse(List.of()));
+        pool = input.read("pool", PooledCoverage.CODEC).orElse(PooledCoverage.EMPTY);
+        // the server's own pool, or the count an update tag carries to a client
+        pooledChunks = pool.isEmpty() ? Math.max(0, input.getIntOr("pooled", 0)) : pool.chunkCount();
         dirty = true;
     }
 

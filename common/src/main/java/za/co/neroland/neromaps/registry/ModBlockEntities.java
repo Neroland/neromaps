@@ -8,6 +8,7 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider;
 import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 
 import za.co.neroland.neromaps.NeroMapsCommon;
+import za.co.neroland.neromaps.block.PlanetGlobeBlockEntity;
 import za.co.neroland.neromaps.block.SignpostBlockEntity;
 import za.co.neroland.neromaps.block.SimpleTickingBlockEntity;
 import za.co.neroland.neromaps.block.WallMapBlockEntity;
@@ -31,6 +32,9 @@ public final class ModBlockEntities {
     public static final RegistryEntry<BlockEntityType<SimpleTickingBlockEntity>> TRAIL_MARKER =
             BLOCK_ENTITIES.register(MapIds.TRAIL_MARKER, key -> BlockEntityTypeCompat.create(
                     SimpleTickingBlockEntity::trailMarker, ModBlocks.TRAIL_MARKER.get()));
+    public static final RegistryEntry<BlockEntityType<PlanetGlobeBlockEntity>> PLANET_GLOBE = BLOCK_ENTITIES.register(
+            MapIds.PLANET_GLOBE, key -> BlockEntityTypeCompat.create(PlanetGlobeBlockEntity::new,
+                    ModBlocks.PLANET_GLOBE.get()));
 
     private ModBlockEntities() {
     }

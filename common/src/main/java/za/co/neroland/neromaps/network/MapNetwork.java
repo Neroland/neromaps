@@ -92,6 +92,9 @@ public final class MapNetwork {
                 ServerHandlers::historyDates);
         serverbound(Payloads.HistoryTileRequest.TYPE, Payloads.HistoryTileRequest.STREAM_CODEC,
                 ServerHandlers::historyTiles);
+        // wall maps with pooled charts (protocol 2; nothing answered while the charts policy is off)
+        serverbound(Payloads.WallTileRequest.TYPE, Payloads.WallTileRequest.STREAM_CODEC,
+                ServerHandlers::wallTileRequest);
 
         clientbound(Payloads.Hello.TYPE, Payloads.Hello.STREAM_CODEC, p -> ClientSink.Holder.get().hello(p));
         clientbound(Payloads.Waypoints.TYPE, Payloads.Waypoints.STREAM_CODEC,
@@ -137,6 +140,8 @@ public final class MapNetwork {
                 p -> ClientSink.Holder.get().historyDates(p));
         clientbound(Payloads.HistoryTile.TYPE, Payloads.HistoryTile.STREAM_CODEC,
                 p -> ClientSink.Holder.get().historyTile(p));
+        clientbound(Payloads.WallTileData.TYPE, Payloads.WallTileData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().wallTile(p));
     }
 
     /** Sends to one player; false when the client has no NeroMaps channel. Never throws. */

@@ -23,6 +23,8 @@ public final class SurvivalHandlers {
     static final RateLimiter LABELS = new RateLimiter(20, 100);
     static final RateLimiter SIGNPOSTS = new RateLimiter(5, 500);
     static final RateLimiter CHART_MARKS = new RateLimiter(10, 100);
+    static final RateLimiter POOLS = new RateLimiter(4, 500);
+    static final RateLimiter GLOBES = new RateLimiter(5, 250);
     /** How close a player must be to edit a signpost (squared distance to the block centre). */
     static final double REACH_SQ = 8.0 * 8.0;
 
@@ -34,6 +36,8 @@ public final class SurvivalHandlers {
         LABELS.forget(id);
         SIGNPOSTS.forget(id);
         CHART_MARKS.forget(id);
+        POOLS.forget(id);
+        GLOBES.forget(id);
     }
 
     public static void deskLabel(Payloads.DeskLabel msg, ServerPlayer p) {
@@ -125,6 +129,67 @@ public final class SurvivalHandlers {
         if (e != null) {
             p.level().playSound(null, pos, e, SoundSource.BLOCKS, 0.8f, 1.2f);
         }
+    }
+
+    /**
+     * Pins a Chart to a wall-map array (the chart is kept). Checked like a signpost edit (reach, a loaded wall map,
+     * build permission at that position), then the {@code charts} policy, that the wall shows a print, and the chart's
+     * dimension. Only the chart's coverage inside the array's area is pooled: no mark, no name, nobody's identity.
+     */
+    public static void poolChart(ServerPlayer p, BlockPos pos, WallMapBlockEntity be,
+            za.co.neroland.neromaps.item.ChartData chart) {
+        if (!POOLS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > REACH_SQ || !mayEdit(p, pos)) {
+            return;
+        }
+        if (!MapServer.policy().charts()) {
+            za.co.neroland.neromaps.compat.PlayerMessages.overlay(p, net.minecraft.network.chat.Component.translatable(
+                    za.co.neroland.neromaps.policy.PolicySnapshot.Feature.CHARTS.lockKey()));
+            return;
+        }
+        if (be.print() == null) {
+            message(p, "block.neromaps.wall_map.pool_blank");
+            return;
+        }
+        za.co.neroland.neromaps.atlas.PooledCoverage.Outcome out = be.poolChart(chart);
+        switch (out.kind()) {
+            case MERGED -> {
+                message(p, "block.neromaps.wall_map.pooled", out.added(), out.pool().chunkCount());
+                SoundEvent e = ModSounds.get("atlas.merge");
+                if (e != null) {
+                    p.level().playSound(null, pos, e, SoundSource.BLOCKS, 0.8f, 1f);
+                }
+            }
+            case NOTHING_NEW -> message(p, "block.neromaps.wall_map.pool_nothing_new");
+            case OUTSIDE -> message(p, "block.neromaps.wall_map.pool_outside");
+            case WRONG_WORLD -> message(p, "block.neromaps.wall_map.pool_wrong_world");
+            case FULL -> message(p, "block.neromaps.wall_map.pool_full");
+            default -> message(p, "item.neromaps.chart.unreadable_use");
+        }
+    }
+
+    /** Takes every pinned chart off a wall-map array (sneak-use with an empty hand), with the pinning checks. */
+    public static void clearPool(ServerPlayer p, BlockPos pos, WallMapBlockEntity be) {
+        if (!POOLS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > REACH_SQ || !mayEdit(p, pos)) {
+            return;
+        }
+        if (be.clearPool()) {
+            message(p, "block.neromaps.wall_map.pool_cleared");
+            SoundEvent e = ModSounds.get("wall_map.set");
+            if (e != null) {
+                p.level().playSound(null, pos, e, SoundSource.BLOCKS, 0.8f, 0.8f);
+            }
+        }
+    }
+
+    private static void message(ServerPlayer p, String key, Object... args) {
+        za.co.neroland.neromaps.compat.PlayerMessages.overlay(p,
+                net.minecraft.network.chat.Component.translatable(key, args));
     }
 
     /**

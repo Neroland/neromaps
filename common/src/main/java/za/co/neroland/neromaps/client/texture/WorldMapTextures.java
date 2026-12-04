@@ -37,6 +37,12 @@ public final class WorldMapTextures {
     private final LongObjMap<Entry> entries = new LongObjMap<>(128);
     private final java.util.ArrayDeque<MapTexture> free = new java.util.ArrayDeque<>();
     private final int[] patch = new int[256];
+    /**
+     * Texture names are unique across every pool (the wall tiles, the wall tiles of pooled walls, the world map and
+     * the time-lapse each hold one): two pools naming a texture alike would replace each other's in the texture manager.
+     */
+    private static final java.util.concurrent.atomic.AtomicInteger NAMES = new java.util.concurrent.atomic.AtomicInteger();
+
     private final int capacity;
     private int created;
     private long frame;
@@ -67,7 +73,8 @@ public final class WorldMapTextures {
                 }
                 t = free.poll();
                 if (t == null) {
-                    t = new MapTexture("worldmap_" + created++, Tile.SIZE);
+                    created++;
+                    t = new MapTexture("worldmap_" + NAMES.getAndIncrement(), Tile.SIZE);
                 }
             }
             e = new Entry(t);

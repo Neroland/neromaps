@@ -13,11 +13,12 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.neromaps.NeroMapsCommon;
 import za.co.neroland.neromaps.block.CartographyDeskBlock;
 import za.co.neroland.neromaps.block.MapTableBlock;
+import za.co.neroland.neromaps.block.PlanetGlobeBlock;
 import za.co.neroland.neromaps.block.SignpostBlock;
 import za.co.neroland.neromaps.block.TrailMarkerBlock;
 import za.co.neroland.neromaps.block.WallMapBlock;
 
-/** NeroMaps' five blocks (the whole block budget). */
+/** NeroMaps' six blocks (the whole block budget). */
 public final class ModBlocks {
 
     public static final RegistrationProvider<Block> BLOCKS =
@@ -33,6 +34,8 @@ public final class ModBlocks {
             key -> new MapTableBlock(metal(key, 2.0F).noOcclusion().lightLevel(s -> 4)));
     public static final RegistryEntry<Block> TRAIL_MARKER = BLOCKS.register(MapIds.TRAIL_MARKER,
             key -> new TrailMarkerBlock(metal(key, 0.3F).noOcclusion().lightLevel(s -> 5)));
+    public static final RegistryEntry<Block> PLANET_GLOBE = BLOCKS.register(MapIds.PLANET_GLOBE,
+            key -> new PlanetGlobeBlock(metal(key, 1.0F).noOcclusion().lightLevel(s -> 7)));
 
     private ModBlocks() {
     }

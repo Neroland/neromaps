@@ -174,6 +174,27 @@ public final class ChartItem extends Item {
         return Component.translatableWithFallback("gui.neromaps.dimension." + id.replace(':', '.'), path);
     }
 
+    /**
+     * Used on a Wall Map: the chart is pinned to the wall's pooled coverage instead of being read (the chart is kept).
+     * Anywhere else the chart is read as usual.
+     */
+    @Override
+    public net.minecraft.world.InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        Level level = context.getLevel();
+        net.minecraft.core.BlockPos pos = context.getClickedPos();
+        if (!(level.getBlockEntity(pos) instanceof za.co.neroland.neromaps.block.WallMapBlockEntity be)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && context.getPlayer() instanceof ServerPlayer sp) {
+            za.co.neroland.neromaps.survival.SurvivalHandlers.poolChart(sp, pos, be, data(context.getItemInHand()));
+        }
+        //? if >=1.21.2 {
+        return net.minecraft.world.InteractionResult.SUCCESS;
+        //?} else {
+        /*return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide());
+        *///?}
+    }
+
     //? if >=1.21.2 {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
@@ -209,5 +230,6 @@ public final class ChartItem extends Item {
     *///?}
         describe(data(stack), tooltip);
         tooltip.accept(Component.translatable("item.neromaps.chart.tooltip").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.accept(Component.translatable("item.neromaps.chart.tooltip_wall").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

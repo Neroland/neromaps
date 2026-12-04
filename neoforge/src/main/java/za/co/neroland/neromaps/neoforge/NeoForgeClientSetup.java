@@ -58,6 +58,8 @@ public final class NeoForgeClientSetup {
                     ctx -> new za.co.neroland.neromaps.client.render.WallMapRenderer());
             event.registerBlockEntityRenderer(za.co.neroland.neromaps.registry.ModBlockEntities.MAP_TABLE.get(),
                     ctx -> new za.co.neroland.neromaps.client.render.MapTableRenderer());
+            event.registerBlockEntityRenderer(za.co.neroland.neromaps.registry.ModBlockEntities.PLANET_GLOBE.get(),
+                    ctx -> new za.co.neroland.neromaps.client.render.PlanetGlobeRenderer());
         });
         // Register the colour table with the resource reload during startup. NeoForge freezes the listener list
         // after loading, so registering it lazily from the first client tick throws (MC-NEROMAPS-1).

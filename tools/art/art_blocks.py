@@ -220,6 +220,28 @@ def trail_marker():
     save(glow, "block/trail_marker_cap_glow.png", "Trail Marker cap, greyscale, emissive, tintindex 0 (cap top 8-9,0-1; cap side 8-9,2-3)")
 
 
+def planet_globe():
+    # base side rows 0-1; base top 0-7 x 2-9; stem 8-9 x 2-4; core 10-14 x 2-6 (5 x 5); cradle 10-15 x 8-9
+    im = new(16, 16, 'GRAPHITE')
+    steel_band(im, 0, 1)
+    im.putpixel((3, 0), col('MAP_ACCENT'))
+    im.putpixel((12, 0), col('MAP_ACCENT'))
+    rect(im, 0, 2, 7, 9, 'GRAPHITE')
+    frame(im, 0, 2, 7, 9, 'STEEL_DK')
+    rect(im, 1, 3, 6, 3, 'G_LIGHT')
+    rect(im, 3, 5, 4, 6, 'TRIM')
+    rect(im, 8, 2, 9, 4, 'STEEL')
+    rect(im, 8, 2, 8, 4, 'G_LIGHT')
+    rect(im, 10, 2, 14, 6, 'MAP_ACCENT_DIM')
+    for (x, y) in ((11, 3), (12, 3), (12, 4), (13, 5)):
+        im.putpixel((x, y), col('NERO_ALLOY'))
+    im.putpixel((10, 2), col('MAP_ACCENT'))
+    rect(im, 10, 8, 15, 9, 'TRIM')
+    rect(im, 10, 8, 15, 8, 'G_LIGHT')
+    save(im, "block/planet_globe.png", "Planet Globe: base side (rows 0-1), base top (0-7,2-9), stem (8-9,2-4), "
+         "core (10-14,2-6, seen only past the globe renderer's range), cradle (10-15,8-9)")
+
+
 ITEMS = {
     'atlas_blank': """
 ................
@@ -489,4 +511,5 @@ def run():
     signpost()
     map_table()
     trail_marker()
+    planet_globe()
     items()

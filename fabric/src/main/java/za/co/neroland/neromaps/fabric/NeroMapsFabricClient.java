@@ -47,20 +47,22 @@ public final class NeroMapsFabricClient implements ClientModInitializer {
         net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(), CartographyDeskScreen::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
         BlockEntityRendererRegistry.register(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
+        BlockEntityRendererRegistry.register(ModBlockEntities.PLANET_GLOBE.get(),
+                ctx -> new za.co.neroland.neromaps.client.render.PlanetGlobeRenderer());
         // Chunk layers: 26.x picks the layer per quad from the texture alpha; Fabric 1.21.x reads no model
         // render_type, so the glow-layered models go to the cutout layer here.
         //? if >=26.1 {
         //?} else if >=1.21.6 {
         /*for (net.minecraft.world.level.block.Block b : java.util.List.of(za.co.neroland.neromaps.registry.ModBlocks.CARTOGRAPHY_DESK.get(),
                 za.co.neroland.neromaps.registry.ModBlocks.WALL_MAP.get(), za.co.neroland.neromaps.registry.ModBlocks.SIGNPOST.get(), za.co.neroland.neromaps.registry.ModBlocks.MAP_TABLE.get(),
-                za.co.neroland.neromaps.registry.ModBlocks.TRAIL_MARKER.get())) {
+                za.co.neroland.neromaps.registry.ModBlocks.TRAIL_MARKER.get(), za.co.neroland.neromaps.registry.ModBlocks.PLANET_GLOBE.get())) {
             net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap.putBlock(b,
                     net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT);
         }
         *///?} else {
         /*for (net.minecraft.world.level.block.Block b : java.util.List.of(za.co.neroland.neromaps.registry.ModBlocks.CARTOGRAPHY_DESK.get(),
                 za.co.neroland.neromaps.registry.ModBlocks.WALL_MAP.get(), za.co.neroland.neromaps.registry.ModBlocks.SIGNPOST.get(), za.co.neroland.neromaps.registry.ModBlocks.MAP_TABLE.get(),
-                za.co.neroland.neromaps.registry.ModBlocks.TRAIL_MARKER.get())) {
+                za.co.neroland.neromaps.registry.ModBlocks.TRAIL_MARKER.get(), za.co.neroland.neromaps.registry.ModBlocks.PLANET_GLOBE.get())) {
             net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b,
                     net.minecraft.client.renderer.RenderType.cutout());
         }

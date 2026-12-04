@@ -169,6 +169,16 @@ public class WallMapBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof WallMapBlockEntity be)) {
             return InteractionResult.PASS;
         }
+        if (player.getMainHandItem().getItem() instanceof za.co.neroland.neromaps.item.ChartItem) {
+            return InteractionResult.PASS; // the chart pins itself to the wall (ChartItem#useOn)
+        }
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && be.pooledChunks() > 0) {
+            // sneak-use with an empty hand takes the pinned charts down (same permission check as pinning)
+            if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                za.co.neroland.neromaps.survival.SurvivalHandlers.clearPool(sp, pos, be);
+            }
+            return InteractionResult.SUCCESS;
+        }
         za.co.neroland.neromaps.atlas.WallPrint print = be.print();
         if (print == null) {
             return InteractionResult.PASS;

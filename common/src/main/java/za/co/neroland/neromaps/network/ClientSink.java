@@ -64,6 +64,16 @@ public interface ClientSink {
 
     default void historyTile(Payloads.HistoryTile p) { }
 
+    // --- wall maps with pooled charts, and the Planet Globe ----------------------------------------------------
+
+    default void wallTile(Payloads.WallTileData p) { }
+
+    /**
+     * Opens the world map on {@code dimension} when it can show it (a sneak-use on a Planet Globe, called on the
+     * client thread by the block itself); does nothing otherwise.
+     */
+    default void openWorldMap(String dimension) { }
+
     /** The installed sink. */
     final class Holder {
         static volatile ClientSink sink = NONE;

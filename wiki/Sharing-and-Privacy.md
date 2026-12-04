@@ -46,8 +46,11 @@ the `#` (for example `/neromaps unshare 1a2b3c4d`).
   share: when they use it, its area joins their map. See [Atlases and the Desk](Atlases-and-the-Desk).
 - **Charts** work the same way: a chart holds a square of chunks you explored yourself and at most one mark, never
   who drew it. Whoever reads it gets that ground and the mark as a waypoint. See [Charts](Charts).
-- **Wall maps and map tables** show each viewer only what that viewer may already see, so they never reveal new
-  ground. **Signposts** and **Trail Markers** are public by design and store no owner. See
+- **Wall maps, map tables and Planet Globes** show each viewer only what that viewer may already see, so they never
+  reveal new ground, with one deliberate exception: a chart **pinned** to a wall map shows its ground on that wall to
+  everyone who looks at it (never on their own maps). Pin a chart only if you mean to show it. The wall keeps no record
+  of who pinned it. See [Planet Globe](Planet-Globe). **Signposts** and **Trail Markers** are public by design and
+  store no owner. See
   [Wall Maps and Signposts](Wall-Maps-and-Signposts).
 - **Map layers** from other Nero mods show you only your own things, places you belong to, things near you that have no
   owner, and public events. See [Layers](Layers).
@@ -63,8 +66,8 @@ player. Pings are never stored. Servers can turn them off with the `pings` polic
 
 - Your live position while you sneak, are invisible or are in spectator mode.
 - Anything after you or the other player ends the share, or after an erasure.
-- Terrain you have not explored, through any path: the minimap, the world map, wall maps, shared maps and the
-  NeroLink app. A tile you may not see looks exactly like one that does not exist.
+- Terrain you have not explored, through any path: the minimap, the world map, wall maps (apart from charts someone
+  pinned to that wall), globes, shared maps and the NeroLink app. A tile you may not see looks exactly like one that does not exist.
 
 ## Your settings
 

@@ -91,7 +91,7 @@ it was kept), with no player, no owner and nothing about who changed the land. I
 live map, so a past day never shows a place they have not explored. Players' clients keep at most 64 history tiles in
 memory while the world map is open and never write them to disk.
 
-### Atlases, charts, wall maps, map tables, signposts and trail markers
+### Atlases, charts, wall maps, map tables, planet globes, signposts and trail markers
 
 These are items and blocks, and **none of them holds an identity**: no UUID, no player name, no owner, no time.
 
@@ -111,8 +111,19 @@ These are items and blocks, and **none of them holds an identity**: no UUID, no 
 - A **wall map** (printed at the Cartography Desk) and a **map table** store an area and a dimension only. They draw
   server terrain through the same fog-of-war check as the world map, **for each viewer separately**: everyone sees
   only the parts of the area they have explored themselves (or everything, on a public-map server). A wall map can
-  never show you terrain you could not already see. A wall map array counts as demand for server terrain while it is
-  loaded.
+  never show you terrain you could not already see, except the ground of charts pinned to it (next point). A wall
+  map array counts as demand for server terrain while it is loaded.
+- **Charts pinned to a wall map** (using a chart on a printed wall map) add the chart's chunks inside the wall's
+  printed area to a pool stored in the wall's panels: one dimension and the chunk bits, at most 64 regions of 32 x 32
+  chunks. The pool has **no owner, no list or count of who pinned what and no time**. The wall draws pooled chunks to
+  **every** viewer, on top of what each may already see; that is what pinning is for, and the chart's tooltip and the
+  message on pinning say so. The pool never reaches anyone's explored map, minimap, world map or the NeroLink app.
+  It is world data, like the print, so it **stays when the person who pinned a chart erases their data** (there is
+  nothing of theirs in it to find); anyone allowed to build there can clear it (sneak-use with an empty hand), and a
+  print of another dimension drops it. Pinning needs the `charts` policy.
+- A **planet globe** stores a dimension id only (nothing when it shows the dimension it stands in). It draws each
+  viewer's own fog-checked terrain, like a wall map. Turning it to another dimension checks, on the server, that the
+  user has explored a chunk there; nothing about who turned it is stored or logged.
 - A **signpost** stores its label, symbol and colour and whether it shows on maps. When shown, anyone within 128
   blocks sees it and its label on their map. Nothing records who wrote it.
 - **Ink printed on a wall map** is a copy of the lines, areas and notes of one sheet that fall on the wall's area,
@@ -190,6 +201,8 @@ when they join.
   field, how many chunks you measured), each ink sheet's name, dimension and how many items and points it holds,
   your sharing settings, and the shares you gave or received by scope only. It never names another player (no UUIDs)
   and does not include the explored-map bitsets or ink points; `/neromaps export` remains the complete copy. Nothing is written or logged.
+- **Not erased, because nothing in them is yours:** prints, ink copies and pinned-chart pools on wall maps, and the
+  dimension a planet globe shows. They are world data with no identity in them.
 
 ## The NeroLink companion app
 

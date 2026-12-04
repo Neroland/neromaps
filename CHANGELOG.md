@@ -121,11 +121,29 @@ All notable changes to NeroMaps are documented here. The format follows
   starts on your own floor when you are inside that building.
 - Setting **Floor plans** (`floorPlans`, Auto or Off) on a new **Instruments & Floors** settings tab, which also holds
   the field settings.
+- Planet Globe: a desk globe (light level 7) that shows a world as a slowly turning sphere, drawn from the same map
+  feed as a Wall Map and under the same rules, so each viewer sees only the ground they may already see; the rest is a
+  plain grey. Use it with an empty hand to turn it to the next world you have explored at least one chunk of
+  (checked on the server; it stays put if there is no other); sneak-use opens the world map on the world it shows.
+  The globe stores only which world it shows. It turns and wears a faint ring only with **Map animations** on; it is
+  drawn within 48 blocks, at most 8 globe images are kept, each refreshed at most every 30 seconds. Recipe: a glass
+  pane above, glass pane, empty map, glass pane in the middle, iron nugget, Nero Alloy ingot, iron nugget below.
+- Pinned charts: use a Chart on a printed Wall Map to pin its ground to the whole array (the chart is not used up).
+  Everyone who looks at that wall then sees the pinned ground there, on top of what they may already see; it never
+  reaches anyone's own explored map, minimap or world map. Only the chart's chunks inside the wall's printed area are
+  pinned, at most 64 regions of 32 x 32 chunks per array, and the wall keeps no record of who pinned what. Pinning
+  needs the `charts` policy and permission to build at the wall; a chart of another world is refused. Sneak-use the
+  wall with an empty hand to take every pinned chart off it.
+- Survey Office for NeroColonies (1.0.0 or later): a colony building in three levels (7 x 7, 9 x 9, 11 x 11) with a
+  Cartography Desk, a Wall Map array on its chart wall (one panel, then two, then three by two) and, at level III, a
+  Planet Globe. Data only: NeroMaps does not need NeroColonies, and NeroColonies places the blocks empty.
 
 ### Fixed
 
 - Player records loaded without an explored map no longer share one empty map in memory, so exploring could not
   spill into another such record before the next save.
+- Map textures made for different screens and blocks no longer share names, so one could not replace another in the
+  texture manager.
 
 ### Changed
 

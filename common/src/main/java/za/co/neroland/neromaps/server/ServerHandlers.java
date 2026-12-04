@@ -430,6 +430,14 @@ public final class ServerHandlers {
         TileService.request(p, msg);
     }
 
+    /** Tiles for a wall-map array with pooled charts (protocol 2; shares the tile limiter). */
+    public static void wallTileRequest(Payloads.WallTileRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !TILES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        TileService.requestWall(p, msg);
+    }
+
     // --- protocol 2 (NeroMaps 1.0) ---------------------------------------------------------------------------
 
     /** The client's protocol: from now on its layer state goes in the form it understands, with the field catalogue. */

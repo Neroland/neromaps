@@ -74,6 +74,15 @@ final class MapSurfaces {
      */
     static void fill(MapSurfaceRenderState s, String dim, int lod, int wx0, int wz0, int span, float h0, float h1,
             float v0, float v1) {
+        fill(s, WallTiles.NO_WALL, 0, dim, lod, wx0, wz0, span, h0, h1, v0, v1);
+    }
+
+    /**
+     * {@link #fill} for a wall with pooled charts ({@code wall} = its anchor panel, {@code pooled} its pooled chunk
+     * count): the tiles come from that wall's own answers, masked to the viewer's own visibility or the wall's pool.
+     */
+    static void fill(MapSurfaceRenderState s, long wall, int pooled, String dim, int lod, int wx0, int wz0, int span,
+            float h0, float h1, float v0, float v1) {
         s.draws = 0;
         int tileBlocks = Tile.SIZE << lod;
         // the visible world rectangle
@@ -87,12 +96,12 @@ final class MapSurfaces {
         int tz1 = Math.floorDiv((int) Math.ceil(vz1) - 1, tileBlocks);
         for (int tz = tz0; tz <= tz1; tz++) {
             for (int tx = tx0; tx <= tx1; tx++) {
-                Tile t = WallTiles.get(dim, lod, tx, tz);
-                WallTiles.want(dim, lod, tx, tz);
+                Tile t = WallTiles.get(wall, dim, lod, tx, tz);
+                WallTiles.want(wall, pooled, dim, lod, tx, tz);
                 if (t == null || s.draws >= MapSurfaceRenderState.MAX) {
                     continue;
                 }
-                MapTexture mt = WallTiles.textures().texture(TileKey.tile(lod, tx, tz), t, WallTiles.lookup(dim),
+                MapTexture mt = WallTiles.textures(wall).texture(TileKey.tile(lod, tx, tz), t, WallTiles.lookup(wall, dim),
                         ColourTables.current(), WallTiles.raster(), WallTiles.raster().version);
                 if (mt == null) {
                     continue;

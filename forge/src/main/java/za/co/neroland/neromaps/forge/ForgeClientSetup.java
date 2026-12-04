@@ -15,6 +15,7 @@ import za.co.neroland.neromaps.client.ClientCommands;
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.MapKeys;
 import za.co.neroland.neromaps.client.render.MapTableRenderer;
+import za.co.neroland.neromaps.client.render.PlanetGlobeRenderer;
 import za.co.neroland.neromaps.client.render.WallMapRenderer;
 import za.co.neroland.neromaps.client.screen.CartographyDeskScreen;
 import za.co.neroland.neromaps.registry.ModBlockEntities;
@@ -38,6 +39,7 @@ public final class ForgeClientSetup {
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(event -> {
             event.registerBlockEntityRenderer(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
             event.registerBlockEntityRenderer(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
+            event.registerBlockEntityRenderer(ModBlockEntities.PLANET_GLOBE.get(), ctx -> new PlanetGlobeRenderer());
         });
         RegisterKeyMappingsEvent.BUS.addListener(event -> MapKeys.all().forEach(event::register));
         TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientMap.tick());
@@ -49,6 +51,7 @@ public final class ForgeClientSetup {
         EntityRenderersEvent.RegisterRenderers.getBus(context.getModBusGroup()).addListener(event -> {
             event.registerBlockEntityRenderer(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
             event.registerBlockEntityRenderer(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
+            event.registerBlockEntityRenderer(ModBlockEntities.PLANET_GLOBE.get(), ctx -> new PlanetGlobeRenderer());
         });
         RegisterKeyMappingsEvent.getBus(context.getModBusGroup()).addListener(event -> MapKeys.all().forEach(event::register));
         TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientMap.tick());
@@ -60,6 +63,7 @@ public final class ForgeClientSetup {
         context.getModEventBus().addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerBlockEntityRenderer(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
             event.registerBlockEntityRenderer(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
+            event.registerBlockEntityRenderer(ModBlockEntities.PLANET_GLOBE.get(), ctx -> new PlanetGlobeRenderer());
         });
         context.getModEventBus().addListener((RegisterKeyMappingsEvent event) -> MapKeys.all().forEach(event::register));
         //? if >=1.20.5 {

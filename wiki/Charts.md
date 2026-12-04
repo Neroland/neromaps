@@ -25,6 +25,12 @@ never shows coordinates.
 If a chart's data is damaged or comes from a newer version, it shows as **Unreadable chart** and does nothing. A chart
 of a dimension this world does not have says so and does nothing.
 
+## Pinning a chart to a wall
+
+Use a chart on a printed [Wall Map](Wall-Maps-and-Signposts#pinned-charts) to pin its ground to that wall for
+**everyone** who looks at it. The chart is not used up, and the ground does not join anyone's own map. Sneak-use the
+wall with an empty hand to take the pinned charts off again.
+
 ## Drawing a chart
 
 On the Cartography Desk's **Chart** tab, put in **paper** to draw a chart of the 32 x 32 chunks around you. The chart

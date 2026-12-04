@@ -238,6 +238,7 @@ public final class ClientState implements ClientSink {
         sharedTiles.clear();
         sharedEtags.clear();
         WallTiles.clear();
+        GlobeTextures.clear();
         extras.clear();
         ink.clear();
         history.clear();
@@ -512,6 +513,21 @@ public final class ClientState implements ClientSink {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             ClientMap.setScreen(mc, new za.co.neroland.neromaps.client.screen.InkPrintScreen(p));
+        }
+    }
+
+    @Override
+    public void wallTile(Payloads.WallTileData p) {
+        attach(Minecraft.getInstance());
+        WallTiles.acceptWall(p); // that wall's own copy only: never the shared tiles or the world map's cache
+    }
+
+    @Override
+    public void openWorldMap(String dimension) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && za.co.neroland.neromaps.client.screen.WorldMapScreen.canShow(
+                za.co.neroland.neromaps.client.screen.WorldMapScreen.mappedDimensions(), dimension)) {
+            ClientMap.setScreen(mc, new za.co.neroland.neromaps.client.screen.WorldMapScreen(dimension));
         }
     }
 

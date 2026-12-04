@@ -43,6 +43,21 @@ public final class Visibility {
         return new Visibility(false, dimension, maps);
     }
 
+    /**
+     * This view plus one more explored map read in the same dimension (a wall's pooled coverage, see
+     * {@link WallMask}): a chunk is visible when it was visible here or {@code extra} holds it. The extra map is read,
+     * never changed.
+     */
+    public Visibility plus(ExploredMap extra) {
+        if (everything || extra == null) {
+            return this;
+        }
+        List<ExploredMap> more = new ArrayList<>(maps.size() + 1);
+        more.addAll(maps);
+        more.add(extra);
+        return new Visibility(false, dimension, more);
+    }
+
     public boolean everything() {
         return everything;
     }

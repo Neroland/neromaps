@@ -99,7 +99,8 @@ class IdentityFreeTest {
             files = new java.util.ArrayList<>(walk.filter(p -> p.toString().endsWith(".java")).toList());
         }
         for (String f : List.of("atlas/AtlasData.java", "atlas/WallPrint.java", "survival/PlacedIndex.java",
-                "survival/SurvivalLayers.java")) {
+                "survival/SurvivalLayers.java", "survival/GlobeRules.java", "atlas/PooledCoverage.java",
+                "fog/WallMask.java")) {
             files.add(RepoFiles.java().resolve(f));
         }
         for (Path f : files) {

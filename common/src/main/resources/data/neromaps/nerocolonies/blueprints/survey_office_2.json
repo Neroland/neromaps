@@ -1,0 +1,86 @@
+{
+  "name": "blueprint.neromaps.survey_office_2",
+  "category": "civic",
+  "stage": "growing",
+  "priority": 52,
+  "max": 1,
+  "level": 2,
+  "upgrade_to": "neromaps:survey_office_3",
+  "roles": ["social"],
+  "capacity": {"housing": 0, "storage": 0, "jobs": 0},
+  "palette": {
+    "#": "nerolandcore:nero_alloy_block",
+    "A": "nerolandcore:plasma_glass_block",
+    "B": "nerolandcore:starsteel_block",
+    "C": "nerolandcore:void_crystal_block",
+    "D": "neromaps:cartography_desk[facing=south]",
+    "E": "neromaps:wall_map[facing=south,lit=false,mask=2]",
+    "F": "neromaps:wall_map[facing=south,lit=false,mask=8]",
+    "_": "minecraft:air"
+  },
+  "layers": [
+    [
+      "BBBBBBBBB",
+      "BBCBBBBBB",
+      "BBBBBBBBB",
+      "BBBBBBBBB",
+      "BBBBBBBBB",
+      "BBBBBCBBB",
+      "BBBBBBBBB",
+      "BBCBBBBBB",
+      "BBBBBBBBB"
+    ],
+    [
+      "B#######B",
+      "#_______#",
+      "#_BBBBB_#",
+      "#_D_____#",
+      "#_______#",
+      "#_______#",
+      "#_______#",
+      "#_______#",
+      "B##___##B"
+    ],
+    [
+      "B#######B",
+      "#_______#",
+      "A_BBBBB_A",
+      "#___EF__#",
+      "A_______A",
+      "#_______#",
+      "A_______A",
+      "#_______#",
+      "B##___##B"
+    ],
+    [
+      "B#######B",
+      "#_______#",
+      "#_BBBBB_#",
+      "#_______#",
+      "#_______#",
+      "#_______#",
+      "#_______#",
+      "#_______#",
+      "B#######B"
+    ],
+    [
+      "BBBBBBBBB",
+      "B#######B",
+      "B###A###B",
+      "B###A###B",
+      "B#AAAAA#B",
+      "B###A###B",
+      "B###A###B",
+      "B#######B",
+      "BBBBBBBBB"
+    ]
+  ],
+  "materials": [
+    {"item": "nerolandcore:starsteel_block", "count": 62},
+    {"item": "nerolandcore:nero_alloy_block", "count": 51},
+    {"item": "nerolandcore:plasma_glass_block", "count": 15},
+    {"item": "nerolandcore:void_crystal_block", "count": 3},
+    {"item": "neromaps:wall_map", "count": 1}
+  ],
+  "rotate": true
+}

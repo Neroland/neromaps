@@ -1386,6 +1386,72 @@ public final class Payloads {
         }
     }
 
+    /**
+     * Protocol 2: tiles for one wall-map array that has pooled charts ({@code pos} = a panel of it). Answered with
+     * {@link WallTileData}, masked to the viewer's own visibility or the wall's pool, and only to a viewer near that
+     * wall. The answers never land in the world map's caches.
+     */
+    public record WallTileRequest(long pos, TileRequest tiles) implements CustomPacketPayload {
+        public static final Type<WallTileRequest> TYPE = Wire.type("wall_tile_request");
+        public static final StreamCodec<FriendlyByteBuf, WallTileRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeLong(p.pos);
+                    TileRequest t = p.tiles;
+                    Wire.string(b, t.dimension());
+                    b.writeByte(t.lod());
+                    int n = Math.min(MAX_TILE_REQUEST, Math.min(t.tiles().length, t.etags().length));
+                    b.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        b.writeLong(t.tiles()[i]);
+                        b.writeLong(t.etags()[i]);
+                    }
+                },
+                b -> {
+                    long pos = b.readLong();
+                    String dim = Wire.string(b);
+                    int lod = Math.max(0, Math.min(4, b.readByte()));
+                    int n = b.readVarInt();
+                    if (n < 0 || n > MAX_TILE_REQUEST) {
+                        throw new IllegalArgumentException("too many tiles: " + n);
+                    }
+                    long[] keys = new long[n];
+                    long[] etags = new long[n];
+                    for (int i = 0; i < n; i++) {
+                        keys[i] = b.readLong();
+                        etags[i] = b.readLong();
+                    }
+                    return new WallTileRequest(pos, new TileRequest(dim, lod, keys, etags));
+                });
+
+        @Override
+        public Type<WallTileRequest> type() {
+            return TYPE;
+        }
+    }
+
+    /** Protocol 2: one tile answered for a wall-map array with pooled charts (see {@link WallTileRequest}). */
+    public record WallTileData(long pos, TileData tile) implements CustomPacketPayload {
+        public static final Type<WallTileData> TYPE = Wire.type("wall_tile");
+        public static final StreamCodec<FriendlyByteBuf, WallTileData> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeLong(p.pos);
+                    TileData t = p.tile;
+                    Wire.string(b, t.dimension());
+                    b.writeByte(t.lod());
+                    b.writeVarInt(t.tx());
+                    b.writeVarInt(t.tz());
+                    b.writeLong(t.etag());
+                    Wire.bytes(b, t.data(), MAX_TILE_BYTES);
+                },
+                b -> new WallTileData(b.readLong(), new TileData(Wire.string(b), Math.max(0, Math.min(4, b.readByte())),
+                        b.readVarInt(), b.readVarInt(), b.readLong(), Wire.bytes(b, MAX_TILE_BYTES))));
+
+        @Override
+        public Type<WallTileData> type() {
+            return TYPE;
+        }
+    }
+
 
     // --- protocol 2 (NeroMaps 1.0): sent only to a server whose hello said protocol 2 ----------------------------
 
