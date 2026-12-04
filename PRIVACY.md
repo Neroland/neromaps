@@ -64,6 +64,17 @@ terrain only (heights, surface blocks, biomes, water depth): no entities, no blo
 player. They are not player data, are capped at `serverTileDiskMb` (default 2 GB, least recently read go first) and
 can be deleted at any time; they are recaptured as needed. The server never loads or generates a chunk to map it.
 
+### Time-lapse history
+
+With the `timelapse` policy on, the server keeps dated snapshots of those terrain tiles under
+`<world>/data/neromaps/history/`, so the world map can show how the land looked on an earlier day. A snapshot is
+world data, not a `SavedData` and not player-keyed: it holds the same terrain as a live tile and a date (the UTC day
+it was kept), with no player, no owner and nothing about who changed the land. It is capped at
+`timelapseMaxMegabytes` (default 256 MB; the oldest days go first) and an operator can delete all of it with
+`/neromaps timelapse clear`. A player sees history only inside their fog of war as it is today, cut exactly like the
+live map, so a past day never shows a place they have not explored. Players' clients keep at most 64 history tiles in
+memory while the world map is open and never write them to disk.
+
 ### Atlases, wall maps, map tables, signposts and trail markers
 
 These are items and blocks, and **none of them holds an identity**: no UUID, no player name, no owner, no time.

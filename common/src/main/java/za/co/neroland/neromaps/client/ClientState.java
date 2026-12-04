@@ -48,6 +48,8 @@ public final class ClientState implements ClientSink {
     private final ClientExtras extras = new ClientExtras();
     /** Map ink: own and shared sheets and the selected tool; memory only, cleared on disconnect. */
     private final ClientInk ink = new ClientInk();
+    /** Time-lapse: snapshot days and history tiles of the day shown; memory only, cleared on disconnect. */
+    private final ClientHistory history = new ClientHistory();
     private List<Waypoint> own = List.of();
     private List<DeathPoint> deaths = List.of();
     private List<Payloads.SharedWaypoint> shared = List.of();
@@ -233,6 +235,7 @@ public final class ClientState implements ClientSink {
         WallTiles.clear();
         extras.clear();
         ink.clear();
+        history.clear();
         version++;
     }
 
@@ -247,6 +250,7 @@ public final class ClientState implements ClientSink {
         worldId = id;
         policy = p.policy();
         extras.hello(p.protocol(), p.policy());
+        history.hello(p.policy());
         version++;
         if (changed) {
             ClientMap.reopenStore();
@@ -421,6 +425,23 @@ public final class ClientState implements ClientSink {
     public void cardAnswer(Payloads.CardAnswer p) {
         attach(Minecraft.getInstance());
         extras.cardAnswer(p);
+    }
+
+    /** Time-lapse: the snapshot days and the history tiles of the day the world map shows. */
+    public ClientHistory history() {
+        return history;
+    }
+
+    @Override
+    public void historyDates(Payloads.HistoryDates p) {
+        attach(Minecraft.getInstance());
+        history.dates(p);
+    }
+
+    @Override
+    public void historyTile(Payloads.HistoryTile p) {
+        attach(Minecraft.getInstance());
+        history.accept(p);
     }
 
     /** The protocol-2 extras (fields, ranges, system chart, alerts, card answers) this server sent. */

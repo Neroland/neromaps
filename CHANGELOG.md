@@ -39,6 +39,17 @@ All notable changes to NeroMaps are documented here. The format follows
 - Server policy key `mapInk` (on by default, policy flag bit 17). With it off the server takes no ink edits and sends
   no ink; stored sheets are kept. Ink edits are rate limited (8 additions and 4 other edits a second per player).
 
+- Time-lapse: the server keeps dated snapshots of captured terrain tiles, and the world map has a time slider (the
+  right end is **Now**) to see your own dimension as it looked on an earlier day, with a "Viewing <date>" banner. A
+  tile's old look is kept when it changes, at most once per `timelapseIntervalDays` (default 7); history is cut by
+  your fog of war today exactly like the live map, holds no player and is kept under
+  `<world>/data/neromaps/history/`, capped at `timelapseMaxMegabytes` (default 256 MB, oldest days dropped first).
+  The client keeps at most 64 history tiles in memory and never writes them to its map cache. Past days are shown at
+  the closer zoom levels only. The minimap always shows now.
+- Server policy key `timelapse` (on by default, policy flag bit 18), and `/neromaps timelapse status` and
+  `/neromaps timelapse clear` for operators. History requests are rate limited like live tile requests (dates once a
+  second).
+
 ### Fixed
 
 - Player records loaded without an explored map no longer share one empty map in memory, so exploring could not

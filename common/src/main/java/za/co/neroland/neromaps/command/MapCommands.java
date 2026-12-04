@@ -36,8 +36,8 @@ import za.co.neroland.neromaps.store.Waypoint;
 import za.co.neroland.neromaps.text.NameFilter;
 
 /**
- * The server's {@code /neromaps} root. Player subcommands act on the caller's own record only. {@code policy} and
- * {@code reload} need operator level; {@code perf} works for everyone (it toggles the caller's own client overlay)
+ * The server's {@code /neromaps} root. Player subcommands act on the caller's own record only. {@code policy},
+ * {@code reload} and {@code timelapse} need operator level; {@code perf} works for everyone (it toggles the caller's own client overlay)
  * and adds the server counters for operators.
  *
  * <p><b>Client root.</b> NeroMaps registers no client command under {@code /neromaps}: Fabric's client dispatcher
@@ -118,6 +118,10 @@ public final class MapCommands {
                 .then(Commands.literal("reload")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(MapCommands::reload))
+                .then(Commands.literal("timelapse")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.literal("status").executes(MapCommands::timelapseStatus))
+                        .then(Commands.literal("clear").executes(MapCommands::timelapseClear)))
                 .then(Commands.literal("perf")
                         .executes(c -> perf(c, Payloads.Perf.TOGGLE))
                         .then(Commands.literal("reset").executes(c -> perf(c, Payloads.Perf.RESET)))
@@ -319,7 +323,7 @@ public final class MapCommands {
                 "serverCapture=" + pol.serverCapture(), "debugOverlays=" + pol.debugOverlays(),
                 "fields=" + pol.fields(), "ranges=" + pol.ranges(), "systemChart=" + pol.systemChart(),
                 "locatedAlerts=" + pol.locatedAlerts(), "markerCards=" + pol.markerCards(),
-                "mapInk=" + pol.mapInk())) {
+                "mapInk=" + pol.mapInk(), "timelapse=" + pol.timelapse())) {
             ok(c, Component.literal("  " + line));
         }
         ok(c, Component.translatable("neromaps.command.policy.edit"));
@@ -332,6 +336,27 @@ public final class MapCommands {
         CoreNetwork.syncAll(s);
         MapServer.policyReloaded(s);
         ok(c, Component.translatable("neromaps.command.reloaded"));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code /neromaps timelapse status}: how much terrain history this world keeps (numbers only). */
+    private static int timelapseStatus(CommandContext<CommandSourceStack> c) {
+        za.co.neroland.neromaps.server.tiles.CaptureService.ensureRunning(server(c));
+        za.co.neroland.neromaps.server.tiles.TileHistory h = za.co.neroland.neromaps.server.tiles.CaptureService.history();
+        int count = h == null ? 0 : h.snapshotCount();
+        long bytes = h == null ? 0 : h.bytes();
+        ok(c, Component.translatable("neromaps.command.timelapse.status", Integer.toString(count),
+                String.format(java.util.Locale.ROOT, "%.1f", bytes / 1048576.0),
+                Integer.toString(za.co.neroland.neromaps.config.NeroMapsConfig.timelapseMaxMegabytes()),
+                onOff(MapServer.policy().timelapse())));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /** {@code /neromaps timelapse clear}: deletes every time-lapse snapshot of this world (operators). */
+    private static int timelapseClear(CommandContext<CommandSourceStack> c) {
+        boolean queued = za.co.neroland.neromaps.server.tiles.CaptureService.clearHistory(server(c));
+        ok(c, Component.translatable(queued ? "neromaps.command.timelapse.cleared"
+                : "neromaps.command.timelapse.busy"));
         return Command.SINGLE_SUCCESS;
     }
 

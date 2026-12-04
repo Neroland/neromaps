@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -41,7 +42,7 @@ public final class TileService {
     /** Tile jobs all viewers together may hold on the capture worker (its queue is {@link CaptureService#QUEUE}). */
     public static final int MAX_QUEUED = CaptureService.QUEUE / 4;
 
-    private record Answer(UUID viewer, int generation, Payloads.TileData data) { }
+    private record Answer(UUID viewer, int generation, CustomPacketPayload data, int size) { }
 
     /** What one tile request is answered with: the etag the viewer sees and the bytes (empty = "you have it"). */
     public record Reply(long etag, byte[] bytes) { }
@@ -142,7 +143,8 @@ public final class TileService {
                     ServerTileStore.Encoded e = store.encoded(lod, tx, tz);
                     Reply r = e == null ? null : answer(e, mask, clientEtag);
                     if (r != null) {
-                        OUTBOX.add(new Answer(viewer, gen, new Payloads.TileData(dim, lod, tx, tz, r.etag(), r.bytes())));
+                        OUTBOX.add(new Answer(viewer, gen, new Payloads.TileData(dim, lod, tx, tz, r.etag(), r.bytes()),
+                                r.bytes().length));
                         sent = true;
                     }
                 } catch (TileCorruptException ex) {
@@ -161,6 +163,19 @@ public final class TileService {
         }
     }
 
+    /**
+     * Queues an answer from the worker for {@code viewer} (time-lapse answers share the outbox, the generation and the
+     * budget, so a revocation drops them too). The job that makes it must have been reserved with {@link #BUDGET}.
+     */
+    static void queue(UUID viewer, int generation, CustomPacketPayload data, int size) {
+        OUTBOX.add(new Answer(viewer, generation, data, size));
+    }
+
+    /** The viewer's current answer generation (revocation, erasure and logout bump it). */
+    static int generation(UUID viewer) {
+        return GENERATION.getOrDefault(viewer, 0);
+    }
+
     /** Server tick: sends finished answers to viewers still online with an unchanged generation. */
     public static void drain(MinecraftServer s) {
         Answer a;
@@ -173,7 +188,7 @@ public final class TileService {
             }
             ServerPlayer p = s.getPlayerList().getPlayer(a.viewer);
             if (p != null && MapNetwork.send(p, a.data)) {
-                BUDGET.sent(a.viewer, a.data.data().length + 64L, now);
+                BUDGET.sent(a.viewer, a.size + 64L, now);
                 CaptureService.PERF.tilesSent.incrementAndGet();
                 sent++;
             }

@@ -38,6 +38,10 @@ public final class CaptureService {
 
     public static final int QUEUE = 512;
     private static final String DIR = "data/neromaps/tiles";
+    /** Time-lapse snapshots, beside (not inside) the tile cache, so its LRU cap never touches them. */
+    private static final String HISTORY_DIR = "data/neromaps/history";
+    /** How often the worker rewrites the time-lapse index while snapshots change. */
+    private static final long HISTORY_INDEX_NANOS = 5L * 60_000_000_000L;
 
     public static final CapturePerf PERF = new CapturePerf();
 
@@ -50,6 +54,8 @@ public final class CaptureService {
     /** Worker-owned. */
     private static final Map<String, ServerTileStore> STORES = new HashMap<>();
     private static @Nullable TileDiskCache disk;
+    private static volatile @Nullable TileHistory history;
+    private static long historySaved;
     private static volatile long demandUntil;
     private static volatile int wallMaps;
     private static long estimateNanos = 20_000;
@@ -185,10 +191,76 @@ public final class CaptureService {
             return t;
         }, new ThreadPoolExecutor.AbortPolicy());
         worker = w;
+        TileHistory h = new TileHistory(s.getWorldPath(LevelResource.ROOT).resolve(HISTORY_DIR), HISTORY_SETTINGS);
+        history = h;
         w.execute(() -> {
             d.scan();
             PERF.diskBytes = d.totalBytes();
+            h.load();
+            historySaved = System.nanoTime();
         });
+    }
+
+    /** The time-lapse settings, read from config at each use. */
+    private static final TileHistory.Settings HISTORY_SETTINGS = new TileHistory.Settings() {
+        @Override
+        public boolean enabled() {
+            return NeroMapsConfig.timelapse();
+        }
+
+        @Override
+        public int intervalDays() {
+            return NeroMapsConfig.timelapseIntervalDays();
+        }
+
+        @Override
+        public long maxBytes() {
+            return NeroMapsConfig.timelapseMaxMegabytes() * 1048576L;
+        }
+
+        @Override
+        public int today() {
+            return HistoryRules.epochDay(System.currentTimeMillis());
+        }
+    };
+
+    /**
+     * Runs {@code job} on the worker with the time-lapse history and the dimension's live store; false when the queue
+     * is full or capture is not running.
+     */
+    static boolean onHistory(String dim, java.util.function.BiConsumer<TileHistory, ServerTileStore> job) {
+        ThreadPoolExecutor w = worker;
+        TileHistory h = history;
+        if (w == null || h == null) {
+            return false;
+        }
+        try {
+            w.execute(() -> job.accept(h, store(dim)));
+            return true;
+        } catch (RejectedExecutionException e) {
+            return false;
+        }
+    }
+
+    /** The running time-lapse history (its counts are readable from any thread), or null when capture never ran. */
+    public static @Nullable TileHistory history() {
+        return history;
+    }
+
+    /** Deletes every time-lapse snapshot of the running world on the worker; false when it could not be queued. */
+    public static boolean clearHistory(MinecraftServer s) {
+        ensureRunning(s);
+        ThreadPoolExecutor w = worker;
+        TileHistory h = history;
+        if (w == null || h == null) {
+            return false;
+        }
+        try {
+            w.execute(h::clear);
+            return true;
+        } catch (RejectedExecutionException e) {
+            return false;
+        }
     }
 
     private static boolean submit(String dim, ChunkAccess.Snapshot snap) {
@@ -237,6 +309,10 @@ public final class CaptureService {
             st = new ServerTileStore(d, dir, NeroMapsConfig.serverTileCacheMb() * 1048576L, PERF,
                     key -> RECAPTURE.add(new Object[] {dim, key}));
             st.setListener(LinkTiles.LIVE.listener(dim, dir));
+            TileHistory h = history;
+            if (h != null) {
+                st.setHistory(h.sink(dim));
+            }
             STORES.put(dim, st);
         }
         return st;
@@ -268,6 +344,11 @@ public final class CaptureService {
                 st.flush();
                 TileDiskCache d = disk;
                 PERF.diskBytes = d == null ? 0 : d.totalBytes();
+                TileHistory h = history;
+                if (h != null && System.nanoTime() - historySaved > HISTORY_INDEX_NANOS) {
+                    historySaved = System.nanoTime();
+                    h.saveIndex();
+                }
             }
         } catch (RuntimeException e) {
             PERF.writeErrors.incrementAndGet();
@@ -280,9 +361,16 @@ public final class CaptureService {
         ThreadPoolExecutor w = worker;
         worker = null;
         queue = null;
+        TileHistory h = history;
+        history = null;
         if (w != null) {
             try {
-                w.execute(() -> STORES.values().forEach(ServerTileStore::flush));
+                w.execute(() -> {
+                    STORES.values().forEach(ServerTileStore::flush);
+                    if (h != null) {
+                        h.saveIndex();
+                    }
+                });
             } catch (RejectedExecutionException e) {
                 // queue full: the tiles in flight are recaptured next time
             }
@@ -319,6 +407,12 @@ public final class CaptureService {
         List<String> l = new ArrayList<>(PERF.lines());
         l.add(String.format("dirty chunks %d, server tick %.1f ms (tps %.1f), demand %s", dirtyCount(), lastMspt,
                 1000.0 / Math.max(50.0, lastMspt), demanded() ? "yes" : "no"));
+        TileHistory h = history;
+        if (h != null) {
+            int[] c = h.counters();
+            l.add(String.format("time-lapse %d snapshots, %.1f MB, written %d, corrupt %d, evicted %d, errors %d",
+                    h.snapshotCount(), h.bytes() / 1048576.0, c[0], c[1], c[2], c[3]));
+        }
         return l;
     }
 }

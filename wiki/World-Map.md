@@ -25,6 +25,11 @@ See [Waypoints](Waypoints).
 
 The **Ink** panel lets you draw lines, areas and notes on sheets of your own. See [Map Ink](Map-Ink).
 
+## Time-lapse
+
+On a server that keeps time-lapse history, a slider at the bottom of the map goes back through the days on
+which the land was recorded; its right end is **Now**. See [Time-Lapse](Time-Lapse).
+
 ## Layers
 
 The **Layers** panel lists the map layers of the Nero mods on this server, and only those: a mod that is not

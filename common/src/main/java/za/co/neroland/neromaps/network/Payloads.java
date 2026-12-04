@@ -51,6 +51,8 @@ public final class Payloads {
     public static final int MAX_CARD_BYTES = 16 * 1024;
     /** Shared ink sheets one viewer can see at once. */
     public static final int MAX_SHARED_SHEETS = 256;
+    /** Time-lapse: the most snapshot days one {@link HistoryDates} lists (the newest). */
+    public static final int MAX_HISTORY_DATES = 512;
 
 
     private Payloads() {
@@ -1082,6 +1084,102 @@ public final class Payloads {
         }
     }
 
+    // --- time-lapse (protocol 2; nothing is sent while the timelapse policy is off) ------------------------------
+
+    /**
+     * The days (UTC epoch days, ascending, at most {@link #MAX_HISTORY_DATES}, the newest kept) on which at least one
+     * terrain snapshot of {@code dimension} was kept. World terrain dates only: no player, no place.
+     */
+    public record HistoryDates(String dimension, int[] epochDays) implements CustomPacketPayload {
+        public static final Type<HistoryDates> TYPE = Wire.type("history_dates");
+        public static final StreamCodec<FriendlyByteBuf, HistoryDates> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.dimension);
+                    int n = Math.min(MAX_HISTORY_DATES, p.epochDays.length);
+                    int from = p.epochDays.length - n; // the newest days
+                    b.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        b.writeVarInt(p.epochDays[from + i]);
+                    }
+                },
+                b -> {
+                    String dim = Wire.string(b);
+                    int n = b.readVarInt();
+                    if (n < 0 || n > MAX_HISTORY_DATES || n > b.readableBytes()) {
+                        throw new IllegalArgumentException("too many dates: " + n);
+                    }
+                    int[] days = new int[n];
+                    for (int i = 0; i < n; i++) {
+                        days[i] = b.readVarInt();
+                    }
+                    return new HistoryDates(dim, days);
+                });
+
+        @Override
+        public Type<HistoryDates> type() {
+            return TYPE;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof HistoryDates d && d.dimension.equals(dimension)
+                    && java.util.Arrays.equals(d.epochDays, epochDays);
+        }
+
+        @Override
+        public int hashCode() {
+            return dimension.hashCode() * 31 + java.util.Arrays.hashCode(epochDays);
+        }
+
+        @Override
+        public String toString() {
+            return "HistoryDates[" + epochDays.length + "]";
+        }
+    }
+
+    /**
+     * One terrain tile as it looked on {@code epochDay}, masked to the viewer's fog of war today exactly like a
+     * {@link TileData}. Empty {@code data} means "you have this copy" ({@code etag} matched). A tile the viewer may
+     * not see today is never answered at all.
+     */
+    public record HistoryTile(String dimension, int lod, int tx, int tz, int epochDay, long etag, byte[] data)
+            implements CustomPacketPayload {
+        public static final Type<HistoryTile> TYPE = Wire.type("history_tile");
+        public static final StreamCodec<FriendlyByteBuf, HistoryTile> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.dimension);
+                    b.writeByte(p.lod);
+                    b.writeVarInt(p.tx);
+                    b.writeVarInt(p.tz);
+                    b.writeVarInt(p.epochDay);
+                    b.writeLong(p.etag);
+                    Wire.bytes(b, p.data, MAX_TILE_BYTES);
+                },
+                b -> new HistoryTile(Wire.string(b), Math.max(0, Math.min(4, b.readByte())), b.readVarInt(),
+                        b.readVarInt(), b.readVarInt(), b.readLong(), Wire.bytes(b, MAX_TILE_BYTES)));
+
+        @Override
+        public Type<HistoryTile> type() {
+            return TYPE;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof HistoryTile t && t.dimension.equals(dimension) && t.lod == lod && t.tx == tx
+                    && t.tz == tz && t.epochDay == epochDay && t.etag == etag && java.util.Arrays.equals(t.data, data);
+        }
+
+        @Override
+        public int hashCode() {
+            return ((dimension.hashCode() * 31 + tx) * 31 + tz) * 31 + epochDay;
+        }
+
+        @Override
+        public String toString() {
+            return "HistoryTile[" + lod + "," + epochDay + "," + data.length + "]";
+        }
+    }
+
     // ============================================================================================ C2S
 
     /** Create, update or delete one of the sender's own waypoints, or delete one of their death points. */
@@ -1431,6 +1529,80 @@ public final class Payloads {
         @Override
         public Type<SignpostEdit> type() {
             return TYPE;
+        }
+    }
+
+    // --- time-lapse (protocol 2) ---------------------------------------------------------------------------------
+
+    /** Asks which days of {@code dimension} have terrain snapshots (answered with {@link HistoryDates}). */
+    public record HistoryDatesRequest(String dimension) implements CustomPacketPayload {
+        public static final Type<HistoryDatesRequest> TYPE = Wire.type("history_dates_request");
+        public static final StreamCodec<FriendlyByteBuf, HistoryDatesRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> Wire.string(b, p.dimension),
+                b -> new HistoryDatesRequest(Wire.string(b)));
+
+        @Override
+        public Type<HistoryDatesRequest> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Asks for tiles ({@link za.co.neroland.neromaps.tile.TileKey} keys at {@code lod}) as they looked on
+     * {@code epochDay}, with the etags the client holds for that day; the same shape and limits as {@link TileRequest}.
+     */
+    public record HistoryTileRequest(String dimension, int lod, int epochDay, long[] tiles, long[] etags)
+            implements CustomPacketPayload {
+        public static final Type<HistoryTileRequest> TYPE = Wire.type("history_tile_request");
+        public static final StreamCodec<FriendlyByteBuf, HistoryTileRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.dimension);
+                    b.writeByte(p.lod);
+                    b.writeVarInt(p.epochDay);
+                    int n = Math.min(MAX_TILE_REQUEST, Math.min(p.tiles.length, p.etags.length));
+                    b.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        b.writeLong(p.tiles[i]);
+                        b.writeLong(p.etags[i]);
+                    }
+                },
+                b -> {
+                    String dim = Wire.string(b);
+                    int lod = Math.max(0, Math.min(4, b.readByte()));
+                    int day = b.readVarInt();
+                    int n = b.readVarInt();
+                    if (n < 0 || n > MAX_TILE_REQUEST) {
+                        throw new IllegalArgumentException("too many tiles: " + n);
+                    }
+                    long[] t = new long[n];
+                    long[] e = new long[n];
+                    for (int i = 0; i < n; i++) {
+                        t[i] = b.readLong();
+                        e[i] = b.readLong();
+                    }
+                    return new HistoryTileRequest(dim, lod, day, t, e);
+                });
+
+        @Override
+        public Type<HistoryTileRequest> type() {
+            return TYPE;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof HistoryTileRequest r && r.dimension.equals(dimension) && r.lod == lod
+                    && r.epochDay == epochDay && java.util.Arrays.equals(r.tiles, tiles)
+                    && java.util.Arrays.equals(r.etags, etags);
+        }
+
+        @Override
+        public int hashCode() {
+            return (dimension.hashCode() * 31 + epochDay) * 31 + java.util.Arrays.hashCode(tiles);
+        }
+
+        @Override
+        public String toString() {
+            return "HistoryTileRequest[" + tiles.length + "]";
         }
     }
 }

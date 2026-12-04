@@ -54,6 +54,12 @@ public interface ClientSink {
 
     default void inkPrintOpen(Payloads.InkPrintOpen p) { }
 
+    // --- time-lapse ---------------------------------------------------------------------------------------------
+
+    default void historyDates(Payloads.HistoryDates p) { }
+
+    default void historyTile(Payloads.HistoryTile p) { }
+
     /** The installed sink. */
     final class Holder {
         static volatile ClientSink sink = NONE;

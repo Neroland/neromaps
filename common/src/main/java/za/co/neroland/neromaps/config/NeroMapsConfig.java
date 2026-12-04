@@ -81,6 +81,10 @@ public final class NeroMapsConfig {
     private static final ConfigValue<Boolean> MAP_INK = SCHEMA.bool("mapInk", true, true,
             "allow map ink: players draw sheets of lines, zones and notes on their maps, share them by consent and "
                     + "print them on wall maps; off refuses edits and sends no ink, and keeps stored ink (server policy)");
+    private static final ConfigValue<Boolean> TIMELAPSE = SCHEMA.bool("timelapse", true, true,
+            "time-lapse: keep dated snapshots of captured terrain and let players view earlier dates on the world map, "
+                    + "cut by the same fog of war as live tiles; off writes no snapshots and serves no history, and "
+                    + "keeps the files already written (server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -96,6 +100,11 @@ public final class NeroMapsConfig {
             false, "memory for decoded and encoded server tiles, in MB");
     private static final ConfigValue<Integer> TILE_DISK_MB = SCHEMA.intRange("serverTileDiskMb", 2048, 16, 65536,
             false, "disk cap for server tiles under the world's data folder, in MB (least recently read go first)");
+    private static final ConfigValue<Integer> TIMELAPSE_INTERVAL = SCHEMA.intRange("timelapseIntervalDays", 7, 1, 365,
+            false, "days between two time-lapse snapshots of one terrain tile (a changed tile keeps its previous look "
+                    + "when its newest snapshot is at least this old)");
+    private static final ConfigValue<Integer> TIMELAPSE_MAX_MB = SCHEMA.intRange("timelapseMaxMegabytes", 256, 16,
+            4096, false, "disk cap for time-lapse snapshots per world, in MB (oldest snapshots go first)");
     private static final ConfigValue<Integer> MAX_EXPLORED_REGIONS = SCHEMA.intRange("maxExploredRegions", 4096, 16,
             65536, false, "most explored 32 x 32-chunk regions recorded per player per dimension (128 bytes each)");
 
@@ -189,6 +198,19 @@ public final class NeroMapsConfig {
 
     public static boolean mapInk() {
         return MAP_INK.get();
+    }
+
+    /** Server policy: time-lapse snapshots are written and served. */
+    public static boolean timelapse() {
+        return TIMELAPSE.get();
+    }
+
+    public static int timelapseIntervalDays() {
+        return TIMELAPSE_INTERVAL.get();
+    }
+
+    public static int timelapseMaxMegabytes() {
+        return TIMELAPSE_MAX_MB.get();
     }
 
     public static String nameDenyList() {

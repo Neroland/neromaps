@@ -22,6 +22,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Customising](Customising): every setting and preset
 - [Waypoints](Waypoints)
 - [Map Ink](Map-Ink): draw lines, areas and notes on your map
+- [Time-Lapse](Time-Lapse): see the land as it looked on an earlier day
 - [Sharing and Privacy](Sharing-and-Privacy)
 - [Atlases and the Desk](Atlases-and-the-Desk)
 - [Wall Maps and Signposts](Wall-Maps-and-Signposts)

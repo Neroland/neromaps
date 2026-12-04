@@ -53,13 +53,16 @@ public final class ServerHandlers {
     /** Map ink: adds 8 a second, every other ink edit 4 a second. */
     static final RateLimiter INK_ADDS = new RateLimiter(8, 125);
     static final RateLimiter INK_EDITS = new RateLimiter(4, 250);
+    /** Time-lapse: tile requests at the live tile request's rate, date lists once a second. */
+    static final RateLimiter HISTORY_TILES = new RateLimiter(8, 250);
+    static final RateLimiter HISTORY_DATES = new RateLimiter(1, 1_000);
 
     private ServerHandlers() {
     }
 
     static void reset() {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS, INK_ADDS, INK_EDITS)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES)) {
             r.forgetAll();
         }
         InkService.reset();
@@ -67,7 +70,7 @@ public final class ServerHandlers {
 
     public static void forget(UUID id) {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS, INK_ADDS, INK_EDITS)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES)) {
             r.forget(id);
         }
         InkService.forget(id);
@@ -460,6 +463,22 @@ public final class ServerHandlers {
     /** True while {@code p} may spend one ink edit (the wall-map print shares the edit budget). */
     public static boolean inkEditAllowed(ServerPlayer p) {
         return INK_EDITS.tryAcquire(p.getUUID());
+    }
+
+    // --- time-lapse -------------------------------------------------------------------------------------------
+
+    public static void historyDates(Payloads.HistoryDatesRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !HISTORY_DATES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.tiles.HistoryService.dates(p, msg);
+    }
+
+    public static void historyTiles(Payloads.HistoryTileRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !HISTORY_TILES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.tiles.HistoryService.tiles(p, msg);
     }
 
     public static void fieldRequest(Payloads.FieldRequest msg, ServerPlayer p) {

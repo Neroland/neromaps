@@ -167,6 +167,161 @@ public final class WorldMapScreen extends Screen {
         } else {
             panelRows = 0;
         }
+        timeSlider();
+    }
+
+    // --- time-lapse --------------------------------------------------------------------------------------------
+
+    /** Closest zoom step while a past day is shown: the history path serves LOD 0 to 2, at most one screen of tiles. */
+    private static final int HISTORY_MIN_ZOOM = 2;
+    private static final int HISTORY_MAX_LOD = 2;
+    private @Nullable WorldMapTextures historyTextures;
+    private boolean datesAsked;
+    private int lastHistoryVersion;
+    private long lastHistoryRequest;
+
+    /** True when this server offers time-lapse for the map being viewed (its own current dimension only). */
+    private boolean historyAllowed() {
+        ClientState st = ClientState.INSTANCE;
+        return dimension == 0 && st.serverHasMod() && st.extras().serverProtocol() >= 2
+                && st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.TIMELAPSE);
+    }
+
+    /** True while a past day is being shown. */
+    private boolean showingPast() {
+        return historyAllowed() && ClientState.INSTANCE.history().showing(ClientMap.dimensionId());
+    }
+
+    /** Asks for the snapshot days once per screen, and adds the time slider when the server reported any. */
+    private void timeSlider() {
+        lastHistoryVersion = ClientState.INSTANCE.history().version(); // the slider below matches this version
+        if (!historyAllowed()) {
+            return;
+        }
+        za.co.neroland.neromaps.client.ClientHistory h = ClientState.INSTANCE.history();
+        if (!datesAsked) {
+            datesAsked = true;
+            za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
+                    new za.co.neroland.neromaps.network.Payloads.HistoryDatesRequest(ClientMap.dimensionId()));
+        }
+        int[] days = h.dates(ClientMap.dimensionId());
+        if (days == null || days.length == 0) {
+            return;
+        }
+        // the slider sits above the cursor readout, left of an open side panel, never over the toolbar
+        int right = panel != Panel.NONE ? panelX() - 8 : width - 4;
+        int w = Math.max(80, Math.min(260, right - 8));
+        int x = Math.max(4, 4 + (right - 4 - w) / 2);
+        int y = height - 40;
+        int steps = days.length; // positions 0 .. steps - 1 are the days, steps is "Now"
+        int selected = steps;
+        if (h.day() != za.co.neroland.neromaps.client.ClientHistory.LIVE) {
+            int at = java.util.Arrays.binarySearch(days, h.day());
+            selected = at < 0 ? steps : at;
+        }
+        net.minecraft.client.gui.components.AbstractSliderButton b =
+                new net.minecraft.client.gui.components.AbstractSliderButton(x, y, w, 20, Component.empty(),
+                        (double) selected / steps) {
+                    {
+                        updateMessage();
+                    }
+
+                    private int index() {
+                        return (int) Math.round(value * steps);
+                    }
+
+                    @Override
+                    protected void updateMessage() {
+                        setMessage(historyLabel(days, index()));
+                    }
+
+                    @Override
+                    protected void applyValue() {
+                        selectHistory(days, index());
+                    }
+                };
+        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.translatable("gui.neromaps.timelapse.tooltip")));
+        addRenderableWidget(b);
+    }
+
+    private static Component historyLabel(int[] days, int index) {
+        if (index < 0 || index >= days.length) {
+            return Component.translatable("gui.neromaps.timelapse.now");
+        }
+        return Component.translatable("gui.neromaps.timelapse.date", isoDate(days[index]));
+    }
+
+    /** An epoch day as {@code yyyy-MM-dd}. */
+    private static String isoDate(int epochDay) {
+        return java.time.LocalDate.ofEpochDay(epochDay).toString();
+    }
+
+    private void selectHistory(int[] days, int index) {
+        za.co.neroland.neromaps.client.ClientHistory h = ClientState.INSTANCE.history();
+        int day = index < 0 || index >= days.length ? za.co.neroland.neromaps.client.ClientHistory.LIVE : days[index];
+        h.view(ClientMap.dimensionId(), day);
+        if (day == za.co.neroland.neromaps.client.ClientHistory.LIVE) {
+            closeHistoryTextures(); // back to now: the history textures are freed
+        } else if (zoom < HISTORY_MIN_ZOOM) {
+            zoom = HISTORY_MIN_ZOOM; // about the view's centre
+        }
+        lastHistoryRequest = 0;
+    }
+
+    private void closeHistoryTextures() {
+        WorldMapTextures t = historyTextures;
+        if (t != null) {
+            t.close();
+        }
+        historyTextures = null;
+    }
+
+    /** Asks for the visible history tiles not held yet, once a second, at most one request's worth. */
+    private void historyTraffic(double left, double top, float ppb, int lod, String dim) {
+        za.co.neroland.neromaps.client.ClientHistory h = ClientState.INSTANCE.history();
+        long now = System.currentTimeMillis();
+        if (lod > HISTORY_MAX_LOD || now - lastHistoryRequest < 1000) {
+            return;
+        }
+        int span = Tile.SIZE << lod;
+        int tx0 = (int) Math.floor(left / span);
+        int tz0 = (int) Math.floor(top / span);
+        int tx1 = (int) Math.floor((left + width / ppb) / span);
+        int tz1 = (int) Math.floor((top + height / ppb) / span);
+        long[] keys = new long[za.co.neroland.neromaps.network.Payloads.MAX_TILE_REQUEST];
+        long[] etags = new long[keys.length];
+        int n = 0;
+        for (int tz = tz0; tz <= tz1 && n < keys.length; tz++) {
+            for (int tx = tx0; tx <= tx1 && n < keys.length; tx++) {
+                long key = TileKey.tile(lod, tx, tz);
+                if (h.shouldAsk(key, now)) {
+                    keys[n] = key;
+                    etags[n++] = h.etag(lod, tx, tz);
+                }
+            }
+        }
+        if (n > 0) {
+            lastHistoryRequest = now;
+            za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
+                    new za.co.neroland.neromaps.network.Payloads.HistoryTileRequest(dim, lod, h.day(),
+                            java.util.Arrays.copyOf(keys, n), java.util.Arrays.copyOf(etags, n)));
+        }
+    }
+
+    /** The "Viewing <date>" banner above the slider while a past day is shown. */
+    private void drawHistoryBanner(GuiGraphicsExtractor g) {
+        if (!showingPast()) {
+            return;
+        }
+        String text = Component.translatable("gui.neromaps.timelapse.viewing",
+                isoDate(ClientState.INSTANCE.history().day())).getString();
+        int right = panel != Panel.NONE ? panelX() - 8 : width - 4;
+        int tw = font.width(text);
+        int x = Math.max(4, 4 + (right - 4 - tw) / 2);
+        int y = height - 54;
+        g.fill(x - 4, y - 2, x + tw + 4, y + 10, (MapPalette.PANEL & 0xFFFFFF) | 0xE0000000);
+        g.text(font, text, x, y, MapPalette.MAP_ACCENT_BRIGHT);
     }
 
     // --- toolbar flow ------------------------------------------------------------------------------------------
@@ -882,6 +1037,10 @@ public final class WorldMapScreen extends Screen {
             za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
                     new za.co.neroland.neromaps.network.Payloads.LayerView(dim, minX, minZ, maxX, maxZ, true));
         }
+        if (showingPast()) {
+            historyTraffic(left, top, ppb, lod, dim);
+            return;
+        }
         if (lod > za.co.neroland.neromaps.server.tiles.TileService.MAX_LOD || !st.hasSharedMap(dim)
                 || now - lastTileRequest < 1000) {
             return;
@@ -994,6 +1153,9 @@ public final class WorldMapScreen extends Screen {
         if (dimButton != null) {
             dimButton.setMessage(dimLabel());
         }
+        ClientState.INSTANCE.history().view("", za.co.neroland.neromaps.client.ClientHistory.LIVE);
+        closeHistoryTextures();
+        rebuildWidgets(); // the time slider is for the player's own dimension only
     }
 
     private @Nullable MapStore viewed() {
@@ -1017,6 +1179,9 @@ public final class WorldMapScreen extends Screen {
             t.close();
         }
         textures = null;
+        // history is held for the open screen only: back to now, tiles and textures released
+        ClientState.INSTANCE.history().view("", za.co.neroland.neromaps.client.ClientHistory.LIVE);
+        closeHistoryTextures();
         MapStore f = foreign;
         if (f != null) {
             f.close();
@@ -1060,6 +1225,23 @@ public final class WorldMapScreen extends Screen {
         boolean overlays = ClientMap.overlaysAllowed();
         raster.set(s.effectiveStyle(), s.chunkBorders && overlays, s.grid && overlays, 63);
         int rasterVersion = raster.version * 31 + ColourTables.current().version();
+        boolean past = showingPast();
+        if (past && zoom < HISTORY_MIN_ZOOM) {
+            zoom = HISTORY_MIN_ZOOM;
+            ppb = ppb();
+            left = camX - width / 2.0 / ppb;
+            top = camZ - height / 2.0 / ppb;
+        }
+        za.co.neroland.neromaps.client.ClientHistory hist = ClientState.INSTANCE.history();
+        WorldMapTextures htex = null;
+        if (past) {
+            htex = historyTextures;
+            if (htex == null) {
+                htex = new WorldMapTextures(za.co.neroland.neromaps.client.ClientHistory.MAX_TILES);
+                historyTextures = htex;
+            }
+            htex.beginFrame();
+        }
         int lod = lod();
         int span = Tile.SIZE << lod; // blocks per tile
         int tilePx = Math.round(span * ppb);
@@ -1073,6 +1255,20 @@ public final class WorldMapScreen extends Screen {
             for (int tx = tx0; tx <= tx1; tx++) {
                 int x = ox + (tx - tx0) * tilePx;
                 int y = oy + (tz - tz0) * tilePx;
+                if (htex != null) {
+                    // a past day: only the server's history for it, never this client's cache (memory only)
+                    Tile ht = hist.tile(lod, tx, tz);
+                    if (ht != null) {
+                        MapTexture mt = htex.texture(TileKey.tile(lod, tx, tz), ht, hist::tile, ColourTables.current(),
+                                raster, rasterVersion);
+                        if (mt != null) {
+                            blit(g, mt.id, x, y, tilePx, tilePx, Tile.SIZE);
+                        }
+                    }
+                    g.fill(x, y, x + tilePx, y + 1, 0x0F7C8CFF);
+                    g.fill(x, y, x + 1, y + tilePx, 0x0F7C8CFF);
+                    continue;
+                }
                 Tile t = store.request(lod, tx, tz);
                 if (t == null && dimension == 0) {
                     t = ClientState.INSTANCE.sharedTile(ClientMap.dimensionId(), lod, tx, tz);
@@ -1154,6 +1350,12 @@ public final class WorldMapScreen extends Screen {
     }
 
     private void drawOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int hv = ClientState.INSTANCE.history().version();
+        if (hv != lastHistoryVersion) {
+            lastHistoryVersion = hv;
+            rebuildWidgets(); // dates arrived, or time-lapse went off: the slider follows
+        }
+        drawHistoryBanner(g);
         int v = ClientState.INSTANCE.version();
         int iv = ClientState.INSTANCE.ink().version();
         if (v != lastStateVersion || iv != lastInkVersion) {
@@ -1463,7 +1665,8 @@ public final class WorldMapScreen extends Screen {
     *///?}
         double wx = worldX(mx);
         double wz = worldZ(my);
-        int next = Math.max(0, Math.min(ZOOMS.length - 1, zoom + (scrollY > 0 ? 1 : scrollY < 0 ? -1 : 0)));
+        int next = Math.max(showingPast() ? HISTORY_MIN_ZOOM : 0,
+                Math.min(ZOOMS.length - 1, zoom + (scrollY > 0 ? 1 : scrollY < 0 ? -1 : 0)));
         if (next != zoom) {
             zoom = next;
             // keep the block under the cursor in place
