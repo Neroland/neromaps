@@ -41,7 +41,8 @@ public final class MapPlayerState extends SavedData {
     public static final int SAVE_VERSION = 2;
 
     public static final Codec<MapPlayerState> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.INT.optionalFieldOf("version", SAVE_VERSION).forGetter(s -> SAVE_VERSION),
+            // always written; a file without it is a 0.x file, which never wrote the key (schema 1)
+            Codec.INT.optionalFieldOf("version").xmap(o -> o.orElse(1), Optional::of).forGetter(s -> SAVE_VERSION),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PlayerRecord.CODEC).optionalFieldOf("players", Map.of())
                     .forGetter(s -> s.players)
     ).apply(i, MapPlayerState::new));
