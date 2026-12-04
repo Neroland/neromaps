@@ -165,6 +165,8 @@ def item_models():
     gen("atlas_upgrade_pages", "atlas_upgrade_pages")
     gen("atlas_upgrade_binding", "atlas_upgrade_binding")
     gen("survey_kit", "survey_kit", "survey_kit_lens_glow")
+    gen("chart", "chart")
+    gen("chart_fragment", "chart_fragment")
     gen("signpost", "signpost")
     gen("trail_marker", "trail_marker")
     gen("wall_map", "wall_map")

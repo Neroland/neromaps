@@ -91,7 +91,7 @@ it was kept), with no player, no owner and nothing about who changed the land. I
 live map, so a past day never shows a place they have not explored. Players' clients keep at most 64 history tiles in
 memory while the world map is open and never write them to disk.
 
-### Atlases, wall maps, map tables, signposts and trail markers
+### Atlases, charts, wall maps, map tables, signposts and trail markers
 
 These are items and blocks, and **none of them holds an identity**: no UUID, no player name, no owner, no time.
 
@@ -99,6 +99,15 @@ These are items and blocks, and **none of them holds an identity**: no UUID, no 
   regions first, up to its capacity), plus its upgrades and an optional label (filtered like a waypoint name). Using
   it merges that coverage into the reader's own explored map. Handing someone an atlas is sharing that coverage with
   them, the way handing over a paper map would be.
+- A **chart** holds a dimension, which chunks of one 32 x 32-chunk square it covers, and at most one mark (a
+  position and its name). A chart drawn at the Cartography Desk covers only chunks **its drawer explored themselves**
+  (never ground shared with them, merged from an atlas or shown by a public map), and its mark can only be one of the
+  drawer's own waypoints, with its name; the drawer is told on the desk that whoever reads the chart gets that ground.
+  It holds no UUID, no name of who drew or read it and no time. A **chart fragment** is one numbered piece of a chart
+  that another mod put in its loot (a set id, its number and the chart); its mark is always a translated label, never
+  player text. Reading a chart writes only to the reader's own record, data that export, erasure and retention already
+  cover: its covered chunks are added to their explored map and its mark becomes one of their waypoints (within their
+  waypoint limit). Nothing records that a chart was read. Operators can turn charts off (`charts`).
 - A **wall map** (printed at the Cartography Desk) and a **map table** store an area and a dimension only. They draw
   server terrain through the same fog-of-war check as the world map, **for each viewer separately**: everyone sees
   only the parts of the area they have explored themselves (or everything, on a public-map server). A wall map can
@@ -111,6 +120,11 @@ These are items and blocks, and **none of them holds an identity**: no UUID, no 
   so it **stays when the person who printed it erases their data**; anyone allowed to build there can clear it from
   the wall map's ink screen, or print over it.
 - A **trail marker** stores only its colour. Anyone within 64 blocks sees it as a dot on their map.
+
+### Floor plans
+
+The minimap's floor plans and the world map's floor selector are worked out on your own computer from the layer areas
+your game already received; the floor you are on is never stored, logged or sent anywhere.
 
 ### Map milestones
 

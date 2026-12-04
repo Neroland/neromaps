@@ -1509,6 +1509,22 @@ public final class Payloads {
         }
     }
 
+    /**
+     * The Cartography Desk's Chart tab: which of the sender's own waypoints marks the chart ({@code waypointId}), or
+     * none ({@link #NONE}). The server checks it is the sender's own waypoint inside the chart's square.
+     */
+    public record DeskChartMark(int waypointId) implements CustomPacketPayload {
+        public static final int NONE = -1;
+        public static final Type<DeskChartMark> TYPE = Wire.type("desk_chart_mark");
+        public static final StreamCodec<FriendlyByteBuf, DeskChartMark> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.waypointId), b -> new DeskChartMark(Math.max(NONE, b.readVarInt())));
+
+        @Override
+        public Type<DeskChartMark> type() {
+            return TYPE;
+        }
+    }
+
     /** Opens the signpost editor on the client with the post's current public values. No owner exists to send. */
     public record SignpostOpen(long pos, String label, int glyph, int colour, boolean shown)
             implements CustomPacketPayload {

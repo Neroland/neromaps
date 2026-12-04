@@ -22,6 +22,7 @@ public final class SurvivalHandlers {
 
     static final RateLimiter LABELS = new RateLimiter(20, 100);
     static final RateLimiter SIGNPOSTS = new RateLimiter(5, 500);
+    static final RateLimiter CHART_MARKS = new RateLimiter(10, 100);
     /** How close a player must be to edit a signpost (squared distance to the block centre). */
     static final double REACH_SQ = 8.0 * 8.0;
 
@@ -32,11 +33,22 @@ public final class SurvivalHandlers {
     public static void forget(java.util.UUID id) {
         LABELS.forget(id);
         SIGNPOSTS.forget(id);
+        CHART_MARKS.forget(id);
     }
 
     public static void deskLabel(Payloads.DeskLabel msg, ServerPlayer p) {
         if (p.containerMenu instanceof CartographyDeskMenu menu && LABELS.tryAcquire(p.getUUID())) {
             menu.setLabel(msg.label());
+        }
+    }
+
+    /**
+     * The Chart tab's mark choice. Only the open desk menu takes it, and the menu itself keeps the id only when it is
+     * one of the sender's own waypoints inside the chart's square ({@link CartographyDeskMenu#setChartMark}).
+     */
+    public static void deskChartMark(Payloads.DeskChartMark msg, ServerPlayer p) {
+        if (p.containerMenu instanceof CartographyDeskMenu menu && CHART_MARKS.tryAcquire(p.getUUID())) {
+            menu.setChartMark(msg.waypointId());
         }
     }
 

@@ -1,7 +1,8 @@
 # Customising
 
 Open **NeroMaps settings** with its key (unbound by default; set it in Controls) or the **Settings** button on the
-world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines, Lifeline & Alerts, Presets and Accessibility. The preview on the
+world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines, Lifeline & Alerts, Instruments & Floors, Presets and
+Accessibility. The preview on the
 right is the real minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
 puts back the values the screen opened with. Every control has a tooltip. A control the server has turned off stays
 visible, cannot be changed, is marked "(server)", and its tooltip says which setting the server chose.
@@ -32,8 +33,8 @@ performance budgets), unknown keys are refused, and every value is clamped to it
 High contrast (map style and frames), two colour-blind-safe marker palettes (Okabe-Ito and Tol bright), a white
 keyline around markers, solid label plates, reduce motion and night darkening on or off. Markers never rely on
 colour alone: each category has its own shape and symbol, and colour pickers name every colour. Reduce motion also
-stops every map animation (the moving dashes of [flow lines](Flow-Lines), the [Lifeline](Lifeline)'s pulse and the
-rings of [located alerts](Located-Alerts)).
+stops every map animation (the moving dashes of [flow lines](Flow-Lines), the [Lifeline](Lifeline)'s pulse, the
+rings of [located alerts](Located-Alerts) and the fade into a [floor plan](Floor-Plans)).
 
 ## The settings file
 
@@ -76,6 +77,7 @@ Settings live in `config/neromaps-client.properties`:
 | `alertSound` | true / false | true | A soft chime for a new alert or ping, at most every 5 seconds |
 | `fieldOpacity` | 0.1 to 1 | 0.6 | How strongly the picked [field](Instrument-Maps) covers the terrain (the **Field opacity** slider) |
 | `fieldOnMinimap` | true / false | false | The picked field on the minimap too |
+| `floorPlans` | `AUTO`, `OFF` | `AUTO` | [Floor plans](Floor-Plans) on the minimap inside a building mapped floor by floor (the **Floor plans** button on the Instruments & Floors tab) |
 | `selectedField` | a field id | empty | The field picked in the world map's Layers panel (empty: none). Not part of presets |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | layer ids | empty | Your per-layer choices from the world map's Layers panel (overrides of each layer's default) |
 | `preset` | a preset name | `explorer` | The preset last applied |

@@ -97,6 +97,13 @@ public final class MinimapSettings {
     public float fieldOpacity = 0.6f;
     /** Instrument maps: also draw the selected field on the minimap, around the player (default off). */
     public boolean fieldOnMinimap;
+    /**
+     * Floor plans: AUTO (default) turns the minimap into an indoor plan while the player stands inside a layer's
+     * height-banded area; OFF never does. The world map's floor selector works either way.
+     */
+    public FloorPlanMode floorPlans = FloorPlanMode.AUTO;
+
+    public enum FloorPlanMode { AUTO, OFF }
     /** Layer ids the player turned off on the world map / turned on or off on the minimap (overrides defaults). */
     public final java.util.Set<String> layersOffWorld = new java.util.TreeSet<>();
     public final java.util.Set<String> layersOnWorld = new java.util.TreeSet<>();
@@ -245,6 +252,7 @@ public final class MinimapSettings {
         p.setProperty("selectedField", selectedField);
         p.setProperty("fieldOpacity", Float.toString(fieldOpacity));
         p.setProperty("fieldOnMinimap", Boolean.toString(fieldOnMinimap));
+        p.setProperty("floorPlans", floorPlans.name());
         p.setProperty("layersOffWorld", String.join(",", layersOffWorld));
         p.setProperty("layersOnWorld", String.join(",", layersOnWorld));
         p.setProperty("layersOnMinimap", String.join(",", layersOnMinimap));
@@ -303,6 +311,7 @@ public final class MinimapSettings {
         }
         fieldOpacity = flt(p, "fieldOpacity", fieldOpacity);
         fieldOnMinimap = bool(p, "fieldOnMinimap", fieldOnMinimap);
+        floorPlans = enumOf(FloorPlanMode.class, p.getProperty("floorPlans"), floorPlans);
         setOf(p, "layersOffWorld", layersOffWorld);
         setOf(p, "layersOnWorld", layersOnWorld);
         setOf(p, "layersOnMinimap", layersOnMinimap);

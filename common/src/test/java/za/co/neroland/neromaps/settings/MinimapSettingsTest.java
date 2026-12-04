@@ -129,6 +129,24 @@ class MinimapSettingsTest {
     }
 
     @Test
+    void floorPlansDefaultAutoAndRoundTrip(@TempDir Path dir) throws IOException {
+        assertEquals(MinimapSettings.FloorPlanMode.AUTO, new MinimapSettings().floorPlans);
+        MinimapSettings s = new MinimapSettings();
+        s.floorPlans = MinimapSettings.FloorPlanMode.OFF;
+        Path f = dir.resolve("neromaps-client.properties");
+        s.save(f);
+        MinimapSettings back = new MinimapSettings();
+        back.load(f);
+        assertEquals(MinimapSettings.FloorPlanMode.OFF, back.floorPlans);
+        assertTrue(MapPresets.KEYS.contains("floorPlans"));
+        // a junk value keeps the default
+        Files.writeString(f, "floorPlans=SIDEWAYS\n", StandardCharsets.UTF_8);
+        MinimapSettings junk = new MinimapSettings();
+        junk.load(f);
+        assertEquals(MinimapSettings.FloorPlanMode.AUTO, junk.floorPlans);
+    }
+
+    @Test
     void fieldOpacityIsClamped(@TempDir Path dir) throws IOException {
         Path f = dir.resolve("neromaps-client.properties");
         Files.writeString(f, "fieldOpacity=7\n", StandardCharsets.UTF_8);

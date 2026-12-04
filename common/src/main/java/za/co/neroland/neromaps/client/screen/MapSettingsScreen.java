@@ -38,7 +38,7 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
  */
 public final class MapSettingsScreen extends Screen {
 
-    private enum Tab { MINIMAP, STYLE, READOUTS, WAYPOINTS, LIVE, PRESETS, ACCESSIBILITY }
+    private enum Tab { MINIMAP, STYLE, READOUTS, WAYPOINTS, LIVE, INSTRUMENTS, PRESETS, ACCESSIBILITY }
 
     private static final int ROW = 22;
     /** Padding between the preview well's edge and the minimap's map area (room for the frame and north tab). */
@@ -101,6 +101,7 @@ public final class MapSettingsScreen extends Screen {
             case READOUTS -> readoutsTab();
             case WAYPOINTS -> waypointsTab();
             case LIVE -> liveTab();
+            case INSTRUMENTS -> instrumentsTab();
             case PRESETS -> presetsTab();
             case ACCESSIBILITY -> accessibilityTab();
         }
@@ -273,14 +274,25 @@ public final class MapSettingsScreen extends Screen {
         toggle(p + "alerts_on_minimap", () -> s().showAlertsOnMinimap, v -> s().showAlertsOnMinimap = v,
                 PolicySnapshot.Feature.LOCATED_ALERTS);
         toggle(p + "alert_sound", () -> s().alertSound, v -> s().alertSound = v, null);
+        if (s().reduceMotion) {
+            notes.add(new Note(controlsX, row + 4, Component.translatable(p + "reduce_motion_note")));
+        }
+    }
+
+    /**
+     * Instrument maps and floor plans: how a selected field is drawn, and whether the minimap turns into an indoor
+     * plan inside a height-banded area (split off the Live tab, which had run out of rows). The lang keys stay under
+     * {@code settings.live.} so existing translations keep working.
+     */
+    private void instrumentsTab() {
+        String p = "gui.neromaps.settings.live.";
         slider(p + "field_opacity", 0.1, 1.0, 0.05, () -> (double) s().fieldOpacity,
                 v -> s().fieldOpacity = (float) (double) v,
                 v -> Component.literal(Math.round(v * 100) + " %"));
         toggle(p + "field_on_minimap", () -> s().fieldOnMinimap, v -> s().fieldOnMinimap = v,
                 PolicySnapshot.Feature.FIELDS);
-        if (s().reduceMotion) {
-            notes.add(new Note(controlsX, row + 4, Component.translatable(p + "reduce_motion_note")));
-        }
+        cycle(p + "floor_plans", MinimapSettings.FloorPlanMode.values(), () -> s().floorPlans,
+                v -> s().floorPlans = v);
     }
 
     private void presetsTab() {

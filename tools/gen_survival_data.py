@@ -68,7 +68,7 @@ def blockstates():
 
 
 ITEM_MODELS = ["cartography_desk", "wall_map", "signpost", "map_table", "trail_marker", "atlas_blank", "atlas",
-               "atlas_upgrade_pages", "atlas_upgrade_binding", "survey_kit"]
+               "atlas_upgrade_pages", "atlas_upgrade_binding", "survey_kit", "chart", "chart_fragment"]
 
 
 def item_definitions():
@@ -161,7 +161,8 @@ def tags():
     tag(D / "minecraft/tags/block/mineable/pickaxe.json", [f"neromaps:{b}" for b in BLOCKS])
     tag(D / "neroland/tags/item/highlight/machines.json", ["neromaps:cartography_desk", "neromaps:map_table"])
     tag(D / "neroland/tags/item/highlight/tools.json",
-        ["neromaps:waypoint_compass", "neromaps:atlas_blank", "neromaps:atlas", "neromaps:survey_kit"])
+        ["neromaps:waypoint_compass", "neromaps:atlas_blank", "neromaps:atlas", "neromaps:survey_kit",
+         "neromaps:chart", "neromaps:chart_fragment"])
     tag(D / "neroland/tags/item/highlight/upgrades.json",
         ["neromaps:atlas_upgrade_pages", "neromaps:atlas_upgrade_binding"])
 

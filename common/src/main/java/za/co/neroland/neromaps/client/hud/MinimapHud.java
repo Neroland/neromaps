@@ -247,12 +247,17 @@ public final class MinimapHud {
         }
         fillAlerts(st, s, seconds, animate);
         fillField(mc, st, s, player.getX(), player.getZ());
+        float planBlend = fillPlan();
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
                 ? MapRasterizer.darkness(Readouts.dayTime(mc.level)) : 0f;
         int alpha = Math.round(s.opacity * 255f) << 24;
         int surfaceColour = alpha | (MapRasterizer.nightTint(dark) & 0xFFFFFF);
+        if (planBlend > 0f) {
+            surfaceColour = alpha | (dim(surfaceColour, 1f - za.co.neroland.neromaps.engine.FloorPlans.TERRAIN_DIM
+                    * planBlend) & 0xFFFFFF);
+        }
         emit(g, mc, tex, spr, surfaceColour);
         if (measure) {
             long a1 = AllocationMeter.current();
@@ -320,6 +325,49 @@ public final class MinimapHud {
                 }
             }
         }
+    }
+
+    /**
+     * The floor plan, when the player is indoors (see {@link za.co.neroland.neromaps.client.FloorPlanView}): the rooms
+     * of the current floor go to the frame, filled translucent and outlined brighter in their layer's colour, both
+     * faded in by the blend. Other floors are not drawn. Returns the blend (0 = no plan), which also dims the terrain.
+     */
+    private static float fillPlan() {
+        FRAME.clearPlan();
+        za.co.neroland.neromaps.engine.FloorPlans.@Nullable Plan plan =
+                za.co.neroland.neromaps.client.FloorPlanView.plan();
+        float blend = za.co.neroland.neromaps.client.FloorPlanView.blend();
+        if (plan == null || blend <= 0f) {
+            return 0f;
+        }
+        for (za.co.neroland.neromaps.engine.FloorPlans.Room r : plan.rooms()) {
+            int rgb = r.colour() & 0xFFFFFF;
+            int fill = Math.round(0x58 * blend) << 24 | rgb;
+            int line = Math.round(0xFF * blend) << 24 | (brighten(r.colour()) & 0xFFFFFF);
+            if (!FRAME.addPlanRoom(r.shape(), r.coords(), fill, line)) {
+                break;
+            }
+        }
+        return blend;
+    }
+
+    /** An RGB colour moved 40 % towards white (the outline of a room). */
+    static int brighten(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        r += (255 - r) * 2 / 5;
+        g += (255 - g) * 2 / 5;
+        b += (255 - b) * 2 / 5;
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /** Scales an RGB colour by {@code f} (alpha kept). */
+    static int dim(int argb, float f) {
+        int r = Math.round(((argb >> 16) & 0xFF) * f);
+        int g = Math.round(((argb >> 8) & 0xFF) * f);
+        int b = Math.round((argb & 0xFF) * f);
+        return (argb & 0xFF000000) | r << 16 | g << 8 | b;
     }
 
     private static final double[] LINE_KEY = new double[za.co.neroland.neromaps.client.ClientState.MAX_LINES];

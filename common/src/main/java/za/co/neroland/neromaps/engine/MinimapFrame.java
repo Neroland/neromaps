@@ -129,6 +129,218 @@ public final class MinimapFrame {
         }
     }
 
+    // --- floor plans -------------------------------------------------------------------------------------------
+
+    /** Most rooms of one floor drawn on the minimap (nearest first, as {@link FloorPlans} hands them over). */
+    public static final int PLAN_CAPACITY = 64;
+    /** Most quads the floor plan may use, fills and outlines together. */
+    public static final int PLAN_QUADS = 768;
+    /** Screen pixels per fill cell (a room is filled in strips of cells this tall). */
+    static final float PLAN_CELL_PX = 4f;
+    private final int[] planShape = new int[PLAN_CAPACITY];
+    private final int[][] planCoords = new int[PLAN_CAPACITY][];
+    private final int[] planFill = new int[PLAN_CAPACITY];
+    private final int[] planLine = new int[PLAN_CAPACITY];
+    private int planRooms;
+
+    public void clearPlan() {
+        planRooms = 0;
+    }
+
+    /** Adds one room of the current floor (Core area shape and coordinates); false once full. */
+    public boolean addPlanRoom(int shape, int[] coords, int fill, int line) {
+        if (planRooms >= PLAN_CAPACITY || coords == null) {
+            return false;
+        }
+        planShape[planRooms] = shape;
+        planCoords[planRooms] = coords;
+        planFill[planRooms] = fill;
+        planLine[planRooms] = line;
+        planRooms++;
+        return true;
+    }
+
+    public int planCount() {
+        return planRooms;
+    }
+
+    /**
+     * The floor plan's rooms: each room filled in horizontal strips (one quad per run of covered cells, a run cut back
+     * until its four corners are inside the map's shape, so nothing spills over the frame), then its outline as clipped
+     * segments. Under the lines, ink, markers and the player arrow; at most {@link #PLAN_QUADS} quads.
+     */
+    private void plan(QuadBatch b, boolean round, float cx, float cy, float radius, double px, double pz,
+            float zoom, float sin, float cos, int keep) {
+        if (planRooms == 0) {
+            return;
+        }
+        int budget = Math.min(b.capacity - keep, b.quads + PLAN_QUADS);
+        float r = radius - 0.5f;
+        float rSq = r * r;
+        double cell = Math.max(1.0, Math.ceil(PLAN_CELL_PX / zoom));
+        double reach = radius / zoom * 1.4143;
+        for (int i = 0; i < planRooms && b.quads < budget; i++) {
+            int[] c = planCoords[i];
+            int shape = planShape[i];
+            int[] box = FloorPlans.box(shape, c);
+            if (box == null) {
+                continue;
+            }
+            double minX = Math.max(box[0], px - reach);
+            double minZ = Math.max(box[1], pz - reach);
+            double maxX = Math.min(box[2] + 1.0, px + reach);
+            double maxZ = Math.min(box[3] + 1.0, pz + reach);
+            if (minX >= maxX || minZ >= maxZ) {
+                continue;
+            }
+            for (double z0 = minZ; z0 < maxZ && b.quads < budget; z0 += cell) {
+                double z1 = Math.min(maxZ, z0 + cell);
+                double zc = (z0 + z1) * 0.5;
+                double runStart = Double.NaN;
+                for (double x0 = minX; x0 <= maxX && b.quads < budget; x0 += cell) {
+                    double x1 = Math.min(maxX, x0 + cell);
+                    boolean in = x0 < maxX && FloorPlans.inside(shape, c, (x0 + x1) * 0.5, zc);
+                    if (in && Double.isNaN(runStart)) {
+                        runStart = x0;
+                    } else if (!in && !Double.isNaN(runStart)) {
+                        strip(b, round, r, rSq, cx, cy, px, pz, zoom, sin, cos, runStart, Math.min(maxX, x0), z0, z1,
+                                cell, planFill[i]);
+                        runStart = Double.NaN;
+                    }
+                }
+                if (!Double.isNaN(runStart)) {
+                    strip(b, round, r, rSq, cx, cy, px, pz, zoom, sin, cos, runStart, maxX, z0, z1, cell, planFill[i]);
+                }
+            }
+        }
+        float limit = radius - 1f;
+        for (int i = 0; i < planRooms && b.quads < budget; i++) {
+            outline(b, round, limit, cx, cy, px, pz, zoom, sin, cos, planShape[i], planCoords[i], planLine[i], budget);
+        }
+    }
+
+    /** One strip of a room's fill, trimmed cell by cell from both ends until it lies wholly inside the map. */
+    private void strip(QuadBatch b, boolean round, float r, float rSq, float cx, float cy, double px, double pz,
+            float zoom, float sin, float cos, double xa, double xb, double z0, double z1, double cell, int argb) {
+        while (xb - xa > 1e-6) {
+            float ax = (float) (xa - px) * zoom;
+            float bx = (float) (xb - px) * zoom;
+            float az = (float) (z0 - pz) * zoom;
+            float bz = (float) (z1 - pz) * zoom;
+            float p0x = ax * cos + az * sin;
+            float p0y = -ax * sin + az * cos;
+            float p1x = ax * cos + bz * sin;
+            float p1y = -ax * sin + bz * cos;
+            float p2x = bx * cos + bz * sin;
+            float p2y = -bx * sin + bz * cos;
+            float p3x = bx * cos + az * sin;
+            float p3y = -bx * sin + az * cos;
+            boolean aIn = inside(p0x, p0y, round, r, rSq) && inside(p1x, p1y, round, r, rSq);
+            boolean bIn = inside(p2x, p2y, round, r, rSq) && inside(p3x, p3y, round, r, rSq);
+            if (aIn && bIn) {
+                b.quad(cx + p0x, cy + p0y, cx + p1x, cy + p1y, cx + p2x, cy + p2y, cx + p3x, cy + p3y,
+                        Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U0, Sprites.WHITE_V1, Sprites.WHITE_U1,
+                        Sprites.WHITE_V1, Sprites.WHITE_U1, Sprites.WHITE_V0, argb);
+                return;
+            }
+            if (!aIn) {
+                xa = Math.min(xb, xa + cell);
+            }
+            if (!bIn) {
+                xb = Math.max(xa, xb - cell);
+            }
+        }
+    }
+
+    /** A room's outline (rectangle, circle as 32 sides, polygon, or the outer edges of a chunk set), clipped. */
+    private void outline(QuadBatch b, boolean round, float limit, float cx, float cy, double px, double pz, float zoom,
+            float sin, float cos, int shape, int[] c, int argb, int budget) {
+        switch (shape) {
+            case FloorPlans.RECT -> {
+                if (c.length < 4) {
+                    return;
+                }
+                double x0 = c[0];
+                double z0 = c[1];
+                double x1 = c[2] + 1.0;
+                double z1 = c[3] + 1.0;
+                edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0, z0, x1, z0, argb, budget);
+                edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x1, z0, x1, z1, argb, budget);
+                edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x1, z1, x0, z1, argb, budget);
+                edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0, z1, x0, z0, argb, budget);
+            }
+            case FloorPlans.CIRCLE -> {
+                if (c.length < 3) {
+                    return;
+                }
+                double ox = c[0] + 0.5;
+                double oz = c[1] + 0.5;
+                int n = 32;
+                for (int k = 0; k < n; k++) {
+                    double a0 = Math.PI * 2 * k / n;
+                    double a1 = Math.PI * 2 * (k + 1) / n;
+                    edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, ox + Math.cos(a0) * c[2],
+                            oz + Math.sin(a0) * c[2], ox + Math.cos(a1) * c[2], oz + Math.sin(a1) * c[2], argb, budget);
+                }
+            }
+            case FloorPlans.POLYGON -> {
+                int n = c.length / 2;
+                for (int k = 0; k < n; k++) {
+                    int m = (k + 1) % n;
+                    edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, c[k * 2], c[k * 2 + 1], c[m * 2],
+                            c[m * 2 + 1], argb, budget);
+                }
+            }
+            case FloorPlans.CHUNKS -> {
+                int n = c.length / 2;
+                for (int k = 0; k < n; k++) {
+                    int qx = c[k * 2];
+                    int qz = c[k * 2 + 1];
+                    double x0 = qx * 16.0;
+                    double z0 = qz * 16.0;
+                    if (!hasChunk(c, qx, qz - 1)) {
+                        edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0, z0, x0 + 16, z0, argb, budget);
+                    }
+                    if (!hasChunk(c, qx + 1, qz)) {
+                        edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0 + 16, z0, x0 + 16, z0 + 16, argb,
+                                budget);
+                    }
+                    if (!hasChunk(c, qx, qz + 1)) {
+                        edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0, z0 + 16, x0 + 16, z0 + 16, argb,
+                                budget);
+                    }
+                    if (!hasChunk(c, qx - 1, qz)) {
+                        edge(b, round, limit, cx, cy, px, pz, zoom, sin, cos, x0, z0, x0, z0 + 16, argb, budget);
+                    }
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private static boolean hasChunk(int[] c, int x, int z) {
+        for (int k = 0; k + 1 < c.length; k += 2) {
+            if (c[k] == x && c[k + 1] == z) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void edge(QuadBatch b, boolean round, float limit, float cx, float cy, double px, double pz, float zoom,
+            float sin, float cos, double x0, double z0, double x1, double z1, int argb, int budget) {
+        if (b.quads >= budget) {
+            return;
+        }
+        float ax = (float) (x0 - px) * zoom;
+        float az = (float) (z0 - pz) * zoom;
+        float bx = (float) (x1 - px) * zoom;
+        float bz = (float) (z1 - pz) * zoom;
+        if (clip(ax * cos + az * sin, -ax * sin + az * cos, bx * cos + bz * sin, -bx * sin + bz * cos, round, limit)) {
+            segment(b, cx + clipAx, cy + clipAy, cx + clipBx, cy + clipBy, 1f, argb);
+        }
+    }
+
     /** True when a screen offset from the centre is inside the map's shape. */
     static boolean inside(float x, float y, boolean round, float r, float rSq) {
         return round ? x * x + y * y <= rSq : Math.abs(x) <= r && Math.abs(y) <= r;
@@ -281,6 +493,8 @@ public final class MinimapFrame {
         int keep = 1 + markers + LIFELINE_RESERVE + alerts * ALERT_QUADS;
         // the selected field's cells first, under every line, ink stroke and marker, leaving room for the lines too
         field(b, round, cx, cy, radius, px, pz, zoom, sin, cos, keep + lines.count);
+        // the floor plan's rooms over the field, under the lines, ink, markers and the player arrow
+        plan(b, round, cx, cy, radius, px, pz, zoom, sin, cos, keep + lines.count);
         FlowGeometry.Pieces ln = lines;
         for (int i = 0; i < ln.count && b.quads < b.capacity - keep; i++) {
             float ax = (float) (ln.x0[i] - px) * zoom;

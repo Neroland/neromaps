@@ -24,9 +24,10 @@ The server also enforces every rule on its own side.
 | `markerCards` | `true` | Show [marker cards](Marker-Cards): what a mod's companion-app section shows that player for a selected marker, and the actions it lists |
 | `mapInk` | `true` | Allow [map ink](Map-Ink): sheets players draw on their world map, sharing them by consent and printing them on wall maps. Off: the server takes no ink edits and sends no ink (stored sheets are kept) |
 | `pings` | `true` | Allow [pings](Located-Alerts#pings): a marked spot sent to the players who share live positions with the sender both ways, for 30 seconds, within 512 blocks, never stored |
+| `charts` | `true` | Allow [charts](Charts): reading a chart (its ground joins the reader's explored map, its mark becomes a waypoint) and drawing one at the Cartography Desk. Off: charts say so and do nothing, and the desk's Chart tab is locked. Policy flag bit 21 |
 | `timelapse` | `true` | Allow [time-lapse](Time-Lapse): the world map's time slider over dated terrain snapshots, cut to each player's fog of war. Off: the server keeps no new snapshots and answers no history requests (snapshots already kept stay until `/neromaps timelapse clear`) |
 
-With any of `fields` to `timelapse` (`pings` included) off, the server sends nothing of that kind, and players' clients drop what they held.
+With any of `fields` to `timelapse` (`pings` and `charts` included) off, the server sends nothing of that kind, and players' clients drop what they held.
 `fieldsPublic` only widens `fields`: with `fields` off it does nothing.
 Clients from before NeroMaps 1.0 get none of them either way.
 
@@ -64,4 +65,6 @@ notifications in the companion app are off until each player turns them on in th
 - For a field you must measure (a mod's Geiger counter, for instance), which chunks each player measured, inside the
   same player record: no reading and no time. Ranges, the system chart, alerts and marker cards are never stored.
 - Each player's [map ink](Map-Ink) sheets, inside the same player record: no times, never a position.
+- Nothing about [charts](Charts): reading one only adds explored chunks and, for its mark, a waypoint to the reader's own
+  record. A chart item holds a dimension, a square of chunks and at most one mark; never who drew or read it.
 - `<world>/data/neromaps/tiles/`: terrain tiles only, capped by `serverTileDiskMb`. Safe to delete at any time.

@@ -13,7 +13,8 @@ merge, label and print atlases.
 | Cartography Desk | Paper, glass pane, paper on top; iron ingot, cartography table, iron ingot in the middle; three iron ingots below |
 
 Each recipe unlocks in the recipe book when you pick up one of its key ingredients (for the desk, a cartography
-table).
+table). Charts and chart fragments have no recipe: charts are drawn at the desk, and fragments come from other mods'
+loot.
 
 ## Atlas
 
@@ -42,14 +43,15 @@ Open the desk with **use**. Its tabs:
 | Label | an atlas, and type a label | the labelled atlas (labels pass the same name filter as waypoints) |
 | Print | a filled atlas (kept) and paper | a printed Wall Map of the atlas's area |
 | Print | a sign | a Signpost |
+| Chart | paper | a [chart](Charts) of the 32 x 32 chunks around you, of the ground you explored yourself, with one of your waypoints as its mark if you pick one |
+| Join | every piece of a chart fragment set (3 x 3 grid) | the [chart](Charts) they make (all pieces used) |
 
 On the Print tab, the button under the slots sets how many blocks each wall-map panel covers (32, 64 or 128). The
-preview shows the atlas's coverage. The desk keeps nothing: whatever is in its slots comes back to you when you close
-it or break the desk.
+preview shows the atlas's coverage. The desk keeps nothing: whatever is in its slots (chart fragments included) comes back to you when
+you close it or break the desk. The Chart tab is locked when the server's `charts` policy is off.
 
 What to do with a printed map and a signpost: [Wall Maps and Signposts](Wall-Maps-and-Signposts).
 
 ## Not in 0.1.0
 
 - There is no page-by-page reading view for an atlas: you use, merge and copy it.
-- The Survey Kit is not part of 0.1.0.

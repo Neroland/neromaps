@@ -73,6 +73,8 @@ public final class MapNetwork {
                 za.co.neroland.neromaps.survival.SurvivalHandlers::deskLabel);
         serverbound(Payloads.SignpostEdit.TYPE, Payloads.SignpostEdit.STREAM_CODEC,
                 za.co.neroland.neromaps.survival.SurvivalHandlers::signpostEdit);
+        serverbound(Payloads.DeskChartMark.TYPE, Payloads.DeskChartMark.STREAM_CODEC,
+                za.co.neroland.neromaps.survival.SurvivalHandlers::deskChartMark);
         // protocol 2 (NeroMaps 1.0); a client sends these only to a server whose hello said 2
         serverbound(Payloads.ClientHello.TYPE, Payloads.ClientHello.STREAM_CODEC, ServerHandlers::clientHello);
         serverbound(Payloads.FieldRequest.TYPE, Payloads.FieldRequest.STREAM_CODEC, ServerHandlers::fieldRequest);

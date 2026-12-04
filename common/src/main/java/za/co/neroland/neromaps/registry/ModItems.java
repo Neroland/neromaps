@@ -13,12 +13,15 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.neromaps.NeroMapsCommon;
 import za.co.neroland.neromaps.atlas.AtlasItem;
 import za.co.neroland.neromaps.atlas.AtlasUpgradeItem;
+import za.co.neroland.neromaps.item.ChartFragmentItem;
+import za.co.neroland.neromaps.item.ChartItem;
 import za.co.neroland.neromaps.item.SurveyKitItem;
 import za.co.neroland.neromaps.item.WaypointCompassItem;
 
 /**
  * NeroMaps items, registered through Core's registration seam: the Waypoint Compass, the five block items,
- * the atlas (blank and filled) and its two upgrades, and the Survey Kit (Instrument Maps).
+ * the atlas (blank and filled) and its two upgrades, the Survey Kit (Instrument Maps), and the Chart and Chart
+ * Fragment (Charts; registered but not in the creative tab, since an empty chart or fragment is unreadable).
  */
 public final class ModItems {
 
@@ -30,6 +33,12 @@ public final class ModItems {
 
     public static final RegistryEntry<Item> SURVEY_KIT = ITEMS.register(MapIds.SURVEY_KIT,
             key -> new SurveyKitItem(new Item.Properties().setId(key).stacksTo(1)));
+
+    /** Charts are made at the desk or handed out by other mods; neither is in the creative tab (the tab has no data). */
+    public static final RegistryEntry<Item> CHART = ITEMS.register(MapIds.CHART,
+            key -> new ChartItem(new Item.Properties().setId(key).stacksTo(1)));
+    public static final RegistryEntry<Item> CHART_FRAGMENT = ITEMS.register(MapIds.CHART_FRAGMENT,
+            key -> new ChartFragmentItem(new Item.Properties().setId(key).stacksTo(1)));
 
     public static final RegistryEntry<Item> CARTOGRAPHY_DESK = block(MapIds.CARTOGRAPHY_DESK, ModBlocks.CARTOGRAPHY_DESK);
     public static final RegistryEntry<Item> WALL_MAP = block(MapIds.WALL_MAP, ModBlocks.WALL_MAP);

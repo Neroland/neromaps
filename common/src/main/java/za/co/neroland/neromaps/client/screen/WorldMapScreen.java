@@ -1221,13 +1221,31 @@ public final class WorldMapScreen extends Screen {
         hover = null;
         ClientState st = ClientState.INSTANCE;
         MinimapSettings s = ClientMap.SETTINGS;
+        // floor plans: the structure under the view's centre and the floor picked for it
+        floorState(dim);
         // layer areas first, then markers on top
         for (za.co.neroland.neromaps.network.Payloads.LayerItem it : st.items(dim).values()) {
             za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.catalogue().get(it.layer());
             if (info == null || !s.layerOnWorld(it.layer(), info.defaultVisible()) || it.shape() == 0) {
                 continue;
             }
-            area(g, it, left, top, ppb);
+            if (!it.hasHeight()) {
+                area(g, it, left, top, ppb, false);
+                continue;
+            }
+            // a height-banded area: only the picked floor of the structure in view is drawn as a room; with "All
+            // floors", or for a structure out of view, every banded area is a plain outline
+            za.co.neroland.neromaps.engine.FloorPlans.@Nullable Room room =
+                    za.co.neroland.neromaps.client.FloorPlanView.room(it);
+            java.util.List<za.co.neroland.neromaps.engine.FloorPlans.Room> cluster = floorCluster;
+            if (room != null && cluster != null && floorSelected >= 0 && cluster.contains(room)) {
+                if (za.co.neroland.neromaps.engine.FloorPlans.floorOfBand(floorList, room.minY(), room.maxY())
+                        == floorSelected) {
+                    area(g, it, left, top, ppb, false);
+                }
+                continue;
+            }
+            area(g, it, left, top, ppb, true);
         }
         // layer lines (ducts, power lines, routes) over the areas, under the ink and every marker
         flowLines(g, st, s, dim, left, top, ppb, mouseX, mouseY);
@@ -1528,10 +1546,124 @@ public final class WorldMapScreen extends Screen {
         }
     }
 
+    // --- floor plans ---------------------------------------------------------------------------------------------
+
+    /** The structure (cluster of banded areas) under the view's centre this frame, or null. */
+    private java.util.@Nullable List<za.co.neroland.neromaps.engine.FloorPlans.Room> floorCluster;
+    private java.util.List<int[]> floorList = java.util.List.of();
+    private String floorKey = "";
+    /** The floor shown for {@link #floorCluster}: an index (bottom = 0) or -1 for all floors. */
+    private int floorSelected = -1;
+    /** Floors picked by hand on this screen, per structure; memory only, gone when the screen closes. */
+    private final java.util.Map<String, Integer> floorPicks = new java.util.HashMap<>();
+    private int floorBarX = -1;
+    private int floorBarY;
+    private int floorBarW;
+    private static final int FLOOR_BTN = 14;
+
+    /** Finds the structure under the view's centre and the floor to show for it. */
+    private void floorState(String dim) {
+        floorCluster = null;
+        floorList = java.util.List.of();
+        floorSelected = -1;
+        java.util.List<za.co.neroland.neromaps.engine.FloorPlans.Room> rooms =
+                za.co.neroland.neromaps.client.FloorPlanView.rooms(dim, true);
+        if (rooms.isEmpty()) {
+            return;
+        }
+        java.util.List<za.co.neroland.neromaps.engine.FloorPlans.Room> c =
+                za.co.neroland.neromaps.engine.FloorPlans.clusterAt(rooms, camX, camZ);
+        if (c == null || c.isEmpty()) {
+            return;
+        }
+        floorCluster = c;
+        floorList = za.co.neroland.neromaps.engine.FloorPlans.floors(c);
+        String key = null;
+        for (za.co.neroland.neromaps.engine.FloorPlans.Room r : c) {
+            String k = r.layer() + "/" + r.key();
+            if (key == null || k.compareTo(key) < 0) {
+                key = k;
+            }
+        }
+        floorKey = key == null ? "" : key;
+        Integer picked = floorPicks.get(floorKey);
+        if (picked != null) {
+            floorSelected = Math.min(picked, floorList.size() - 1);
+            return;
+        }
+        // not picked by hand: the player's own floor when they stand in this structure, else all floors
+        za.co.neroland.neromaps.engine.FloorPlans.@Nullable Plan mine =
+                za.co.neroland.neromaps.client.FloorPlanView.plan();
+        if (dimension == 0 && mine != null && za.co.neroland.neromaps.client.FloorPlanView.indoor()
+                && c.contains(mine.inside())) {
+            floorSelected = za.co.neroland.neromaps.engine.FloorPlans.floorOfBand(floorList, mine.inside().minY(),
+                    mine.inside().maxY());
+        }
+    }
+
+    private Component floorLabel() {
+        if (floorSelected < 0) {
+            return Component.translatable("gui.neromaps.worldmap.floor.all");
+        }
+        int[] l = za.co.neroland.neromaps.engine.FloorPlans.label(floorSelected, floorList.size());
+        return Component.translatable("gui.neromaps.worldmap.floor", l[0], l[1]);
+    }
+
+    /** The floor selector (down, label, up) above the cursor line while a structure is under the view's centre. */
+    private void drawFloorBar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (floorCluster == null) {
+            floorBarX = -1;
+            return;
+        }
+        Component label = floorLabel();
+        int labelW = Math.max(60, font.width(label) + 8);
+        floorBarW = FLOOR_BTN * 2 + labelW;
+        floorBarX = 2;
+        floorBarY = height - 32;
+        int bg = (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000;
+        g.fill(floorBarX, floorBarY, floorBarX + floorBarW, floorBarY + FLOOR_BTN, bg);
+        boolean overDown = mouseX >= floorBarX && mouseX < floorBarX + FLOOR_BTN && mouseY >= floorBarY
+                && mouseY < floorBarY + FLOOR_BTN;
+        int upX = floorBarX + floorBarW - FLOOR_BTN;
+        boolean overUp = mouseX >= upX && mouseX < upX + FLOOR_BTN && mouseY >= floorBarY
+                && mouseY < floorBarY + FLOOR_BTN;
+        g.text(font, "\u25BC", floorBarX + 4, floorBarY + 3, overDown ? MapPalette.MAP_ACCENT_BRIGHT : MapPalette.TEXT);
+        g.text(font, "\u25B2", upX + 4, floorBarY + 3, overUp ? MapPalette.MAP_ACCENT_BRIGHT : MapPalette.TEXT);
+        g.text(font, label, floorBarX + FLOOR_BTN + (labelW - font.width(label)) / 2, floorBarY + 3, MapPalette.TEXT);
+        if (overDown || overUp) {
+            String tip = Component.translatable(overUp ? "gui.neromaps.worldmap.floor.up"
+                    : "gui.neromaps.worldmap.floor.down").getString();
+            g.fill(mouseX + 8, mouseY - 12, mouseX + 12 + font.width(tip), mouseY,
+                    (MapPalette.PANEL & 0xFFFFFF) | 0xE0000000);
+            g.text(font, tip, mouseX + 10, mouseY - 10, MapPalette.TEXT);
+        }
+    }
+
+    /** A click on the floor selector: down or up through all floors, 1 .. n. True when it was on the selector. */
+    private boolean floorClick(double mx, double my) {
+        if (floorBarX < 0 || floorCluster == null || my < floorBarY || my >= floorBarY + FLOOR_BTN || mx < floorBarX
+                || mx >= floorBarX + floorBarW) {
+            return false;
+        }
+        int n = floorList.size();
+        int steps = n + 1; // "all floors" (-1) then 0 .. n-1
+        int at = floorSelected + 1;
+        if (mx < floorBarX + FLOOR_BTN) {
+            at = (at + steps - 1) % steps;
+        } else if (mx >= floorBarX + floorBarW - FLOOR_BTN) {
+            at = (at + 1) % steps;
+        } else {
+            return true;
+        }
+        floorSelected = at - 1;
+        floorPicks.put(floorKey, floorSelected);
+        return true;
+    }
+
     private void area(GuiGraphicsExtractor g, za.co.neroland.neromaps.network.Payloads.LayerItem it, double left,
-            double top, float ppb) {
-        int fill = it.fill() == 0 ? 0x30F2F5F8 : it.fill();
+            double top, float ppb, boolean outlineOnly) {
         int border = it.border() == 0 ? 0xC0F2F5F8 : it.border();
+        int fill = outlineOnly ? 0 : it.fill() == 0 ? 0x30F2F5F8 : it.fill();
         int[] c = it.coords();
         switch (it.shape()) {
             case 1 -> {
@@ -1542,7 +1674,8 @@ public final class WorldMapScreen extends Screen {
             }
             case 3 -> {
                 for (int i = 0; i + 1 < c.length; i += 2) {
-                    rect(g, c[i] * 16, c[i + 1] * 16, c[i] * 16 + 16, c[i + 1] * 16 + 16, left, top, ppb, fill, 0);
+                    rect(g, c[i] * 16, c[i + 1] * 16, c[i] * 16 + 16, c[i + 1] * 16 + 16, left, top, ppb, fill,
+                            outlineOnly ? border : 0);
                 }
             }
             case 2 -> {
@@ -1585,7 +1718,9 @@ public final class WorldMapScreen extends Screen {
         if (bx < 0 || bz < 0 || ax > width || az > height) {
             return;
         }
-        g.fill(ax, az, bx, bz, fill);
+        if (fill != 0) {
+            g.fill(ax, az, bx, bz, fill);
+        }
         if (border != 0) {
             g.fill(ax, az, bx, az + 1, border);
             g.fill(ax, bz - 1, bx, bz, border);
@@ -2010,6 +2145,7 @@ public final class WorldMapScreen extends Screen {
             }
         }
         drawPanel(g);
+        drawFloorBar(g, mouseX, mouseY);
         drawFieldLegend(g, drawLegend(g) - 4, mouseX, mouseY);
         card.drawText(g, font);
         if (zoom == 0 && !showingPast() && StarChartScreen.offered()) {
@@ -2113,6 +2249,9 @@ public final class WorldMapScreen extends Screen {
                 card.close(); // a click away closes the card and does nothing else
                 rebuildWidgets();
             }
+            return true;
+        }
+        if (button == LEFT && floorClick(mx, my)) {
             return true;
         }
         boolean onMap = panel == Panel.NONE || mx < panelX() - 4;

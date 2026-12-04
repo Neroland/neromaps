@@ -92,6 +92,10 @@ public final class NeroMapsConfig {
             "show measured-only fields (radiation, ore richness, ...) wherever a player's fog of war allows, without "
                     + "measuring first (server policy; off by default: a measured-only field shows only the chunks "
                     + "each player measured)");
+    private static final ConfigValue<Boolean> CHARTS = SCHEMA.bool("charts", true, true,
+            "allow reading Charts: a chart's coverage joins the reader's own explored map and its mark becomes one of "
+                    + "the reader's waypoints; off refuses reading and drawing charts, and leaves chart items as they are "
+                    + "(server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -220,6 +224,11 @@ public final class NeroMapsConfig {
     /** Server policy: measured-only fields are shown without measuring, still cut to fog of war. */
     public static boolean fieldsPublic() {
         return FIELDS_PUBLIC.get();
+    }
+
+    /** Server policy: Charts may be read (coverage and mark) and drawn at the Cartography Desk. */
+    public static boolean charts() {
+        return CHARTS.get();
     }
 
     public static int timelapseIntervalDays() {

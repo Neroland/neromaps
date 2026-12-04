@@ -324,7 +324,7 @@ public final class MapCommands {
                 "fields=" + pol.fields(), "ranges=" + pol.ranges(), "systemChart=" + pol.systemChart(),
                 "locatedAlerts=" + pol.locatedAlerts(), "markerCards=" + pol.markerCards(),
                 "mapInk=" + pol.mapInk(), "timelapse=" + pol.timelapse(), "pings=" + pol.pings(),
-                "fieldsPublic=" + pol.fieldsPublic())) {
+                "fieldsPublic=" + pol.fieldsPublic(), "charts=" + pol.charts())) {
             ok(c, Component.literal("  " + line));
         }
         ok(c, Component.translatable("neromaps.command.policy.edit"));

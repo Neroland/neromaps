@@ -241,6 +241,7 @@ public final class ClientState implements ClientSink {
         extras.clear();
         ink.clear();
         history.clear();
+        FloorPlanView.reset();
         version++;
     }
 

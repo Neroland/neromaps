@@ -44,6 +44,8 @@ the `#` (for example `/neromaps unshare 1a2b3c4d`).
 
 - **Atlases** carry explored coverage, never who recorded them. Giving someone an atlas is a deliberate, physical
   share: when they use it, its area joins their map. See [Atlases and the Desk](Atlases-and-the-Desk).
+- **Charts** work the same way: a chart holds a square of chunks you explored yourself and at most one mark, never
+  who drew it. Whoever reads it gets that ground and the mark as a waypoint. See [Charts](Charts).
 - **Wall maps and map tables** show each viewer only what that viewer may already see, so they never reveal new
   ground. **Signposts** and **Trail Markers** are public by design and store no owner. See
   [Wall Maps and Signposts](Wall-Maps-and-Signposts).

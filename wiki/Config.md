@@ -4,7 +4,7 @@
 
 The map policy keys (`caveMode`, `radar*`, `waypointTeleport`, `deathWaypoints`, `waypointLimit`, `publicMap`,
 `exploreRadiusChunks`, `serverCapture`, `debugOverlays`, `fields`, `fieldsPublic`, `ranges`, `systemChart`, `locatedAlerts`,
-`markerCards`, `mapInk`, `pings`, `timelapse`) are listed on [Server Policy](Server-Policy). They are
+`markerCards`, `mapInk`, `pings`, `charts`, `timelapse`) are listed on [Server Policy](Server-Policy). They are
 synced to clients. The rest stay on the server:
 
 | Key | Default | What it does |
@@ -47,6 +47,7 @@ on [Customising](Customising); the waypoint display keys are:
 | `waypointsOnMinimap` | `true` | Waypoints on the minimap |
 | `deathPointsShown` | `true` | Death points on the maps |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | empty | Per-layer overrides from the world map's Layers panel |
+| `floorPlans` | `AUTO` | [Floor plans](Floor-Plans) on the minimap indoors (`AUTO` or `OFF`) |
 
 Presets you save are in `config/neromaps-presets.json`. Exports from `/neromaps export` are saved under
 `neromaps/exports/` in your game folder, and the map cache under `neromaps/cache/`.

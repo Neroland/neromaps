@@ -84,8 +84,8 @@ All notable changes to NeroMaps are documented here. The format follows
   the field's name and unit, the ramp from minimum to maximum, and the value under the cursor ("Not measured here"
   where a measured-only field has not been surveyed). The client asks for the part of the map in view, nearest first,
   within the server's rate limit, keeps the answers in memory only and asks again after 30 seconds.
-- Settings **Field opacity** (60 % by default) and **Field on minimap** (off by default) on the **Lines, Lifeline &
-  Alerts** tab. With **Field on minimap** on, the picked field also shows on the minimap, under lines, ink and markers.
+- Settings **Field opacity** (60 % by default) and **Field on minimap** (off by default) on the **Instruments &
+  Floors** tab. With **Field on minimap** on, the picked field also shows on the minimap, under lines, ink and markers.
 - Survey Kit (`neromaps:survey_kit`): use it to measure every measured-only field in your chunk and the eight chunks
   around it, in the dimension you are in; your map then shows those fields there. Two second cooldown; the item
   holds no data. Crafted from an amethyst shard, two copper ingots, a compass, redstone and two sticks.
@@ -99,6 +99,28 @@ All notable changes to NeroMaps are documented here. The format follows
   in over it) opens the world map on its dimension when you have a map of it; bodies not yet visited are dimmed. The
   chart is asked for on open and every 10 seconds while open, and is held in memory only. With the server's
   `systemChart` policy off the button shows why it is locked; with no mod providing a chart it is not offered.
+
+- Charts (`neromaps:chart`): a small map of one 32 x 32-chunk square of a dimension and at most one marked place.
+  Use one to read it: its ground joins your explored map and its mark becomes a waypoint (skipped, with a message,
+  when your waypoint list is full). A chart is not used up, reading it again adds nothing twice, and it can be read
+  once every 2 seconds. Its tooltip shows the chunk count, the mark's name and the dimension, never coordinates. A
+  chart holds no one's identity and no time; damaged or unknown data shows as "Unreadable chart" and does nothing.
+- Chart fragments (`neromaps:chart_fragment`): numbered pieces of one chart that other mods can put in their loot
+  through a documented data component. Join every piece on the Cartography Desk's new **Join** tab (3 x 3 grid; all
+  pieces are used); the tab names the missing pieces.
+- Cartography Desk **Chart** tab: paper and the 32 x 32 chunks around you make a chart of the ground you explored
+  yourself, with one of your own waypoints in that square as its mark if you pick one.
+- Server policy key `charts` (on by default, policy flag bit 21): with it off, charts say so and do nothing and the
+  desk's Chart tab is locked.
+- Floor plans: inside a building another mod maps floor by floor (layer areas with height bands), the minimap dims the
+  terrain, shows the rooms of your floor filled and outlined, hides the other floors and adds a "Floor 2 of 4" readout.
+  Rooms of one layer within 96 blocks of each other are one building; bands that overlap by more than half are one
+  floor. The minimap leaves the plan 2 seconds after you step outside every room, with a quarter-second fade (none
+  with **Map animations** off). Nothing about it is stored.
+- World map floor selector: over such a building, pick one floor or **All floors** (every room as an outline). It
+  starts on your own floor when you are inside that building.
+- Setting **Floor plans** (`floorPlans`, Auto or Off) on a new **Instruments & Floors** settings tab, which also holds
+  the field settings.
 
 ### Fixed
 

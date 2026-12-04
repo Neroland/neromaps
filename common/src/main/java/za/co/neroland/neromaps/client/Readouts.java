@@ -16,7 +16,8 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
 
 /**
  * The minimap's text readouts (coordinates, facing, biome, dimension, time, light, and the Lifeline's range and
- * nearest safe point while the server sends a travel range), each toggled separately.
+ * nearest safe point while the server sends a travel range, and "Floor 2 of 4" while the minimap shows a floor plan),
+ * each toggled separately.
  * Computed once per tick and rebuilt only when a value changes, so a still player costs no string building. The
  * translated lines (facing, biome, dimension, light) are also rebuilt when the client language changes: a language
  * change installs a new {@link Language} instance, so an identity check is enough and needs no loader event. The
@@ -24,7 +25,7 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
  */
 public final class Readouts {
 
-    public static final int MAX = 8;
+    public static final int MAX = 9;
     /** Lines to draw this frame, in order; only the first {@link #count} are valid. */
     public static final String[] LINES = new String[MAX];
     public static int count;
@@ -52,6 +53,8 @@ public final class Readouts {
     private static String range = "";
     private static int lastSafe = -1;
     private static String safe = "";
+    private static int lastFloor = -1;
+    private static String floor = "";
     /** The language the translated lines were built with; a different instance means the player switched language. */
     private static Language lastLanguage;
 
@@ -158,6 +161,18 @@ public final class Readouts {
             }
             LINES[n++] = safe;
         }
+        // floor plans: the indoor state runs every tick, the line shows only while the minimap shows a plan
+        FloorPlanView.tick(ClientMap.dimensionId(), player.getX(), player.getY(), player.getZ());
+        za.co.neroland.neromaps.engine.FloorPlans.@Nullable Plan plan = FloorPlanView.plan();
+        if (plan != null && FloorPlanView.indoor()) {
+            int[] label = za.co.neroland.neromaps.engine.FloorPlans.label(plan.floor(), plan.floors().size());
+            int key = label[0] * 1000 + label[1];
+            if (key != lastFloor) {
+                lastFloor = key;
+                floor = Component.translatable("gui.neromaps.readout.floor", label[0], label[1]).getString();
+            }
+            LINES[n++] = floor;
+        }
         count = n;
     }
 
@@ -169,6 +184,7 @@ public final class Readouts {
         lastLight = -1;
         lastRange = null;
         lastSafe = -1;
+        lastFloor = -1;
     }
 
     /** Time of day for the night tint (0..23999). */

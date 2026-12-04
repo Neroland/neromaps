@@ -13,11 +13,13 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
         boolean radarTamed, boolean radarVehicles, boolean radarItems, boolean radarPlayers, boolean waypointTeleport,
         boolean deathWaypoints, int waypointLimit, boolean publicMap, int exploreRadiusChunks, boolean serverCapture,
         boolean debugOverlays, boolean fields, boolean ranges, boolean systemChart, boolean locatedAlerts,
-        boolean markerCards, boolean mapInk, boolean timelapse, boolean pings, boolean fieldsPublic) {
+        boolean markerCards, boolean mapInk, boolean timelapse, boolean pings, boolean fieldsPublic,
+        boolean charts) {
 
     /** What a client assumes on a server without NeroMaps: its own features allowed, nothing server-side. */
     public static final PolicySnapshot CLIENT_ONLY = new PolicySnapshot(0, true, true, true, true, true, true, false,
-            false, false, 256, false, 8, false, true, false, false, false, false, false, false, false, false, false);
+            false, false, 256, false, 8, false, true, false, false, false, false, false, false, false, false, false,
+            false);
 
     /** The controls a policy can lock, each with its explanation key {@code gui.neromaps.locked.<key>}. */
     public enum Feature {
@@ -26,7 +28,7 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
         RADAR_PLAYERS("radar_players"), TELEPORT("teleport"), DEATH_POINTS("death_points"), OVERLAYS("overlays"),
         FIELDS("fields"), RANGES("ranges"), SYSTEM_CHART("system_chart"), LOCATED_ALERTS("located_alerts"),
         MARKER_CARDS("marker_cards"), MAP_INK("map_ink"), TIMELAPSE("timelapse"), PINGS("pings"),
-        FIELDS_PUBLIC("fields_public");
+        FIELDS_PUBLIC("fields_public"), CHARTS("charts");
 
         private final String key;
 
@@ -54,7 +56,8 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
                 NeroMapsConfig.exploreRadiusChunks(), NeroMapsConfig.serverCapture(), NeroMapsConfig.debugOverlays(),
                 NeroMapsConfig.fields(), NeroMapsConfig.ranges(), NeroMapsConfig.systemChart(),
                 NeroMapsConfig.locatedAlerts(), NeroMapsConfig.markerCards(), NeroMapsConfig.mapInk(),
-                NeroMapsConfig.timelapse(), NeroMapsConfig.pings(), NeroMapsConfig.fieldsPublic());
+                NeroMapsConfig.timelapse(), NeroMapsConfig.pings(), NeroMapsConfig.fieldsPublic(),
+                NeroMapsConfig.charts());
     }
 
     /** True when the policy allows {@code f}. */
@@ -79,7 +82,24 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
             case TIMELAPSE -> timelapse;
             case PINGS -> pings;
             case FIELDS_PUBLIC -> fieldsPublic;
+            case CHARTS -> charts;
         };
+    }
+
+    /**
+     * The protocol-2 constructor without charts (bit 21): reading charts is off. Kept so older call sites and tests stay
+     * valid.
+     */
+    public PolicySnapshot(int revision, boolean caveMode, boolean radarHostile, boolean radarPassive,
+            boolean radarTamed, boolean radarVehicles, boolean radarItems, boolean radarPlayers,
+            boolean waypointTeleport, boolean deathWaypoints, int waypointLimit, boolean publicMap,
+            int exploreRadiusChunks, boolean serverCapture, boolean debugOverlays, boolean fields, boolean ranges,
+            boolean systemChart, boolean locatedAlerts, boolean markerCards, boolean mapInk, boolean timelapse,
+            boolean pings, boolean fieldsPublic) {
+        this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
+                waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
+                debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, mapInk, timelapse, pings,
+                fieldsPublic, false);
     }
 
     /**
@@ -95,7 +115,7 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
         this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
                 debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, mapInk, timelapse, pings,
-                false);
+                false, false);
     }
 
     /**
@@ -109,7 +129,7 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
         this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
                 debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, mapInk, timelapse, false,
-                false);
+                false, false);
     }
 
     /**
@@ -123,7 +143,7 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
             boolean systemChart, boolean locatedAlerts, boolean markerCards, boolean mapInk) {
         this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
-                debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, mapInk, false, false, false);
+                debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, mapInk, false, false, false, false);
     }
 
     /**
@@ -136,7 +156,7 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
             boolean systemChart, boolean locatedAlerts, boolean markerCards) {
         this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
-                debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, false, false, false, false);
+                debugOverlays, fields, ranges, systemChart, locatedAlerts, markerCards, false, false, false, false, false);
     }
 
     /**
@@ -148,18 +168,18 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
             int exploreRadiusChunks, boolean serverCapture, boolean debugOverlays) {
         this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
-                debugOverlays, false, false, false, false, false, false, false, false, false);
+                debugOverlays, false, false, false, false, false, false, false, false, false, false);
     }
 
     /**
-     * The booleans packed for the wire, in declaration order. Bits 12 to 20 are protocol 2 (17 = map ink,
-     * 18 = time-lapse, 19 = pings, 20 = public fields); a protocol-1 client ignores them, and a protocol-1 server never
+     * The booleans packed for the wire, in declaration order. Bits 12 to 21 are protocol 2 (17 = map ink,
+     * 18 = time-lapse, 19 = pings, 20 = public fields, 21 = charts); a protocol-1 client ignores them, and a protocol-1 server never
      * sets them.
      */
     public int flags() {
         boolean[] b = {caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
                 waypointTeleport, deathWaypoints, publicMap, serverCapture, debugOverlays, fields, ranges, systemChart,
-                locatedAlerts, markerCards, mapInk, timelapse, pings, fieldsPublic};
+                locatedAlerts, markerCards, mapInk, timelapse, pings, fieldsPublic, charts};
         int f = 0;
         for (int i = 0; i < b.length; i++) {
             if (b[i]) {
@@ -174,7 +194,8 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
         return new PolicySnapshot(revision, bit(flags, 0), bit(flags, 1), bit(flags, 2), bit(flags, 3), bit(flags, 4),
                 bit(flags, 5), bit(flags, 6), bit(flags, 7), bit(flags, 8), waypointLimit, bit(flags, 9),
                 exploreRadiusChunks, bit(flags, 10), bit(flags, 11), bit(flags, 12), bit(flags, 13), bit(flags, 14),
-                bit(flags, 15), bit(flags, 16), bit(flags, 17), bit(flags, 18), bit(flags, 19), bit(flags, 20));
+                bit(flags, 15), bit(flags, 16), bit(flags, 17), bit(flags, 18), bit(flags, 19), bit(flags, 20),
+                bit(flags, 21));
     }
 
     private static boolean bit(int f, int i) {

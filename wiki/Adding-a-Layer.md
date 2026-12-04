@@ -140,6 +140,59 @@ A field query, a range query and a chart query count against the same 2 ms budge
 provider is skipped for all of them for its next 10 refreshes. Never put a player's name or UUID in a card parameter,
 a label or an id.
 
+## Chart fragments
+
+Your mod can hide a [chart](Charts) in its loot as a set of **chart fragments** (`neromaps:chart_fragment`) that players
+join at the Cartography Desk: a treasure map to a vault, a survey of a crash site. There is no Java API and no
+dependency: a fragment is an item with one data component, `neromaps:chart_fragment`, that you set from a loot table.
+Without NeroMaps installed the loot entry simply does not exist, so use it in an optional loot table or a conditional
+entry.
+
+```json
+{
+  "function": "minecraft:set_components",
+  "components": {
+    "neromaps:chart_fragment": {
+      "set": "neroruins:sunken_vault", "index": 2, "count": 3,
+      "chart": {
+        "dim": "minecraft:overworld", "ox": -16, "oz": -16, "cover": [7],
+        "mark": { "x": -100, "y": 64, "z": -90, "label_key": "neroruins.chart.vault" }
+      }
+    }
+  }
+}
+```
+
+On Minecraft before 1.20.5 there are no components: put the same compound under the item NBT key
+`neromaps:chart_fragment` with `minecraft:set_nbt` (in SNBT, write `cover` as a long array, `[L; 7L]`).
+
+The fragment:
+
+| Field | Required | Rule |
+|---|---|---|
+| `set` | yes | Your set id, `namespace:path` in lower case (`[a-z0-9_.-]+:[a-z0-9_./-]+`), at most 64 characters. Every piece of one chart uses the same id |
+| `count` | yes | How many pieces the set has, 2 to 9 |
+| `index` | yes | This piece's number, 1 to `count` |
+| `chart` | yes | The whole chart the set makes (below), the same on every piece. Its mark must use `label_key` |
+
+The chart (`neromaps:chart` on a chart item has the same shape):
+
+| Field | Required | Rule |
+|---|---|---|
+| `dim` | yes | The dimension id, `namespace:path` as above, at most 64 characters |
+| `ox`, `oz` | yes | The north-west chunk of the 32 x 32-chunk square, each from -1 875 000 to 1 875 000 |
+| `cover` | no | Which chunks of the square the chart covers, as up to 16 longs: bit `dz * 32 + dx` (bit 0 of the first long is the north-west chunk, `dx` grows east, `dz` south). Longs past 16 are cut off; fewer, or none, cover nothing there |
+| `mark` | no | One marked place: `x` and `z` (blocks, inside the square), optional `y` (-2048 to 4096), and exactly one of `label_key` (a translation key from your own `en_us.json`: `[a-z0-9_.-]`, at most 128 characters, with a dot that is not the first character) or `label_text` (player text, filtered like waypoint names and cut to 32 characters; charts drawn at the desk use it, fragments may not) |
+
+In JSON, `cover` values above 2^53 lose precision: write such words as negative numbers or use SNBT. A value off the
+contract never breaks a world: the item loads, shows as **Unreadable chart** (or **Unreadable fragment**) and does
+nothing. An unreadable item is saved as an empty compound.
+
+What happens next: the desk joins the pieces once every index from 1 to `count` of one `set` with an identical `chart`
+is in its grid (all pieces are used; spare copies are fine). Reading the chart adds its covered chunks to the reader's
+explored map and its mark to their waypoints (a `label_key` is named in the server's language, from your `en_us.json`;
+where the server has no translation for it, from the key's last part with `_` as spaces). Never put a player's name or UUID in a set id or a label.
+
 ## Icons and names
 
 Name an icon id; NeroMaps draws it from its shared icon atlas and falls back to `neromaps:generic`, so your mod ships

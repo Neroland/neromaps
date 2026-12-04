@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Every registry path NeroMaps owns, in one place, so the asset checker, the identity scan and the quest-pack test
  * can enumerate them without bootstrapping the game. Block id budget: 5. The Survey Kit arrived with Instrument Maps
- * (1.0.0).
+ * (1.0.0), the Chart and the Chart Fragment with Charts (1.0.0).
  */
 public final class MapIds {
 
@@ -21,13 +21,15 @@ public final class MapIds {
     public static final String ATLAS_UPGRADE_BINDING = "atlas_upgrade_binding";
     public static final String WAYPOINT_COMPASS = "waypoint_compass";
     public static final String SURVEY_KIT = "survey_kit";
+    public static final String CHART = "chart";
+    public static final String CHART_FRAGMENT = "chart_fragment";
 
     /** Every registered block (each also has a block item). */
     public static final List<String> BLOCKS = List.of(CARTOGRAPHY_DESK, WALL_MAP, SIGNPOST, MAP_TABLE, TRAIL_MARKER);
 
     /** Every registered item, block items included. */
     public static final List<String> ITEMS = List.of(CARTOGRAPHY_DESK, WALL_MAP, SIGNPOST, MAP_TABLE, TRAIL_MARKER,
-            ATLAS_BLANK, ATLAS, ATLAS_UPGRADE_PAGES, ATLAS_UPGRADE_BINDING, WAYPOINT_COMPASS, SURVEY_KIT);
+            ATLAS_BLANK, ATLAS, ATLAS_UPGRADE_PAGES, ATLAS_UPGRADE_BINDING, WAYPOINT_COMPASS, SURVEY_KIT, CHART, CHART_FRAGMENT);
 
     /** The {@code sounds.json} keys registered as sound events. */
     public static final List<String> SOUNDS = List.of("atlas.merge", "atlas.open", "compass.lock", "desk.copy",

@@ -39,10 +39,13 @@ Every key is in the NeroMaps category under Controls and can be rebound.
 
 - Craft a **Blank Atlas** to carry and copy your map, and a **Cartography Desk** to copy, merge, label and print it:
   [Atlases and the Desk](Atlases-and-the-Desk).
+- Draw a **Chart** at the desk to hand someone a small piece of your map with one place marked, or join the **Chart
+  Fragments** other mods hide in their loot: [Charts](Charts).
 - Hang a **Wall Map**, raise a **Signpost**, drop **Trail Markers** in caves: [Wall Maps and Signposts](Wall-Maps-and-Signposts).
 - Craft a **Waypoint Compass** that points at your waypoints: [Waypoints](Waypoints).
 - Craft a **Survey Kit** to measure radiation, ore richness and other instrument fields around you, then see them
   as a heat map: [Instrument Maps](Instrument-Maps).
+- Inside a building another mod maps floor by floor, the minimap shows the rooms of your floor: [Floor Plans](Floor-Plans).
 - Scroll out past the world map's widest zoom for the **Star Chart** of your system: [Star Chart](Star-Chart).
 - Pair the **NeroLink app** to see your map on your phone, in 2D or as an orbitable 3D terrain:
   [The 3D Map](The-3D-Map).

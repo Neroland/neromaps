@@ -47,7 +47,7 @@ public final class MapPresets {
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
             "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
             "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
-            "fieldOpacity", "fieldOnMinimap",
+            "fieldOpacity", "fieldOnMinimap", "floorPlans",
             "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
             "layersOffMinimap");
 

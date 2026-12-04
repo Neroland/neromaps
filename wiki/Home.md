@@ -25,6 +25,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Time-Lapse](Time-Lapse): see the land as it looked on an earlier day
 - [Sharing and Privacy](Sharing-and-Privacy)
 - [Atlases and the Desk](Atlases-and-the-Desk)
+- [Charts](Charts): small maps to hand over, and chart fragments from loot
 - [Wall Maps and Signposts](Wall-Maps-and-Signposts)
 - [Layers](Layers): what each Nero mod puts on the map, and who sees it
 - [Flow Lines](Flow-Lines): ducts, power links and routes, and whether anything is moving along them
@@ -33,6 +34,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Marker Cards](Marker-Cards): details and buttons for a marker on the world map
 - [Instrument Maps](Instrument-Maps): fields such as radiation or ore richness as a heat map, and the Survey Kit
 - [Star Chart](Star-Chart): your system's stars, planets, moons and stations
+- [Floor Plans](Floor-Plans): the floor you are on inside a mapped building
 - [The 3D Map](The-3D-Map): the companion app's terrain view, and what it is not
 
 **Running a server**

@@ -47,6 +47,12 @@ line to see its name. See [Flow Lines](Flow-Lines).
 
 See [Layers](Layers) for what each mod shows and to whom.
 
+## Floors
+
+Over a building another mod maps floor by floor, a floor selector shows in the bottom-left corner: **All floors** (every
+room as an outline) or one floor at a time. It starts on your own floor when you are inside that building. See
+[Floor Plans](Floor-Plans).
+
 ## Fields
 
 On a server whose mods offer fields (radiation, pollution, ore richness), the **Layers** panel starts with a

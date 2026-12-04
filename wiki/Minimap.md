@@ -56,6 +56,9 @@ explored ground.
   further away. Switch them off with **Alerts on minimap**. See [Located Alerts](Located-Alerts).
 - **The field you picked** on the world map, as a heat map under everything else, when **Field on minimap** is on
   (off by default). Only whole chunks inside the map are drawn. See [Instrument Maps](Instrument-Maps).
+- **The rooms of your floor**, inside a building another mod maps floor by floor: the terrain dims, your floor's rooms
+  are filled and outlined, and a readout says "Floor 2 of 4". Switch it off with **Floor plans**. See
+  [Floor Plans](Floor-Plans).
 - Markers use colour-blind-safe colours and each kind has its own shape and symbol, so nothing relies on colour alone.
 
 There is **no entity radar** in 0.1.0: mobs, items and other players are never drawn unless a player shares their
