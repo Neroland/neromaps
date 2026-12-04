@@ -34,10 +34,24 @@ All notable changes to NeroMaps are documented here. The format follows
   point is further than the whole reach. The world map shows the ring, every safe point and a legend. The state is
   also written in the readout, never shown by colour alone.
 - Settings **Lines on minimap**, **Map animations**, **Lifeline ring** and **Safe point arrow** (all on by default)
-  on a new **Lines & Lifeline** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
+  on a new **Lines, Lifeline & Alerts** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
   every pulse. The range toggles are locked, with the reason, when the server's `ranges` policy is off.
 - Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
   `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
+- Located alerts: an alert a mod raises for you at a place (a stalled duct, a hot reactor) shows on the world map as a
+  ring in its severity's colour (blue, amber, red; the more severe, the faster it pulses) with an edge pin when it is off screen, and on
+  the minimap as a mark or a rim arrow (setting **Alerts on minimap**). A new alert plays one soft chime, at most every
+  5 seconds (setting **Alert sound**). An **Alerts** panel on the world map lists them, newest first, with a **Go**
+  button that centres the map on one. An alert goes when its time is up (5 minutes if the mod gives none) or when the
+  mod clears it. Alerts are held in memory only, on the server and the client.
+- Pings: press the **Ping** key (unbound by default) to mark the block you look at, or middle-click the world map, and
+  the players who share live positions with you both ways see it on their maps with your name for 30 seconds. Within
+  512 blocks of you, in your dimension, at most 3 showing at once, one every 2 seconds; never from spectator mode.
+  Nothing about a ping is stored. New server policy key `pings` (on by default, policy flag bit 19).
+- Marker cards on the world map: click a marker that has a card to open it beside the marker. It shows the mod's
+  section as rows (nested values flattened, long text cut) and a button for each action the card lists; the result
+  of an action (done, refused with the reason, or unavailable) shows on the card, which then refreshes. Escape, a
+  click elsewhere or a change of dimension closes it.
 
 - Map ink: sheets of lines, areas and notes you draw on the world map (an **Ink** panel with Pen, Zone, Note and
   Eraser tools, seven colours and three pen widths; right or middle drag pans while a tool is active). Each sheet

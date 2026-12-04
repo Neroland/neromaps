@@ -432,6 +432,18 @@ public final class ClientState implements ClientSink {
         extras.cardAnswer(p);
     }
 
+    @Override
+    public void cardResult(Payloads.CardResult p) {
+        attach(Minecraft.getInstance());
+        extras.cardResult(p);
+    }
+
+    @Override
+    public void pinged(Payloads.Pinged p) {
+        attach(Minecraft.getInstance());
+        extras.pinged(p, System.currentTimeMillis());
+    }
+
     /** Time-lapse: the snapshot days and the history tiles of the day the world map shows. */
     public ClientHistory history() {
         return history;

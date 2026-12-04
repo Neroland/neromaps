@@ -79,6 +79,7 @@ public final class MapNetwork {
         serverbound(Payloads.SystemRequest.TYPE, Payloads.SystemRequest.STREAM_CODEC, ServerHandlers::systemRequest);
         serverbound(Payloads.CardRequest.TYPE, Payloads.CardRequest.STREAM_CODEC, ServerHandlers::cardRequest);
         serverbound(Payloads.CardAction.TYPE, Payloads.CardAction.STREAM_CODEC, ServerHandlers::cardAction);
+        serverbound(Payloads.Ping.TYPE, Payloads.Ping.STREAM_CODEC, ServerHandlers::ping);
         // map ink (protocol 2; refused, and nothing sent, while the mapInk policy is off)
         serverbound(Payloads.InkEdit.TYPE, Payloads.InkEdit.STREAM_CODEC, ServerHandlers::inkEdit);
         serverbound(Payloads.InkAdd.TYPE, Payloads.InkAdd.STREAM_CODEC, ServerHandlers::inkAdd);
@@ -122,6 +123,9 @@ public final class MapNetwork {
                 p -> ClientSink.Holder.get().locatedAlert(p));
         clientbound(Payloads.CardAnswer.TYPE, Payloads.CardAnswer.STREAM_CODEC,
                 p -> ClientSink.Holder.get().cardAnswer(p));
+        clientbound(Payloads.CardResult.TYPE, Payloads.CardResult.STREAM_CODEC,
+                p -> ClientSink.Holder.get().cardResult(p));
+        clientbound(Payloads.Pinged.TYPE, Payloads.Pinged.STREAM_CODEC, p -> ClientSink.Holder.get().pinged(p));
         clientbound(Payloads.InkIndex.TYPE, Payloads.InkIndex.STREAM_CODEC, p -> ClientSink.Holder.get().inkIndex(p));
         clientbound(Payloads.InkSheetData.TYPE, Payloads.InkSheetData.STREAM_CODEC,
                 p -> ClientSink.Holder.get().inkSheet(p));

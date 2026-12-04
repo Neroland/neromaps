@@ -4,7 +4,7 @@
 
 The map policy keys (`caveMode`, `radar*`, `waypointTeleport`, `deathWaypoints`, `waypointLimit`, `publicMap`,
 `exploreRadiusChunks`, `serverCapture`, `debugOverlays`, `fields`, `ranges`, `systemChart`, `locatedAlerts`,
-`markerCards`, `mapInk`, `timelapse`) are listed on [Server Policy](Server-Policy). They are
+`markerCards`, `mapInk`, `pings`, `timelapse`) are listed on [Server Policy](Server-Policy). They are
 synced to clients. The rest stay on the server:
 
 | Key | Default | What it does |

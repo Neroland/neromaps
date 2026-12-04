@@ -47,7 +47,7 @@ Temporary waypoints stay in your client's memory and are gone when you log out. 
 The world also gets `neromaps_world.dat`, a random id for the save (so your client keeps separate map caches for
 separate worlds on one server). It identifies the world, not anyone.
 
-### Never stored: ranges, the system chart, alerts and marker cards
+### Never stored: ranges, the system chart, alerts, pings and marker cards
 
 Your travel ranges, your system chart, located alerts (a stalled duct, a hot reactor) and marker cards are worked
 out from the other mods each time and passed to your game only. The server keeps the last ranges it sent you, in
@@ -55,6 +55,17 @@ memory, with the server tick it went out on, until you log out or change dimensi
 alert raised while you are offline is dropped, never queued. None of it is written to disk or logged. A marker card
 shows what that mod's companion-app section already shows you, asked as you; an action on a card runs only if the card
 offers it, and the mod still checks that you may do it.
+
+Alerts, pings and cards are transient and per viewer. Your game holds your alerts in memory only (at most 64, each for
+its own lifetime of 5 seconds to 10 minutes) and forgets them when they expire, when you leave the server or when the
+server turns the policy off. A card's answer and the result of a card action live only on the open card.
+
+**Pings.** A ping you send (the Ping key, or a middle click on the world map) carries the spot you marked and your name
+to the players who share live positions with you **both ways**, checked when you send it, and to nobody else. It
+shows for 30 seconds and is limited to your own dimension, 512 blocks from you, three showing at once and one every
+2 seconds. The server keeps only the expiry times of your showing pings and a running ping number, in memory, and
+forgets them when you leave, when your data is erased and when the server stops. No ping is written to disk, logged or
+put in telemetry. Operators can turn pings off for everyone (`pings`).
 
 ### Server terrain tiles
 

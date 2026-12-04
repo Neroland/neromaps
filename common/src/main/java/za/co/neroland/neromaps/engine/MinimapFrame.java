@@ -60,6 +60,39 @@ public final class MinimapFrame {
     private final float[] ringOut = new float[RangeGeometry.RING_SEGMENTS * RangeGeometry.RING_STRIDE];
     private final float[] markOut = new float[4];
 
+    /** Most located alerts and pings drawn on the minimap at once. */
+    public static final int ALERT_CAPACITY = 16;
+    /** Quads one alert may take (halo and diamond, or outline and arrow). */
+    static final int ALERT_QUADS = 2;
+    private final double[] alertX = new double[ALERT_CAPACITY];
+    private final double[] alertZ = new double[ALERT_CAPACITY];
+    private final int[] alertColour = new int[ALERT_CAPACITY];
+    private final float[] alertPulse = new float[ALERT_CAPACITY];
+    private int alerts;
+    private final float[] alertOut = new float[4];
+
+    public void clearAlerts() {
+        alerts = 0;
+    }
+
+    /**
+     * One located alert or ping at a world position (blocks), in its severity colour, with its pulse factor now
+     * ({@code 1} steady). Alerts of other dimensions are never added.
+     */
+    public void addAlert(double x, double z, int argb, float pulse) {
+        if (alerts < ALERT_CAPACITY) {
+            alertX[alerts] = x;
+            alertZ[alerts] = z;
+            alertColour[alerts] = argb;
+            alertPulse[alerts] = pulse;
+            alerts++;
+        }
+    }
+
+    public int alertCount() {
+        return alerts;
+    }
+
     /** No Lifeline this frame. */
     public void clearLifeline() {
         ringBlocks = 0;
@@ -182,7 +215,7 @@ public final class MinimapFrame {
         }
         // layer lines under the ink, leaving room for the Lifeline, every marker and the arrow
         float inkLimit = radius - 1f;
-        int keep = 1 + markers + LIFELINE_RESERVE;
+        int keep = 1 + markers + LIFELINE_RESERVE + alerts * ALERT_QUADS;
         FlowGeometry.Pieces ln = lines;
         for (int i = 0; i < ln.count && b.quads < b.capacity - keep; i++) {
             float ax = (float) (ln.x0[i] - px) * zoom;
@@ -212,7 +245,8 @@ public final class MinimapFrame {
         float limit = radius - markerHalf;
         float limitSq = limit * limit;
         // the last slot is kept for the player arrow, so a full batch can never drop it
-        for (int i = 0; i < markers && b.quads < b.capacity - 1; i++) {
+        int tail = 1 + alerts * ALERT_QUADS;
+        for (int i = 0; i < markers && b.quads < b.capacity - tail; i++) {
             float dx = (float) (markerX[i] - px) * zoom;
             float dz = (float) (markerZ[i] - pz) * zoom;
             float sx = dx * cos + dz * sin;
@@ -223,6 +257,7 @@ public final class MinimapFrame {
             b.rect(cx + sx - markerHalf, cy + sy - markerHalf, cx + sx + markerHalf, cy + sy + markerHalf,
                     Sprites.DOT_U0, Sprites.DOT_V0, Sprites.DOT_U1, Sprites.DOT_V1, markerColour[i]);
         }
+        alerts(b, round, cx, cy, radius, px, pz, zoom, sin, cos);
         // the player, last so it sits on top of every marker: on a rotating map the arrow points up, on a
         // north-locked map it turns. Always drawn, whatever the zoom, mode or data under it.
         float arrowSin = 0f;
@@ -245,12 +280,12 @@ public final class MinimapFrame {
         if (ringBlocks > 0) {
             int n = RangeGeometry.ring((float) (ringBlocks * zoom), radius - 1f, round, ringOut);
             float[] o = ringOut;
-            for (int i = 0; i < n && b.quads < b.capacity - 1 - markers - 2; i++) {
+            for (int i = 0; i < n && b.quads < b.capacity - 1 - markers - 2 - alerts * ALERT_QUADS; i++) {
                 int k = i * RangeGeometry.RING_STRIDE;
                 segment(b, cx + o[k], cy + o[k + 1], cx + o[k + 2], cy + o[k + 3], 1.5f, ringColour);
             }
         }
-        if (!safeShown || b.quads > b.capacity - 3 - markers) {
+        if (!safeShown || b.quads > b.capacity - 3 - markers - alerts * ALERT_QUADS) {
             return;
         }
         float dx = (float) (safeX + 0.5 - px) * zoom;
@@ -276,6 +311,41 @@ public final class MinimapFrame {
                 mx - ux * 2.5f + uy * 3.5f, my - uy * 2.5f - ux * 3.5f, MapPalette.G_DARK);
         triangle(b, mx + ux * 2.5f, my + uy * 2.5f, mx - ux * 1.5f - uy * 2.5f, my - uy * 1.5f + ux * 2.5f,
                 mx - ux * 1.5f + uy * 2.5f, my - uy * 1.5f - ux * 2.5f, safeColour);
+    }
+
+    /**
+     * Located alerts and pings, over the markers: a pulsing halo and a diamond on the spot when it is on the map, or a
+     * pulsing arrow just inside the rim pointing towards it (the Lifeline's rule, {@link AlertGeometry#minimapMark}).
+     */
+    private void alerts(QuadBatch b, boolean round, float cx, float cy, float radius, double px, double pz,
+            float zoom, float sin, float cos) {
+        float[] m = alertOut;
+        float d = 0.70710677f;
+        for (int i = 0; i < alerts && b.quads <= b.capacity - 1 - ALERT_QUADS; i++) {
+            float dx = (float) (alertX[i] - px) * zoom;
+            float dz = (float) (alertZ[i] - pz) * zoom;
+            float sx = dx * cos + dz * sin;
+            float sy = -dx * sin + dz * cos;
+            int colour = alertColour[i];
+            float pulse = alertPulse[i];
+            int pulsed = FlowGeometry.alpha(colour, pulse);
+            if (AlertGeometry.minimapMark(sx, sy, radius - 5f, round, m) == AlertGeometry.MARK_INSIDE) {
+                float halo = markerHalf + 1.5f + 2.5f * pulse;
+                b.rect(cx + m[0] - halo, cy + m[1] - halo, cx + m[0] + halo, cy + m[1] + halo, Sprites.DOT_U0,
+                        Sprites.DOT_V0, Sprites.DOT_U1, Sprites.DOT_V1, FlowGeometry.alpha(colour, 0.45 * pulse));
+                b.rotated(cx + m[0], cy + m[1], 5f, 5f, d, d, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U1,
+                        Sprites.WHITE_V1, colour);
+                continue;
+            }
+            float ux = m[2];
+            float uy = m[3];
+            float mx = cx + m[0];
+            float my = cy + m[1];
+            triangle(b, mx + ux * 4f, my + uy * 4f, mx - ux * 3f - uy * 4f, my - uy * 3f + ux * 4f,
+                    mx - ux * 3f + uy * 4f, my - uy * 3f - ux * 4f, MapPalette.G_DARK);
+            triangle(b, mx + ux * 3f, my + uy * 3f, mx - ux * 2f - uy * 3f, my - uy * 2f + ux * 3f,
+                    mx - ux * 2f + uy * 3f, my - uy * 2f - ux * 3f, pulsed);
+        }
     }
 
     /** A filled triangle as a quad with its last vertex doubled, wound like {@link QuadBatch#rect}. */

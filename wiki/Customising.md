@@ -1,7 +1,7 @@
 # Customising
 
 Open **NeroMaps settings** with its key (unbound by default; set it in Controls) or the **Settings** button on the
-world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines & Lifeline, Presets and Accessibility. The preview on the
+world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines, Lifeline & Alerts, Presets and Accessibility. The preview on the
 right is the real minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
 puts back the values the screen opened with. Every control has a tooltip. A control the server has turned off stays
 visible, cannot be changed, is marked "(server)", and its tooltip says which setting the server chose.
@@ -32,7 +32,8 @@ performance budgets), unknown keys are refused, and every value is clamped to it
 High contrast (map style and frames), two colour-blind-safe marker palettes (Okabe-Ito and Tol bright), a white
 keyline around markers, solid label plates, reduce motion and night darkening on or off. Markers never rely on
 colour alone: each category has its own shape and symbol, and colour pickers name every colour. Reduce motion also
-stops every map animation (the moving dashes of [flow lines](Flow-Lines) and the [Lifeline](Lifeline)'s pulse).
+stops every map animation (the moving dashes of [flow lines](Flow-Lines), the [Lifeline](Lifeline)'s pulse and the
+rings of [located alerts](Located-Alerts)).
 
 ## The settings file
 
@@ -71,6 +72,8 @@ Settings live in `config/neromaps-client.properties`:
 | `animateLines` | true / false | true | Map animations: moving dashes and pulses. `reduceMotion` turns them off as well |
 | `showRangeRing` | true / false | true | The [Lifeline](Lifeline) ring, readout and world map legend |
 | `showSafeArrow` | true / false | true | The Lifeline's nearest safe point and its distance |
+| `showAlertsOnMinimap` | true / false | true | [Located alerts](Located-Alerts) and pings on the minimap |
+| `alertSound` | true / false | true | A soft chime for a new alert or ping, at most every 5 seconds |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | layer ids | empty | Your per-layer choices from the world map's Layers panel (overrides of each layer's default) |
 | `preset` | a preset name | `explorer` | The preset last applied |
 

@@ -85,6 +85,9 @@ public final class NeroMapsConfig {
             "time-lapse: keep dated snapshots of captured terrain and let players view earlier dates on the world map, "
                     + "cut by the same fog of war as live tiles; off writes no snapshots and serves no history, and "
                     + "keeps the files already written (server policy)");
+    private static final ConfigValue<Boolean> PINGS = SCHEMA.bool("pings", true, true,
+            "allow pings: a player marks a spot for the players they share live positions with both ways; checked "
+                    + "when sent, shown for 30 seconds, never stored (server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -203,6 +206,11 @@ public final class NeroMapsConfig {
     /** Server policy: time-lapse snapshots are written and served. */
     public static boolean timelapse() {
         return TIMELAPSE.get();
+    }
+
+    /** Server policy: pings are relayed between players with mutual live-position grants. */
+    public static boolean pings() {
+        return PINGS.get();
     }
 
     public static int timelapseIntervalDays() {

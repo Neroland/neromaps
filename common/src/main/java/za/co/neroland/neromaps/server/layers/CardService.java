@@ -3,6 +3,7 @@ package za.co.neroland.neromaps.server.layers;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import com.google.gson.JsonObject;
@@ -29,7 +30,9 @@ import za.co.neroland.neromaps.server.MapServer;
  * viewer was sent lists it, through the module's own handler, which re-checks ownership, gates and claims itself.
  *
  * <p>The module id, section and parameters never reach the client; the snapshot JSON does (capped at
- * {@link Payloads#MAX_CARD_BYTES}). Nothing is stored or logged: no JSON, no action, no player.
+ * {@link Payloads#MAX_CARD_BYTES}). An action's outcome goes back as a {@link Payloads.CardResult} carrying fixed lang
+ * keys only. Core's action descriptors carry no per-action enabled flag; {@code allowOffline} does not apply (the viewer
+ * is online). Nothing is stored or logged: no JSON, no action, no player.
  */
 public final class CardService {
 
@@ -51,6 +54,18 @@ public final class CardService {
         return card != null && actionId != null && card.actions().contains(actionId);
     }
 
+    /** True when the module declares the card's section (a card never asks a module for a section it does not list). */
+    public static boolean sectionDeclared(@Nullable Set<String> sections, @Nullable MapCard card) {
+        return card != null && sections != null && sections.contains(card.section());
+    }
+
+    /**
+     * True only when the card the viewer was sent lists {@code actionId} <b>and</b> the module's handler declares it.
+     */
+    public static boolean actionDeclared(@Nullable Set<String> actionIds, @Nullable MapCard card, String actionId) {
+        return allows(card, actionId) && actionIds != null && actionIds.contains(actionId);
+    }
+
     /** The answer for a snapshot's JSON: the JSON when it fits, else the too-large notice. */
     public static Payloads.CardAnswer answer(String layer, String marker, @Nullable JsonObject json) {
         if (json == null) {
@@ -63,24 +78,29 @@ public final class CardService {
         return new Payloads.CardAnswer(layer, marker, true, text, "");
     }
 
-    /** The notice for an action's result: done, or failed with the module's stable error code as a lang key. */
-    public static Payloads.Notice notice(@Nullable LinkActionResult r) {
-        if (r != null && r.ok()) {
-            return Payloads.Notice.of("neromaps.card.action.done");
+    /**
+     * The result line for an action: done, refused with the module's stable error code as a fixed lang key, or
+     * unavailable ({@code r} null: no such card, action or handler). The module's own message never travels.
+     */
+    public static Payloads.CardResult result(String layer, String marker, String action,
+            @Nullable LinkActionResult r) {
+        if (r == null) {
+            return new Payloads.CardResult(layer, marker, action, Payloads.CardResult.UNAVAILABLE, "");
         }
-        String code = r == null || r.error() == null ? "internal" : r.error().name().toLowerCase(java.util.Locale.ROOT);
-        return Payloads.Notice.of("neromaps.card.action.failed", "neromaps.card.error." + code);
+        if (r.ok()) {
+            return new Payloads.CardResult(layer, marker, action, Payloads.CardResult.DONE, "");
+        }
+        String code = r.error() == null ? "internal" : r.error().name().toLowerCase(java.util.Locale.ROOT);
+        return new Payloads.CardResult(layer, marker, action, Payloads.CardResult.REFUSED,
+                "neromaps.card.error." + code);
     }
 
     // --- server (server thread) ------------------------------------------------------------------------------
 
     /** A card request: answered only for a marker this viewer was sent with a card, and only while cards are on. */
     public static void request(ServerPlayer p, Payloads.CardRequest msg) {
-        if (!MapServer.policy().markerCards()) {
-            return;
-        }
         UUID viewer = p.getUUID();
-        MapCard card = LayerService.card(viewer, msg.layer(), msg.marker());
+        MapCard card = MapServer.policy().markerCards() ? LayerService.card(viewer, msg.layer(), msg.marker()) : null;
         if (card == null) {
             MapNetwork.send(p, Payloads.CardAnswer.failed(msg.layer(), msg.marker(), "neromaps.card.unavailable"));
             return;
@@ -88,7 +108,7 @@ public final class CardService {
         JsonObject json = null;
         try {
             Optional<LinkSnapshotProvider> provider = NeroLinkRegistry.snapshotProvider(card.moduleId());
-            if (provider.isPresent() && provider.get().sections().contains(card.section())) {
+            if (provider.isPresent() && sectionDeclared(provider.get().sections(), card)) {
                 json = provider.get().snapshot(viewer, card.section(), card.params());
             }
         } catch (RuntimeException | LinkageError e) {
@@ -99,30 +119,29 @@ public final class CardService {
 
     /** A card action: run only when the card this viewer was sent lists it, as the viewer, through the module. */
     public static void action(ServerPlayer p, Payloads.CardAction msg) {
-        if (!MapServer.policy().markerCards()) {
-            return;
-        }
         UUID viewer = p.getUUID();
-        MapCard card = LayerService.card(viewer, msg.layer(), msg.marker());
+        MapCard card = MapServer.policy().markerCards() ? LayerService.card(viewer, msg.layer(), msg.marker()) : null;
         if (!allows(card, msg.action())) {
-            MapNetwork.send(p, Payloads.Notice.of("neromaps.card.unavailable"));
+            MapNetwork.send(p, result(msg.layer(), msg.marker(), msg.action(), null));
             return;
         }
         LinkActionResult result = null;
         try {
             Optional<LinkActionHandler> handler = NeroLinkRegistry.actionHandler(card.moduleId());
-            if (handler.isPresent() && handler.get().actionIds().contains(msg.action())) {
+            if (handler.isPresent() && actionDeclared(handler.get().actionIds(), card, msg.action())) {
                 JsonObject params = new JsonObject();
                 for (Map.Entry<String, String> e : card.params().entrySet()) {
                     params.addProperty(e.getKey(), e.getValue());
                 }
                 result = handler.get().execute(viewer, msg.action(), params);
-            } else {
-                result = LinkActionResult.error(LinkActionResult.Error.ACTION_DISABLED, "");
+                if (result == null) {
+                    result = LinkActionResult.error(LinkActionResult.Error.INTERNAL, "");
+                }
             }
         } catch (RuntimeException | LinkageError e) {
-            result = null;
+            // a failing module is refused as "internal"; nothing about the viewer, the card or the action is logged
+            result = LinkActionResult.error(LinkActionResult.Error.INTERNAL, "");
         }
-        MapNetwork.send(p, notice(result));
+        MapNetwork.send(p, result(msg.layer(), msg.marker(), msg.action(), result));
     }
 }

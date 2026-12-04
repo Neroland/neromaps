@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.google.gson.JsonObject;
@@ -136,11 +137,31 @@ class Protocol2ServicesTest {
         assertFalse(tooBig.ok());
         assertEquals("neromaps.card.too_large", tooBig.errorKey());
         assertEquals("neromaps.card.unavailable", CardService.answer("l", "m", null).errorKey());
-        assertEquals("neromaps.card.action.done", CardService.notice(LinkActionResult.ok(new JsonObject())).key());
-        Payloads.Notice n = CardService.notice(LinkActionResult.error(LinkActionResult.Error.NOT_OWNER, "x"));
-        assertEquals("neromaps.card.action.failed", n.key());
-        assertEquals(List.of("neromaps.card.error.not_owner"), n.args());
-        assertEquals(List.of("neromaps.card.error.internal"), CardService.notice(null).args());
+        assertEquals(Payloads.CardResult.DONE,
+                CardService.result("l", "m", "toggle", LinkActionResult.ok(new JsonObject())).status());
+        Payloads.CardResult n = CardService.result("l", "m", "toggle",
+                LinkActionResult.error(LinkActionResult.Error.NOT_OWNER, "a message the module wrote"));
+        assertEquals(Payloads.CardResult.REFUSED, n.status());
+        assertEquals("neromaps.card.error.not_owner", n.reasonKey());
+        assertFalse(n.toString().contains("module wrote"), "the module's own message never travels");
+        Payloads.CardResult none = CardService.result("l", "m", "toggle", null);
+        assertEquals(Payloads.CardResult.UNAVAILABLE, none.status());
+        assertEquals("", none.reasonKey());
+    }
+
+    @Test
+    void aCardIsAnsweredOnlyForWhatTheMarkerAndTheModuleBothDeclare() {
+        MapCard card = new MapCard("nerologistics", "controllers", Map.of(), List.of("toggle"));
+        assertTrue(CardService.sectionDeclared(Set.of("controllers", "nearby"), card));
+        assertFalse(CardService.sectionDeclared(Set.of("nearby"), card), "a section the module does not list");
+        assertFalse(CardService.sectionDeclared(null, card));
+        assertFalse(CardService.sectionDeclared(Set.of("controllers"), null), "no card was sent for this marker");
+        assertTrue(CardService.actionDeclared(Set.of("toggle", "rename"), card, "toggle"));
+        assertFalse(CardService.actionDeclared(Set.of("rename"), card, "toggle"), "the handler must declare it too");
+        assertFalse(CardService.actionDeclared(Set.of("toggle", "rename"), card, "rename"),
+                "an action the module offers but the card does not list never runs");
+        assertFalse(CardService.actionDeclared(Set.of("toggle"), null, "toggle"));
+        assertFalse(CardService.actionDeclared(Set.of("toggle"), card, null));
     }
 
     // --- lines, bands ---------------------------------------------------------------------------------------

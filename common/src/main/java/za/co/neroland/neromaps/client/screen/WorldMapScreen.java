@@ -66,6 +66,11 @@ public final class WorldMapScreen extends Screen {
     private @Nullable Button followButton;
     private @Nullable Button measureButton;
     private boolean dragging;
+    /** Located alerts and pings drawn on the map (memory only). */
+    private final WorldMapAlerts alertMarks = new WorldMapAlerts();
+    /** The open marker card, if any. */
+    private final CardPopup card = new CardPopup();
+    private int lastExtrasVersion = -1;
 
     public WorldMapScreen() {
         super(Component.translatable("gui.neromaps.worldmap.title"));
@@ -104,7 +109,10 @@ public final class WorldMapScreen extends Screen {
         Component waypointsLabel = Component.translatable("gui.neromaps.worldmap.waypoints.header");
         Component inkLabel = Component.translatable("gui.neromaps.worldmap.ink");
         Component settingsLabel = Component.translatable("gui.neromaps.worldmap.settings");
-        int rightW = Math.min(RIGHT_W, Math.max(60, Math.max(font.width(inkLabel),
+        Component alertsLabel = Component.translatable("gui.neromaps.worldmap.alerts");
+        boolean alertsButton = alertsOffered();
+        int rightW = Math.min(RIGHT_W, Math.max(60, Math.max(Math.max(font.width(inkLabel),
+                alertsButton ? font.width(alertsLabel) : 0),
                 Math.max(font.width(layersLabel), font.width(waypointsLabel))) + 12));
         rightW = Math.min(rightW, Math.max(60, width / 3));
         int rightX = width - rightW - 4;
@@ -158,9 +166,21 @@ public final class WorldMapScreen extends Screen {
             page = 0;
             rebuildWidgets();
         }).bounds(rightX, 52, rightW, 20).build());
-        // the side panel starts under whichever is taller: the three-button right column or the wrapped left group
-        panelTop = Math.max(76, flowY + 24);
-        if (panel == Panel.LAYERS) {
+        if (alertsButton) {
+            addRenderableWidget(Button.builder(alertsLabel, b -> {
+                panel = panel == Panel.ALERTS ? Panel.NONE : Panel.ALERTS;
+                page = 0;
+                rebuildWidgets();
+            }).bounds(rightX, 76, rightW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.translatable("gui.neromaps.worldmap.alerts.tooltip"))).build());
+        } else if (panel == Panel.ALERTS) {
+            panel = Panel.NONE;
+        }
+        // the side panel starts under whichever is taller: the right column or the wrapped left group
+        panelTop = Math.max(alertsButton ? 100 : 76, flowY + 24);
+        if (panel == Panel.ALERTS) {
+            panelRows = alertRows();
+        } else if (panel == Panel.LAYERS) {
             panelRows = layerRows();
         } else if (panel == Panel.WAYPOINTS) {
             panelRows = waypointRows();
@@ -170,6 +190,10 @@ public final class WorldMapScreen extends Screen {
             panelRows = 0;
         }
         timeSlider();
+        if (card.isOpen()) {
+            card.layout(mapRight(), height - 16);
+            card.buttons(b -> addRenderableWidget(b), font);
+        }
     }
 
     // --- time-lapse --------------------------------------------------------------------------------------------
@@ -355,7 +379,7 @@ public final class WorldMapScreen extends Screen {
 
     // --- side panels (waypoints, layers) -------------------------------------------------------------------
 
-    private enum Panel { NONE, LAYERS, WAYPOINTS, INK }
+    private enum Panel { NONE, LAYERS, WAYPOINTS, INK, ALERTS }
 
     private static final int ROW = 22;
     private static final int PANEL_W = 214;
@@ -770,6 +794,104 @@ public final class WorldMapScreen extends Screen {
         }
     }
 
+    // --- alerts panel ----------------------------------------------------------------------------------------------
+
+    /** The alert rows the panel shows this page, newest first, as laid out by {@link #alertRows()}. */
+    private List<za.co.neroland.neromaps.client.ClientExtras.Alert> alertList = List.of();
+
+    /** True when this server sends located alerts or relays pings (the Alerts button shows). */
+    private static boolean alertsOffered() {
+        ClientState st = ClientState.INSTANCE;
+        return st.serverHasMod() && st.extras().serverProtocol() >= 2
+                && (st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.LOCATED_ALERTS)
+                        || st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.PINGS));
+    }
+
+    /** The right edge of the map area: the side panel's left edge while one is open. */
+    private int mapRight() {
+        return panel != Panel.NONE ? panelX() - 4 : width;
+    }
+
+    private int alertRows() {
+        List<za.co.neroland.neromaps.client.ClientExtras.Alert> all =
+                new ArrayList<>(ClientState.INSTANCE.extras().alerts(System.currentTimeMillis()));
+        java.util.Collections.reverse(all);
+        int per = rowsPerPage();
+        int first = pager(all.size(), per);
+        alertList = all.subList(first, Math.min(all.size(), first + per));
+        int y = panelTop;
+        for (za.co.neroland.neromaps.client.ClientExtras.Alert a : alertList) {
+            za.co.neroland.neromaps.network.Payloads.LocatedAlert al = a.alert();
+            int index = dimensionIndex(al.dimension());
+            Button go = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.worldmap.go"),
+                    b -> goTo(index, al.x(), al.z())).bounds(panelX() + PANEL_W - 38, y, 36, 20)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(index < 0
+                            ? "gui.neromaps.worldmap.alerts.go.unmapped" : "gui.neromaps.worldmap.alerts.go.tooltip")))
+                    .build());
+            go.active = index >= 0;
+            y += ROW;
+        }
+        return alertList.size();
+    }
+
+    /** The index of {@code id} in the world map's dimension list, or -1 when this client never mapped it. */
+    private int dimensionIndex(String id) {
+        if (dimensions.isEmpty()) {
+            return id.equals(ClientMap.dimensionId()) ? 0 : -1;
+        }
+        for (int i = 0; i < dimensions.size(); i++) {
+            if (WorldMapAlerts.sameDimension(id, dimensions.get(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Centres the map on an alert, switching to its dimension first when it is another one. */
+    private void goTo(int index, int x, int z) {
+        if (index < 0) {
+            return;
+        }
+        if (index != dimension) {
+            selectDimension(index);
+        }
+        centreOn(x, z);
+    }
+
+    private void drawAlertPanel(GuiGraphicsExtractor g, int x, int y) {
+        if (alertList.isEmpty()) {
+            g.text(font, Component.translatable("gui.neromaps.worldmap.alerts.none").getString(), x, y + 6,
+                    MapPalette.TEXT_SECONDARY);
+            return;
+        }
+        String here = viewedDim();
+        for (za.co.neroland.neromaps.client.ClientExtras.Alert a : alertList) {
+            za.co.neroland.neromaps.network.Payloads.LocatedAlert al = a.alert();
+            int colour = za.co.neroland.neromaps.engine.AlertGeometry.colour(al.severity(), a.ping());
+            g.fill(x, y + 4, x + 10, y + 14, MapPalette.G_DARK);
+            g.fill(x + 1, y + 5, x + 9, y + 13, colour);
+            String text = WorldMapAlerts.title(a);
+            if (!a.ping()) {
+                text = Component.translatable("gui.neromaps.worldmap.alerts.row",
+                        Component.translatable(za.co.neroland.neromaps.engine.AlertGeometry.severityKey(al.severity())),
+                        text).getString();
+            }
+            if (!WorldMapAlerts.sameDimension(al.dimension(), here)) {
+                text = Component.translatable("gui.neromaps.worldmap.alerts.elsewhere", text,
+                        dimName(al.dimension())).getString();
+            }
+            g.text(font, font.plainSubstrByWidth(text, PANEL_W - 58), x + 14, y + 6, MapPalette.TEXT);
+            y += ROW;
+        }
+    }
+
+    /** A dimension's display name (its translation, else its path). */
+    private static Component dimName(String id) {
+        int c = id.indexOf(':');
+        String path = c < 0 ? id : id.substring(c + 1);
+        return Component.translatableWithFallback("gui.neromaps.dimension." + id.replace(':', '.'), path);
+    }
+
     private void drawPanel(GuiGraphicsExtractor g) {
         if (panel == Panel.NONE) {
             return;
@@ -779,6 +901,10 @@ public final class WorldMapScreen extends Screen {
         int y = panelTop;
         if (panel == Panel.INK) {
             drawInkPanel(g, x, y);
+            return;
+        }
+        if (panel == Panel.ALERTS) {
+            drawAlertPanel(g, x, y);
             return;
         }
         if (panel == Panel.LAYERS) {
@@ -871,8 +997,10 @@ public final class WorldMapScreen extends Screen {
             if (info == null || !s.layerOnWorld(it.layer(), info.defaultVisible()) || it.shape() != 0) {
                 continue;
             }
-            String label = it.label().isEmpty() ? Component.translatable(info.titleKey()).getString()
-                    : it.literal() ? it.label() : Component.translatable(it.label(), it.args().toArray()).getString();
+            String label = itemLabel(it, info);
+            if (cardsOn(it)) {
+                label = Component.translatable("gui.neromaps.card.hint", label).getString();
+            }
             mark(g, it.x(), it.z(), atlas().uv(it.icon().isEmpty() ? info.icon() : it.icon()), label, left, top, ppb,
                     mouseX, mouseY);
             if (!it.badge().isEmpty()) {
@@ -912,6 +1040,13 @@ public final class WorldMapScreen extends Screen {
                 mark(g, pos.x(), pos.z(), atlas().uv("neromaps:shared_player"), pos.name(), left, top, ppb, mouseX,
                         mouseY);
             }
+        }
+        // located alerts and pings over every marker: rings where they are, pins on the edge for those off screen
+        String alertHover = alertMarks.draw(g, inkTools, dim, left, top, ppb, width, height, mapRight(), height - 16,
+                mouseX, mouseY, za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime()),
+                s.animations());
+        if (alertHover != null) {
+            hover = alertHover;
         }
         // dimension badges (no position): a row beside the dimension button, label on hover
         int bx = 4;
@@ -1328,7 +1463,16 @@ public final class WorldMapScreen extends Screen {
         if (dimensions.size() < 2) {
             return;
         }
-        dimension = (dimension + 1) % dimensions.size();
+        selectDimension((dimension + 1) % dimensions.size());
+    }
+
+    /** Shows dimension {@code index} of {@link #dimensions} (0 = the player's own). */
+    private void selectDimension(int index) {
+        if (index < 0 || index >= Math.max(1, dimensions.size()) || index == dimension) {
+            return;
+        }
+        dimension = index;
+        card.close();
         MapStore f = foreign;
         if (f != null) {
             f.close();
@@ -1373,6 +1517,7 @@ public final class WorldMapScreen extends Screen {
     @Override
     public void removed() {
         inkTools.cancel();
+        card.close();
         if (ClientState.INSTANCE.serverHasMod() && sentMinX != Integer.MIN_VALUE) {
             za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
                     new za.co.neroland.neromaps.network.Payloads.LayerView(ClientMap.dimensionId(), 0, 0, 0, 0, false));
@@ -1511,6 +1656,14 @@ public final class WorldMapScreen extends Screen {
         }
         // the player last, so no layer, marker or line is ever drawn over it
         drawPlayer(g, player, left, top, ppb);
+        // an open marker card's panel, under its buttons (its text is drawn over them in drawOverlay)
+        if (card.follow(ClientState.INSTANCE, dimId)) {
+            rebuildWidgets(); // its action buttons go with it
+        }
+        if (card.isOpen()) {
+            card.layout(mapRight(), height - 16);
+            card.drawBackground(g);
+        }
     }
 
     /**
@@ -1569,8 +1722,16 @@ public final class WorldMapScreen extends Screen {
                 rebuildWidgets();
             }
         }
+        int ev = ClientState.INSTANCE.extras().alertsVersion();
+        if (ev != lastExtrasVersion) {
+            lastExtrasVersion = ev;
+            if (panel == Panel.ALERTS || card.isOpen()) {
+                rebuildWidgets(); // the alert list changed, or the card's answer arrived: its buttons follow
+            }
+        }
         drawPanel(g);
         drawLegend(g);
+        card.drawText(g, font);
         int bx = (int) Math.floor(worldX(mouseX));
         int bz = (int) Math.floor(worldZ(mouseY));
         String line = Component.translatable("gui.neromaps.worldmap.cursor", bx, bz).getString();
@@ -1660,6 +1821,13 @@ public final class WorldMapScreen extends Screen {
     }
 
     private boolean click(double mx, double my, int button) {
+        if (card.isOpen()) {
+            if (!card.contains(mx, my)) {
+                card.close(); // a click away closes the card and does nothing else
+                rebuildWidgets();
+            }
+            return true;
+        }
         boolean onMap = panel == Panel.NONE || mx < panelX() - 4;
         if (inkTools.active() && onMap) {
             if (button == RIGHT || button == MIDDLE) {
@@ -1684,6 +1852,10 @@ public final class WorldMapScreen extends Screen {
                 wy = t.height[Tile.index(wx & 255, wz & 255)] + 1;
             }
             newWaypointAt(wx, wy, wz);
+            return true;
+        }
+        if (button == MIDDLE && onMap && dimension == 0) {
+            pingAt(mx, my);
             return true;
         }
         if (button != LEFT) {
@@ -1717,6 +1889,9 @@ public final class WorldMapScreen extends Screen {
                 edit(hit, temp);
                 return true;
             }
+            if (openCard(dim, mx, my)) {
+                return true;
+            }
         }
         if (measuring) {
             if (Double.isNaN(measureAx) || !Double.isNaN(measureBx)) {
@@ -1731,6 +1906,75 @@ public final class WorldMapScreen extends Screen {
         }
         dragging = true;
         panButton = LEFT;
+        return true;
+    }
+
+    /** Escape closes an open marker card (and only the card); true when it did. */
+    private boolean cardKey(int key) {
+        if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && card.isOpen()) {
+            card.close();
+            rebuildWidgets();
+            return true;
+        }
+        return false;
+    }
+
+    /** Middle click: pings the clicked spot (the player's own dimension only; the server checks it again). */
+    private void pingAt(double mx, double my) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || !za.co.neroland.neromaps.client.ClientPings.available(p)) {
+            return;
+        }
+        int wx = (int) Math.floor(worldX(mx));
+        int wz = (int) Math.floor(worldZ(my));
+        int wy = p.getBlockY();
+        MapStore st = viewed();
+        Tile t = st == null ? null : st.get(0, wx >> 8, wz >> 8);
+        if (t != null && t.present(Tile.index(wx & 255, wz & 255))) {
+            wy = t.height[Tile.index(wx & 255, wz & 255)] + 1;
+        }
+        za.co.neroland.neromaps.client.ClientPings.send(p, ClientMap.dimensionId(), wx, wy, wz);
+    }
+
+    /** True when the server offers cards and the item has one. */
+    private static boolean cardsOn(za.co.neroland.neromaps.network.Payloads.LayerItem it) {
+        ClientState st = ClientState.INSTANCE;
+        return it.card() && st.extras().serverProtocol() >= 2
+                && st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.MARKER_CARDS);
+    }
+
+    /** A layer item's name as the map shows it. */
+    private static String itemLabel(za.co.neroland.neromaps.network.Payloads.LayerItem it,
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info) {
+        return it.label().isEmpty() ? Component.translatable(info.titleKey()).getString()
+                : it.literal() ? it.label() : Component.translatable(it.label(), it.args().toArray()).getString();
+    }
+
+    /** Left click on a shown marker that has a card: opens it at the click. */
+    private boolean openCard(String dim, double mx, double my) {
+        ClientState st = ClientState.INSTANCE;
+        MinimapSettings s = ClientMap.SETTINGS;
+        za.co.neroland.neromaps.network.Payloads.LayerItem best = null;
+        double bestD = 7 * 7;
+        for (za.co.neroland.neromaps.network.Payloads.LayerItem it : st.items(dim).values()) {
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.catalogue().get(it.layer());
+            if (it.shape() != 0 || !cardsOn(it) || info == null || !s.layerOnWorld(it.layer(), info.defaultVisible())) {
+                continue;
+            }
+            double sx = (it.x() + 0.5 - camX) * ppb() + width / 2.0;
+            double sy = (it.z() + 0.5 - camZ) * ppb() + height / 2.0;
+            double d = (sx - mx) * (sx - mx) + (sy - my) * (sy - my);
+            if (d < bestD) {
+                bestD = d;
+                best = it;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.catalogue().get(best.layer());
+        card.open(best, dim, info == null ? best.id() : itemLabel(best, info), (int) mx, (int) my);
+        rebuildWidgets();
         return true;
     }
 
@@ -1808,7 +2052,7 @@ public final class WorldMapScreen extends Screen {
         if (searchBox != null && searchBox.isFocused()) {
             return super.keyPressed(event); // typing in the search field never closes the map
         }
-        if (inkKey(event.key())) {
+        if (cardKey(event.key()) || inkKey(event.key())) {
             return true;
         }
         if (MapKeys.WORLD_MAP.matches(event)) {
@@ -1850,7 +2094,7 @@ public final class WorldMapScreen extends Screen {
         if (searchBox != null && searchBox.isFocused()) {
             return super.keyPressed(key, scan, modifiers); // typing in the search field never closes the map
         }
-        if (inkKey(key)) {
+        if (cardKey(key) || inkKey(key)) {
             return true;
         }
         if (MapKeys.WORLD_MAP.matches(key, scan)) {

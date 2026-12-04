@@ -23,8 +23,50 @@ public final class ClientExtras {
     /** Most located alerts kept at once. */
     public static final int MAX_ALERTS = 64;
 
-    /** A located alert and when it lapses (client clock, milliseconds). */
+    /** The client's own lifetime cap for an alert whose ttl is missing: five minutes. */
+    public static final int FALLBACK_TTL_SECONDS = 300;
+    /** Least time between two alert sounds, in milliseconds. */
+    public static final long SOUND_GAP_MILLIS = 5_000L;
+    /** How long a ping shows, in seconds (the server's {@code PingRules.TTL_SECONDS}). */
+    public static final int PING_TTL_SECONDS = 30;
+    private static final Alert[] NO_ALERTS = new Alert[0];
+
+    /**
+     * A located alert and when it lapses (client clock, milliseconds). A ping is held as an alert with an empty module
+     * (Core never gives a module an empty id) and the sender's name as a literal label; {@code ping()} tells them apart.
+     */
     public record Alert(Payloads.LocatedAlert alert, long expiresAt) {
+        /** True for a ping rather than a module's alert. */
+        public boolean ping() {
+            return alert.module().isEmpty();
+        }
+
+        /** True for the receiver's own ping. */
+        public boolean ownPing() {
+            return ping() && alert.label().text().isEmpty();
+        }
+    }
+
+    /**
+     * How long an alert lives on the client, in milliseconds: its ttl clamped to Core's 5 to 600 seconds, or
+     * {@link #FALLBACK_TTL_SECONDS} when it has none.
+     */
+    public static long lifetimeMillis(int ttlSeconds) {
+        if (ttlSeconds <= 0) {
+            return FALLBACK_TTL_SECONDS * 1000L;
+        }
+        return Math.max(Payloads.LocatedAlert.MIN_TTL, Math.min(Payloads.LocatedAlert.MAX_TTL, ttlSeconds)) * 1000L;
+    }
+
+    /** True when a new alert may make a sound: none yet ({@code lastMillis} below 0), or the gap has passed. */
+    public static boolean soundDue(long lastMillis, long nowMillis) {
+        return lastMillis < 0 || nowMillis - lastMillis >= SOUND_GAP_MILLIS;
+    }
+
+    /** A ping as the alert it is drawn as: an empty module, the sender's name as a literal label, INFO severity. */
+    public static Payloads.LocatedAlert asAlert(Payloads.Pinged p) {
+        return new Payloads.LocatedAlert(false, "ping:" + p.name() + ":" + p.id(), "", 0, p.dimension(), p.x(), p.y(),
+                p.z(), "", new Payloads.Label(p.name(), true, List.of()), PING_TTL_SECONDS);
     }
 
     private int serverProtocol = 1;
@@ -34,7 +76,16 @@ public final class ClientExtras {
     private @Nullable Payloads.SystemChart system;
     private final LinkedHashMap<String, Alert> alerts = new LinkedHashMap<>();
     private @Nullable Payloads.CardAnswer card;
+    private @Nullable Payloads.CardResult cardResult;
     private int version;
+    /** Bumped only when alerts, pings or the card change (screens that show only those compare this). */
+    private int alertsVersion;
+    /** Earliest expiry among the held alerts, so {@link #expire} is a compare on most frames. */
+    private long nextExpiry = Long.MAX_VALUE;
+    private Alert[] view = NO_ALERTS;
+    private int viewVersion = -1;
+    private boolean soundPending;
+    private long lastSound = -1;
 
     public void clear() {
         serverProtocol = 1;
@@ -43,8 +94,13 @@ public final class ClientExtras {
         ranges = List.of();
         system = null;
         alerts.clear();
+        nextExpiry = Long.MAX_VALUE;
         card = null;
+        cardResult = null;
+        soundPending = false;
+        lastSound = -1;
         version++;
+        alertsVersion++;
     }
 
     /** A Hello: the server's protocol, and holders whose policy flag is off are emptied. */
@@ -61,12 +117,17 @@ public final class ClientExtras {
             system = null;
         }
         if (!policy.locatedAlerts()) {
-            alerts.clear();
+            alerts.values().removeIf(a -> !a.ping());
+        }
+        if (!policy.pings()) {
+            alerts.values().removeIf(Alert::ping);
         }
         if (!policy.markerCards()) {
             card = null;
+            cardResult = null;
         }
         version++;
+        alertsVersion++;
     }
 
     public void fieldCatalogue(Payloads.FieldCatalogue p) {
@@ -99,28 +160,92 @@ public final class ClientExtras {
         version++;
     }
 
+    /**
+     * A located alert or its clear. A module's clear removes it at once; a new alert (not a repeat of one still held)
+     * asks for a sound. A ping-shaped alert (empty module) from the wire is ignored: pings arrive only as
+     * {@link #pinged}.
+     */
     public void locatedAlert(Payloads.LocatedAlert p, long nowMillis) {
+        if (p.module().isEmpty()) {
+            return;
+        }
+        put(p, p.clear(), nowMillis);
+    }
+
+    /** A relayed ping (or the player's own), shown for {@link #PING_TTL_SECONDS}. */
+    public void pinged(Payloads.Pinged p, long nowMillis) {
+        put(asAlert(p), false, nowMillis);
+    }
+
+    private void put(Payloads.LocatedAlert p, boolean clear, long nowMillis) {
         expire(nowMillis);
-        alerts.remove(p.key());
-        if (!p.clear()) {
-            alerts.put(p.key(), new Alert(p, nowMillis + p.ttlSeconds() * 1000L));
+        Alert old = alerts.remove(p.key());
+        if (!clear) {
+            Alert a = new Alert(p, nowMillis + lifetimeMillis(p.ttlSeconds()));
+            alerts.put(p.key(), a);
+            nextExpiry = Math.min(nextExpiry, a.expiresAt());
+            if (old == null && !a.ownPing()) {
+                soundPending = true; // a player's own ping makes no sound
+            }
             while (alerts.size() > MAX_ALERTS) {
                 alerts.remove(alerts.keySet().iterator().next());
             }
         }
         version++;
+        alertsVersion++;
     }
 
     public void cardAnswer(Payloads.CardAnswer p) {
         card = p;
         version++;
+        alertsVersion++;
+    }
+
+    public void cardResult(Payloads.CardResult p) {
+        cardResult = p;
+        version++;
+        alertsVersion++;
+    }
+
+    /** Forgets the card answer and result (a card popup opens or closes). */
+    public void clearCard() {
+        if (card != null || cardResult != null) {
+            card = null;
+            cardResult = null;
+            version++;
+            alertsVersion++;
+        }
     }
 
     /** Drops alerts whose time ran out. */
     public void expire(long nowMillis) {
-        if (alerts.values().removeIf(a -> a.expiresAt() <= nowMillis)) {
-            version++;
+        if (nowMillis < nextExpiry) {
+            return;
         }
+        alerts.values().removeIf(a -> a.expiresAt() <= nowMillis);
+        long next = Long.MAX_VALUE;
+        for (Alert a : alerts.values()) {
+            next = Math.min(next, a.expiresAt());
+        }
+        nextExpiry = next;
+        version++;
+        alertsVersion++;
+    }
+
+    /**
+     * True once per new alert when a sound may play (at most one per {@link #SOUND_GAP_MILLIS}); a new alert inside the
+     * gap makes no sound. {@code enabled} false swallows the request.
+     */
+    public boolean takeSound(boolean enabled, long nowMillis) {
+        if (!soundPending) {
+            return false;
+        }
+        soundPending = false;
+        if (!enabled || !soundDue(lastSound, nowMillis)) {
+            return false;
+        }
+        lastSound = nowMillis;
+        return true;
     }
 
     public int serverProtocol() {
@@ -150,8 +275,30 @@ public final class ClientExtras {
         return new ArrayList<>(alerts.values());
     }
 
+    /**
+     * Alerts still live at {@code nowMillis}, oldest first, as a shared array rebuilt only when something changed (the
+     * HUD reads this every frame without allocating). Never modify it.
+     */
+    public Alert[] alertView(long nowMillis) {
+        expire(nowMillis);
+        if (viewVersion != version) {
+            view = alerts.isEmpty() ? NO_ALERTS : alerts.values().toArray(new Alert[0]);
+            viewVersion = version;
+        }
+        return view;
+    }
+
     public @Nullable Payloads.CardAnswer card() {
         return card;
+    }
+
+    public @Nullable Payloads.CardResult cardResult() {
+        return cardResult;
+    }
+
+    /** Bumped when alerts, pings, the card answer or the card result change. */
+    public int alertsVersion() {
+        return alertsVersion;
     }
 
     /** Bumped on every change (screens redraw on a new value). */

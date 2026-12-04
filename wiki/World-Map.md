@@ -50,6 +50,18 @@ When a mod reports how far you can still travel, the map shows a ring around you
 get back, every safe point where you can top up (hover one for its distance), and a legend in the bottom-left corner.
 See [Lifeline](Lifeline).
 
+## Alerts and pings
+
+Located alerts from your machines show as rings where they happened, coloured by severity, with a pin on the map's
+edge when they are off screen; hover one for its title. The **Alerts** button lists them, newest first, with **Go** to
+centre the map on one. Middle-click the map (in your own dimension, with no ink tool picked) to ping that spot for the
+players who share live positions with you both ways. See [Located Alerts](Located-Alerts).
+
+## Marker cards
+
+A marker whose name says "(click for details)" has a card: click it for the mod's details about that thing and any
+buttons it offers. Escape or a click elsewhere closes it. See [Marker Cards](Marker-Cards).
+
 ## What you see on it
 
 - **Your own exploration**, from your game's own cache.

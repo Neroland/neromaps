@@ -46,6 +46,10 @@ public interface ClientSink {
 
     default void cardAnswer(Payloads.CardAnswer p) { }
 
+    default void cardResult(Payloads.CardResult p) { }
+
+    default void pinged(Payloads.Pinged p) { }
+
     // --- map ink ------------------------------------------------------------------------------------------------
 
     default void inkIndex(Payloads.InkIndex p) { }

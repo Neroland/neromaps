@@ -35,7 +35,7 @@ colour-blind safe, see [Customising](Customising)).
 
 ## Settings
 
-On the settings screen's **Lines & Lifeline** tab:
+On the settings screen's **Lines, Lifeline & Alerts** tab:
 
 | Setting | Key | Default | What it does |
 |---|---|---|---|

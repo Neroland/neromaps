@@ -227,6 +227,7 @@ public final class ClientMap {
         }
         ClientState.INSTANCE.tick(mc);
         handleKeys(mc);
+        alertSound(mc);
         ClientLevel lvl = mc.level;
         if (reopen) {
             reopen = false;
@@ -302,6 +303,11 @@ public final class ClientMap {
                 setScreen(mc, new za.co.neroland.neromaps.client.screen.MapSettingsScreen(null));
             }
         }
+        while (MapKeys.PING.consumeClick()) {
+            if (screen(mc) == null) {
+                ClientPings.key(mc);
+            }
+        }
     }
 
     // --- the screen and the HUD flag moved to Gui in 26.2 ---------------------------------------------------
@@ -328,6 +334,15 @@ public final class ClientMap {
         *///?} else {
         return mc.gui.hud.isHidden();
         //?}
+    }
+
+    /** One short UI sound for a new alert or ping, at most one per five seconds, only with the setting on. */
+    private static void alertSound(Minecraft mc) {
+        if (ClientState.INSTANCE.extras().takeSound(SETTINGS.alertSound, System.currentTimeMillis())
+                && mc.player != null) {
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.4f, 0.5f));
+        }
     }
 
     private static void say(Minecraft mc, Component c) {

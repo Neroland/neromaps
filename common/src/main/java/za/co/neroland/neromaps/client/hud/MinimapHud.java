@@ -32,6 +32,7 @@ import za.co.neroland.neromaps.colour.MapRasterizer;
 import za.co.neroland.neromaps.colour.MapStyle;
 import za.co.neroland.neromaps.colour.RasterOptions;
 import za.co.neroland.neromaps.colour.TileLookup;
+import za.co.neroland.neromaps.engine.AlertGeometry;
 import za.co.neroland.neromaps.engine.Clipmap;
 import za.co.neroland.neromaps.engine.FlowGeometry;
 import za.co.neroland.neromaps.engine.MapStore;
@@ -244,6 +245,7 @@ public final class MinimapHud {
                 FRAME.safeColour = colour;
             }
         }
+        fillAlerts(st, s, seconds, animate);
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
@@ -267,6 +269,30 @@ public final class MinimapHud {
 
     private static final double[] LINE_KEY = new double[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
     private static final int[] LINE_ORDER = new int[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
+
+    /**
+     * Located alerts and pings of the dimension the player is in, in their severity colour with their pulse now. Alerts
+     * of other dimensions are never on the minimap (the world map lists them). Reads the shared alert array; no
+     * allocation.
+     */
+    private static void fillAlerts(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, double seconds,
+            boolean animate) {
+        FRAME.clearAlerts();
+        if (!s.showAlertsOnMinimap) {
+            return;
+        }
+        String dim = ClientMap.dimensionId();
+        za.co.neroland.neromaps.client.ClientExtras.Alert[] view = st.extras().alertView(System.currentTimeMillis());
+        for (int i = view.length - 1; i >= 0 && FRAME.alertCount() < MinimapFrame.ALERT_CAPACITY; i--) {
+            za.co.neroland.neromaps.network.Payloads.LocatedAlert a = view[i].alert();
+            if (!a.dimension().equals(dim)) {
+                continue;
+            }
+            boolean ping = view[i].ping();
+            FRAME.addAlert(a.x() + 0.5, a.z() + 0.5, AlertGeometry.colour(a.severity(), ping),
+                    (float) AlertGeometry.pulse(a.severity(), ping, seconds, animate));
+        }
+    }
 
     /**
      * Fills the frame's line pieces: every line of a layer shown on the minimap (and only with "Lines on minimap" on),

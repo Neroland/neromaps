@@ -43,7 +43,7 @@ public final class MapPresets {
             "zoom", "opacity", "border", "rotate", "style", "highContrast", "grid", "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
             "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
-            "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow",
+            "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
             "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
             "layersOffMinimap");
 

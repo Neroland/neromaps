@@ -87,4 +87,22 @@ class MinimapSettingsTest {
         calm.reduceMotion = true;
         assertFalse(calm.animations(), "reduce motion stops map animations too");
     }
+
+    @Test
+    void alertSettingsDefaultOnAndRoundTrip(@TempDir Path dir) throws IOException {
+        MinimapSettings fresh = new MinimapSettings();
+        assertTrue(fresh.showAlertsOnMinimap);
+        assertTrue(fresh.alertSound);
+        MinimapSettings s = new MinimapSettings();
+        s.showAlertsOnMinimap = false;
+        s.alertSound = false;
+        Path f = dir.resolve("neromaps-client.properties");
+        s.save(f);
+        MinimapSettings back = new MinimapSettings();
+        back.load(f);
+        assertFalse(back.showAlertsOnMinimap);
+        assertFalse(back.alertSound);
+        assertTrue(MapPresets.KEYS.contains("showAlertsOnMinimap"));
+        assertTrue(MapPresets.KEYS.contains("alertSound"));
+    }
 }

@@ -1011,6 +1011,76 @@ public final class Payloads {
         }
     }
 
+    /**
+     * What came of a {@link CardAction}: {@link #DONE}, {@link #REFUSED} (the module said no; {@code reasonKey} is a
+     * fixed {@code neromaps.card.error.*} key) or {@link #UNAVAILABLE} (no such card or action, policy off, or the
+     * module is gone). Only fixed lang keys travel; the module's own message never does.
+     */
+    public record CardResult(String layer, String marker, String action, int status, String reasonKey)
+            implements CustomPacketPayload {
+        public static final int DONE = 0;
+        public static final int REFUSED = 1;
+        public static final int UNAVAILABLE = 2;
+        public static final Type<CardResult> TYPE = Wire.type("card_result");
+        public static final StreamCodec<FriendlyByteBuf, CardResult> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.layer);
+                    Wire.string(b, p.marker);
+                    Wire.string(b, p.action);
+                    b.writeByte(p.status);
+                    Wire.string(b, p.reasonKey);
+                },
+                b -> new CardResult(Wire.string(b), Wire.string(b), Wire.string(b), Wire.ordinal(b, UNAVAILABLE + 1),
+                        Wire.string(b)));
+
+        public CardResult {
+            layer = layer == null ? "" : layer;
+            marker = marker == null ? "" : marker;
+            action = action == null ? "" : action;
+            reasonKey = reasonKey == null ? "" : reasonKey;
+        }
+
+        @Override
+        public Type<CardResult> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A ping relayed to this player: a spot another player (or this player, {@code name} empty) marked, shown for
+     * {@code PingRules.TTL_SECONDS}. {@code id} is the sender's own running number, so two pings from one sender stay
+     * apart. {@code name} is the sender's profile name, as the live-position marker shows it. Never stored.
+     */
+    public record Pinged(int id, String name, String dimension, int x, int y, int z) implements CustomPacketPayload {
+        public static final Type<Pinged> TYPE = Wire.type("pinged");
+        public static final StreamCodec<FriendlyByteBuf, Pinged> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeVarInt(p.id);
+                    Wire.string(b, p.name);
+                    Wire.string(b, p.dimension);
+                    b.writeVarInt(p.x);
+                    b.writeVarInt(p.y);
+                    b.writeVarInt(p.z);
+                },
+                b -> new Pinged(b.readVarInt(), Wire.string(b), Wire.string(b), b.readVarInt(), b.readVarInt(),
+                        b.readVarInt()));
+
+        public Pinged {
+            name = name == null ? "" : name;
+            dimension = dimension == null ? "" : dimension;
+        }
+
+        /** True for the receiver's own ping. */
+        public boolean own() {
+            return name.isEmpty();
+        }
+
+        @Override
+        public Type<Pinged> type() {
+            return TYPE;
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------- map ink
 
     /**
@@ -1395,6 +1465,32 @@ public final class Payloads {
 
         @Override
         public Type<CardAction> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A ping: the sender marks a spot for the players they share live positions with both ways. The server checks it
+     * when it arrives (policy, the sender's own dimension, within {@code PingRules.MAX_DISTANCE} blocks of the sender,
+     * rate and active caps) and stores nothing.
+     */
+    public record Ping(String dimension, int x, int y, int z) implements CustomPacketPayload {
+        public static final Type<Ping> TYPE = Wire.type("ping");
+        public static final StreamCodec<FriendlyByteBuf, Ping> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.dimension);
+                    b.writeVarInt(p.x);
+                    b.writeVarInt(p.y);
+                    b.writeVarInt(p.z);
+                },
+                b -> new Ping(Wire.string(b), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+
+        public Ping {
+            dimension = dimension == null ? "" : dimension;
+        }
+
+        @Override
+        public Type<Ping> type() {
             return TYPE;
         }
     }

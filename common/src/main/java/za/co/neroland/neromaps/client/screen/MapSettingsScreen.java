@@ -260,13 +260,19 @@ public final class MapSettingsScreen extends Screen {
         row += ROW;
     }
 
-    /** Flow lines and the Lifeline: what the layers draw beside markers, and the one switch for map animations. */
+    /**
+     * Flow lines, the Lifeline and located alerts: what the layers draw beside markers, and the one switch for map
+     * animations.
+     */
     private void liveTab() {
         String p = "gui.neromaps.settings.live.";
         toggle(p + "lines_on_minimap", () -> s().showLinesOnMinimap, v -> s().showLinesOnMinimap = v, null);
         toggle(p + "animations", () -> s().animateLines, v -> s().animateLines = v, null);
         toggle(p + "range_ring", () -> s().showRangeRing, v -> s().showRangeRing = v, PolicySnapshot.Feature.RANGES);
         toggle(p + "safe_arrow", () -> s().showSafeArrow, v -> s().showSafeArrow = v, PolicySnapshot.Feature.RANGES);
+        toggle(p + "alerts_on_minimap", () -> s().showAlertsOnMinimap, v -> s().showAlertsOnMinimap = v,
+                PolicySnapshot.Feature.LOCATED_ALERTS);
+        toggle(p + "alert_sound", () -> s().alertSound, v -> s().alertSound = v, null);
         if (s().reduceMotion) {
             notes.add(new Note(controlsX, row + 4, Component.translatable(p + "reduce_motion_note")));
         }

@@ -56,23 +56,27 @@ public final class ServerHandlers {
     /** Time-lapse: tile requests at the live tile request's rate, date lists once a second. */
     static final RateLimiter HISTORY_TILES = new RateLimiter(8, 250);
     static final RateLimiter HISTORY_DATES = new RateLimiter(1, 1_000);
+    /** Pings: one every 2 seconds. */
+    static final RateLimiter PINGS = new RateLimiter(1, 2_000);
 
     private ServerHandlers() {
     }
 
     static void reset() {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES, PINGS)) {
             r.forgetAll();
         }
+        PingService.reset();
         InkService.reset();
     }
 
     public static void forget(UUID id) {
         for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
-                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES)) {
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES, PINGS)) {
             r.forget(id);
         }
+        PingService.forget(id);
         InkService.forget(id);
     }
 
@@ -500,6 +504,14 @@ public final class ServerHandlers {
             return;
         }
         za.co.neroland.neromaps.server.layers.CardService.request(p, msg);
+    }
+
+    /** A ping: relayed by {@link PingService} only to mutual live-position sharers; nothing is stored. */
+    public static void ping(Payloads.Ping msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !PINGS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        PingService.ping(p, msg);
     }
 
     public static void cardAction(Payloads.CardAction msg, ServerPlayer p) {

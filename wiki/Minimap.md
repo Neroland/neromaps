@@ -52,6 +52,8 @@ explored ground.
   off with **Lines on minimap**. See [Flow Lines](Flow-Lines).
 - **The Lifeline**, when a mod reports how far you can still travel: a ring at the furthest you can go and still get
   back, the nearest safe point, and a readout line under the map. See [Lifeline](Lifeline).
+- **Located alerts and pings** in your dimension, as a small diamond with a halo, or an arrow on the rim when they are
+  further away. Switch them off with **Alerts on minimap**. See [Located Alerts](Located-Alerts).
 - Markers use colour-blind-safe colours and each kind has its own shape and symbol, so nothing relies on colour alone.
 
 There is **no entity radar** in 0.1.0: mobs, items and other players are never drawn unless a player shares their
@@ -77,5 +79,6 @@ floor beneath it.
 | Open world map | M |
 | New waypoint here (or at the spyglass target) | U |
 | Toggle waypoint beams, cycle preset, open settings | unbound |
+| Ping the block you look at ([pings](Located-Alerts#pings)) | unbound |
 
 All keys can be changed under Controls, in the NeroMaps category.

@@ -87,6 +87,10 @@ public final class MinimapSettings {
     public boolean showRangeRing = true;
     /** Lifeline: the arrow or mark pointing at the nearest safe point, and its distance in the readout. */
     public boolean showSafeArrow = true;
+    /** Located alerts and pings on the minimap (the world map always shows them while the server allows them). */
+    public boolean showAlertsOnMinimap = true;
+    /** One short sound for a new alert or ping, at most one every five seconds. */
+    public boolean alertSound = true;
     /** Layer ids the player turned off on the world map / turned on or off on the minimap (overrides defaults). */
     public final java.util.Set<String> layersOffWorld = new java.util.TreeSet<>();
     public final java.util.Set<String> layersOnWorld = new java.util.TreeSet<>();
@@ -226,6 +230,8 @@ public final class MinimapSettings {
         p.setProperty("animateLines", Boolean.toString(animateLines));
         p.setProperty("showRangeRing", Boolean.toString(showRangeRing));
         p.setProperty("showSafeArrow", Boolean.toString(showSafeArrow));
+        p.setProperty("showAlertsOnMinimap", Boolean.toString(showAlertsOnMinimap));
+        p.setProperty("alertSound", Boolean.toString(alertSound));
         p.setProperty("layersOffWorld", String.join(",", layersOffWorld));
         p.setProperty("layersOnWorld", String.join(",", layersOnWorld));
         p.setProperty("layersOnMinimap", String.join(",", layersOnMinimap));
@@ -276,6 +282,8 @@ public final class MinimapSettings {
         animateLines = bool(p, "animateLines", animateLines);
         showRangeRing = bool(p, "showRangeRing", showRangeRing);
         showSafeArrow = bool(p, "showSafeArrow", showSafeArrow);
+        showAlertsOnMinimap = bool(p, "showAlertsOnMinimap", showAlertsOnMinimap);
+        alertSound = bool(p, "alertSound", alertSound);
         setOf(p, "layersOffWorld", layersOffWorld);
         setOf(p, "layersOnWorld", layersOnWorld);
         setOf(p, "layersOnMinimap", layersOnMinimap);

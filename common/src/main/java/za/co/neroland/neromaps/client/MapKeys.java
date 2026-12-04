@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Key mappings (category {@code key.category.neromaps.neromaps}): M world map, Y toggle minimap,
- * = and - zoom, U new waypoint here; toggle beams, cycle preset and open settings ship unbound. All are rebindable
+ * = and - zoom, U new waypoint here; toggle beams, cycle preset, open settings and ping ship unbound. All are rebindable
  * and every action is safe when unbound. Client only.
  */
 public final class MapKeys {
@@ -31,9 +31,10 @@ public final class MapKeys {
     public static final KeyMapping TOGGLE_BEAMS = key("toggle_beams", InputConstants.UNKNOWN.getValue());
     public static final KeyMapping CYCLE_PRESET = key("cycle_preset", InputConstants.UNKNOWN.getValue());
     public static final KeyMapping OPEN_SETTINGS = key("open_settings", InputConstants.UNKNOWN.getValue());
+    public static final KeyMapping PING = key("ping", InputConstants.UNKNOWN.getValue());
 
     private static final List<KeyMapping> ALL = List.of(WORLD_MAP, TOGGLE_MINIMAP, ZOOM_IN, ZOOM_OUT, NEW_WAYPOINT,
-            TOGGLE_BEAMS, CYCLE_PRESET, OPEN_SETTINGS);
+            TOGGLE_BEAMS, CYCLE_PRESET, OPEN_SETTINGS, PING);
 
     private MapKeys() {
     }

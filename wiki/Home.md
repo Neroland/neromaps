@@ -29,6 +29,8 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Layers](Layers): what each Nero mod puts on the map, and who sees it
 - [Flow Lines](Flow-Lines): ducts, power links and routes, and whether anything is moving along them
 - [Lifeline](Lifeline): how far you can travel and still get back
+- [Located Alerts](Located-Alerts): alerts from your machines where they happened, and pings
+- [Marker Cards](Marker-Cards): details and buttons for a marker on the world map
 - [The 3D Map](The-3D-Map): the companion app's terrain view, and what it is not
 
 **Running a server**

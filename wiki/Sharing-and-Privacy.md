@@ -50,6 +50,13 @@ the `#` (for example `/neromaps unshare 1a2b3c4d`).
 - **Map layers** from other Nero mods show you only your own things, places you belong to, things near you that have no
   owner, and public events. See [Layers](Layers).
 
+## Pings
+
+A [ping](Located-Alerts#pings) marks a spot for 30 seconds on the maps of the players who share live positions with
+you **both ways** (you share yours with them and they share theirs with you), checked each time you ping. It carries
+the spot and your name, nothing else, and nobody else gets it. Ending either share stops your pings reaching that
+player. Pings are never stored. Servers can turn them off with the `pings` policy.
+
 ## Never shown
 
 - Your live position while you sneak, are invisible or are in spectator mode.
