@@ -34,8 +34,11 @@ import za.co.neroland.neromaps.text.NameFilter;
  */
 public final class MapPlayerState extends SavedData {
 
-    /** Bumped on any incompatible change to the stored shape; older files are migrated on load. */
-    public static final int SAVE_VERSION = 1;
+    /**
+     * Bumped on any change to the stored shape; older files are migrated on load. 2 (NeroMaps 1.0) adds each record's
+     * optional {@code measured} map; a version-1 file reads as the same records with nothing measured.
+     */
+    public static final int SAVE_VERSION = 2;
 
     public static final Codec<MapPlayerState> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("version", SAVE_VERSION).forGetter(s -> SAVE_VERSION),
@@ -207,6 +210,27 @@ public final class MapPlayerState extends SavedData {
         return changed;
     }
 
+    /**
+     * Records that {@code player} measured {@code field} around {@code (chunkX, chunkZ)} (Core's {@code FieldMeasured};
+     * radius in chunks, clamped to 0..8). Chunks only: no value, no time. Caps in {@link MeasuredMap}.
+     */
+    public boolean markMeasured(UUID player, String field, String dimension, int chunkX, int chunkZ, int radius) {
+        if (!MeasuredMap.validId(field)) {
+            return false;
+        }
+        PlayerRecord r = players.get(player);
+        boolean changed = record(player).measured.mark(field, dimension, chunkX, chunkZ, radius);
+        if (changed) {
+            setDirty();
+        } else {
+            PlayerRecord now = players.get(player);
+            if (r == null && now != null && now.isEmpty()) {
+                players.remove(player); // refused: keep no empty record
+            }
+        }
+        return changed;
+    }
+
     // --- consent (raw list access for ConsentService) -------------------------------------------------------
 
     List<Grant> grantsOf(UUID player) {
@@ -281,6 +305,8 @@ public final class MapPlayerState extends SavedData {
                 .orElseGet(JsonObject::new));
         JsonArray note = new JsonArray();
         note.add("Live position is never stored. Explored areas are 32 x 32-chunk region bitsets.");
+        note.add("\"measured\" lists, per measured-only field, the chunks you measured as the same region bitsets: "
+                + "no reading and no time.");
         out.add("notes", note);
         return out;
     }

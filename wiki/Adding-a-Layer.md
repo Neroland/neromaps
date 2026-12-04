@@ -119,6 +119,27 @@ or 2 048 polygon vertices across its areas; an area spans at most 16 384 blocks 
 keys, vertex or chunk counts) throw `IllegalArgumentException`; data-derived values (label length, extra details,
 circle radius) are clamped.
 
+## More from Core 1.27.0
+
+Core 1.27.0 adds more to the same API. Each piece is optional, uses the same viewer rule as layers, and NeroMaps asks
+for it only from clients of NeroMaps 1.0 or later and only while the matching [server policy](Server-Policy) key is
+on.
+
+| Piece | What you provide | What NeroMaps does with it |
+|---|---|---|
+| `MapLine` | A line of 2 to 64 points in a layer, written with `sink.line(...)`: directed or not, with a `MapFlow` (flowing, idle, stalled) | Sends it with the layer's other items |
+| Height band | `area.withHeight(minY, maxY)` on any `MapArea` | Sends the band with the area |
+| `MapCard` | `MapMarker.builder(...).card(MapCard.of(moduleId, section).withParam(...).withAction(...))`: one section of your NeroLink module for the thing under the marker, and up to 4 of its actions | Keeps the card on the server. When the player selects the marker, it asks your snapshot provider **as that player** and shows the JSON (up to 16 KiB). An action runs only if the card lists it, through your action handler, which must still check ownership itself (`markerCards`) |
+| Fields (`fields()` + `queryField`) | A `MapFieldInfo` (id, title, unit, range, colour ramp) and per-chunk values for the bounds asked | Shows only chunks the player may see (their fog of war, everything on a public map) (`fields`) |
+| Measured-only field | `withMeasuredOnly(true)`, and `MapEvents.fireMeasured(player, field, dim, chunkX, chunkZ, radius)` when **that player** takes a reading | Records which chunks the player measured (chunks only, no value, no time; at most 16 fields per player) and shows only those, even on a public map |
+| `ranges(viewer)` | Up to 4 `MapRange`s for the viewer's own reach (oxygen, battery, fuel), with safe points they may already see | Asks once a second and sends them when they change; never stored (`ranges`) |
+| `system(viewer)` | A `MapSystem` of bodies (worlds, the viewer's own stations) and links | Answers the player's chart request, merged with other mods' charts; never stored (`systemChart`) |
+| `MapAlerts.raise(player, alert)` | A located alert for the owner or a member of the thing, with a lifetime of 5 to 600 seconds | Passes it to that player's map while they are online; an alert for an offline player is dropped, never queued (`locatedAlerts`) |
+
+A field query, a range query and a chart query count against the same 2 ms budget as your layer query: a slow
+provider is skipped for all of them for its next 10 refreshes. Never put a player's name or UUID in a card parameter,
+a label or an id.
+
 ## Icons and names
 
 Name an icon id; NeroMaps draws it from its shared icon atlas and falls back to `neromaps:generic`, so your mod ships

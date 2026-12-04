@@ -12,17 +12,20 @@ import za.co.neroland.neromaps.config.NeroMapsConfig;
 public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostile, boolean radarPassive,
         boolean radarTamed, boolean radarVehicles, boolean radarItems, boolean radarPlayers, boolean waypointTeleport,
         boolean deathWaypoints, int waypointLimit, boolean publicMap, int exploreRadiusChunks, boolean serverCapture,
-        boolean debugOverlays) {
+        boolean debugOverlays, boolean fields, boolean ranges, boolean systemChart, boolean locatedAlerts,
+        boolean markerCards) {
 
     /** What a client assumes on a server without NeroMaps: its own features allowed, nothing server-side. */
     public static final PolicySnapshot CLIENT_ONLY = new PolicySnapshot(0, true, true, true, true, true, true, false,
-            false, false, 256, false, 8, false, true);
+            false, false, 256, false, 8, false, true, false, false, false, false, false);
 
     /** The controls a policy can lock, each with its explanation key {@code gui.neromaps.locked.<key>}. */
     public enum Feature {
         CAVE_MODE("cave_mode"), RADAR_HOSTILE("radar_category"), RADAR_PASSIVE("radar_category"),
         RADAR_TAMED("radar_category"), RADAR_VEHICLES("radar_category"), RADAR_ITEMS("radar_category"),
-        RADAR_PLAYERS("radar_players"), TELEPORT("teleport"), DEATH_POINTS("death_points"), OVERLAYS("overlays");
+        RADAR_PLAYERS("radar_players"), TELEPORT("teleport"), DEATH_POINTS("death_points"), OVERLAYS("overlays"),
+        FIELDS("fields"), RANGES("ranges"), SYSTEM_CHART("system_chart"), LOCATED_ALERTS("located_alerts"),
+        MARKER_CARDS("marker_cards");
 
         private final String key;
 
@@ -47,7 +50,9 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
                 NeroMapsConfig.radarPassive(), NeroMapsConfig.radarTamed(), NeroMapsConfig.radarVehicles(),
                 NeroMapsConfig.radarItems(), NeroMapsConfig.radarPlayers(), NeroMapsConfig.waypointTeleport(),
                 NeroMapsConfig.deathWaypoints(), NeroMapsConfig.waypointLimit(), NeroMapsConfig.publicMap(),
-                NeroMapsConfig.exploreRadiusChunks(), NeroMapsConfig.serverCapture(), NeroMapsConfig.debugOverlays());
+                NeroMapsConfig.exploreRadiusChunks(), NeroMapsConfig.serverCapture(), NeroMapsConfig.debugOverlays(),
+                NeroMapsConfig.fields(), NeroMapsConfig.ranges(), NeroMapsConfig.systemChart(),
+                NeroMapsConfig.locatedAlerts(), NeroMapsConfig.markerCards());
     }
 
     /** True when the policy allows {@code f}. */
@@ -63,13 +68,34 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
             case TELEPORT -> waypointTeleport;
             case DEATH_POINTS -> deathWaypoints;
             case OVERLAYS -> debugOverlays;
+            case FIELDS -> fields;
+            case RANGES -> ranges;
+            case SYSTEM_CHART -> systemChart;
+            case LOCATED_ALERTS -> locatedAlerts;
+            case MARKER_CARDS -> markerCards;
         };
     }
 
-    /** The booleans packed for the wire, in declaration order. */
+    /**
+     * The protocol-1 constructor (no NeroMaps 1.0 features): everything added in protocol 2 is off.
+     */
+    public PolicySnapshot(int revision, boolean caveMode, boolean radarHostile, boolean radarPassive,
+            boolean radarTamed, boolean radarVehicles, boolean radarItems, boolean radarPlayers,
+            boolean waypointTeleport, boolean deathWaypoints, int waypointLimit, boolean publicMap,
+            int exploreRadiusChunks, boolean serverCapture, boolean debugOverlays) {
+        this(revision, caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
+                waypointTeleport, deathWaypoints, waypointLimit, publicMap, exploreRadiusChunks, serverCapture,
+                debugOverlays, false, false, false, false, false);
+    }
+
+    /**
+     * The booleans packed for the wire, in declaration order. Bits 12 to 16 are protocol 2; a protocol-1 client ignores
+     * them, and a protocol-1 server never sets them.
+     */
     public int flags() {
         boolean[] b = {caveMode, radarHostile, radarPassive, radarTamed, radarVehicles, radarItems, radarPlayers,
-                waypointTeleport, deathWaypoints, publicMap, serverCapture, debugOverlays};
+                waypointTeleport, deathWaypoints, publicMap, serverCapture, debugOverlays, fields, ranges, systemChart,
+                locatedAlerts, markerCards};
         int f = 0;
         for (int i = 0; i < b.length; i++) {
             if (b[i]) {
@@ -83,7 +109,8 @@ public record PolicySnapshot(int revision, boolean caveMode, boolean radarHostil
     public static PolicySnapshot of(int revision, int flags, int waypointLimit, int exploreRadiusChunks) {
         return new PolicySnapshot(revision, bit(flags, 0), bit(flags, 1), bit(flags, 2), bit(flags, 3), bit(flags, 4),
                 bit(flags, 5), bit(flags, 6), bit(flags, 7), bit(flags, 8), waypointLimit, bit(flags, 9),
-                exploreRadiusChunks, bit(flags, 10), bit(flags, 11));
+                exploreRadiusChunks, bit(flags, 10), bit(flags, 11), bit(flags, 12), bit(flags, 13), bit(flags, 14),
+                bit(flags, 15), bit(flags, 16));
     }
 
     private static boolean bit(int f, int i) {

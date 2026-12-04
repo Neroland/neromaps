@@ -73,6 +73,12 @@ public final class MapNetwork {
                 za.co.neroland.neromaps.survival.SurvivalHandlers::deskLabel);
         serverbound(Payloads.SignpostEdit.TYPE, Payloads.SignpostEdit.STREAM_CODEC,
                 za.co.neroland.neromaps.survival.SurvivalHandlers::signpostEdit);
+        // protocol 2 (NeroMaps 1.0); a client sends these only to a server whose hello said 2
+        serverbound(Payloads.ClientHello.TYPE, Payloads.ClientHello.STREAM_CODEC, ServerHandlers::clientHello);
+        serverbound(Payloads.FieldRequest.TYPE, Payloads.FieldRequest.STREAM_CODEC, ServerHandlers::fieldRequest);
+        serverbound(Payloads.SystemRequest.TYPE, Payloads.SystemRequest.STREAM_CODEC, ServerHandlers::systemRequest);
+        serverbound(Payloads.CardRequest.TYPE, Payloads.CardRequest.STREAM_CODEC, ServerHandlers::cardRequest);
+        serverbound(Payloads.CardAction.TYPE, Payloads.CardAction.STREAM_CODEC, ServerHandlers::cardAction);
 
         clientbound(Payloads.Hello.TYPE, Payloads.Hello.STREAM_CODEC, p -> ClientSink.Holder.get().hello(p));
         clientbound(Payloads.Waypoints.TYPE, Payloads.Waypoints.STREAM_CODEC,
@@ -92,6 +98,20 @@ public final class MapNetwork {
         clientbound(Payloads.SignpostOpen.TYPE, Payloads.SignpostOpen.STREAM_CODEC,
                 p -> ClientSink.Holder.get().signpostOpen(p));
         clientbound(Payloads.Export.TYPE, Payloads.Export.STREAM_CODEC, p -> ClientSink.Holder.get().export(p));
+        // protocol 2 (NeroMaps 1.0); the server sends these only to a client that announced 2
+        clientbound(Payloads.LayerDeltaV2.TYPE, Payloads.LayerDeltaV2.STREAM_CODEC,
+                p -> ClientSink.Holder.get().layerDelta(p.asDelta()));
+        clientbound(Payloads.FieldCatalogue.TYPE, Payloads.FieldCatalogue.STREAM_CODEC,
+                p -> ClientSink.Holder.get().fieldCatalogue(p));
+        clientbound(Payloads.FieldData.TYPE, Payloads.FieldData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().fieldData(p));
+        clientbound(Payloads.Ranges.TYPE, Payloads.Ranges.STREAM_CODEC, p -> ClientSink.Holder.get().ranges(p));
+        clientbound(Payloads.SystemChart.TYPE, Payloads.SystemChart.STREAM_CODEC,
+                p -> ClientSink.Holder.get().systemChart(p));
+        clientbound(Payloads.LocatedAlert.TYPE, Payloads.LocatedAlert.STREAM_CODEC,
+                p -> ClientSink.Holder.get().locatedAlert(p));
+        clientbound(Payloads.CardAnswer.TYPE, Payloads.CardAnswer.STREAM_CODEC,
+                p -> ClientSink.Holder.get().cardAnswer(p));
     }
 
     /** Sends to one player; false when the client has no NeroMaps channel. Never throws. */

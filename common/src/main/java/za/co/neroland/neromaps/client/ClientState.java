@@ -44,6 +44,8 @@ public final class ClientState implements ClientSink {
     private boolean serverHasMod;
     private String worldId = "default";
     private PolicySnapshot policy = PolicySnapshot.CLIENT_ONLY;
+    /** Fields, ranges, system chart, alerts and card answers (protocol 2); memory only, cleared on disconnect. */
+    private final ClientExtras extras = new ClientExtras();
     private List<Waypoint> own = List.of();
     private List<DeathPoint> deaths = List.of();
     private List<Payloads.SharedWaypoint> shared = List.of();
@@ -223,6 +225,7 @@ public final class ClientState implements ClientSink {
         sharedTiles.clear();
         sharedEtags.clear();
         WallTiles.clear();
+        extras.clear();
         version++;
     }
 
@@ -236,9 +239,15 @@ public final class ClientState implements ClientSink {
         boolean changed = !id.equals(worldId);
         worldId = id;
         policy = p.policy();
+        extras.hello(p.protocol(), p.policy());
         version++;
         if (changed) {
             ClientMap.reopenStore();
+        }
+        if (p.protocol() >= 2) {
+            // announce our protocol: the server then sends lines, cards, fields, ranges and alerts in the 1.0 form
+            za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
+                    new Payloads.ClientHello(Payloads.Hello.PROTOCOL));
         }
     }
 
@@ -369,6 +378,58 @@ public final class ClientState implements ClientSink {
             }
         }
         version++;
+    }
+
+    @Override
+    public void fieldCatalogue(Payloads.FieldCatalogue p) {
+        attach(Minecraft.getInstance());
+        extras.fieldCatalogue(p);
+    }
+
+    @Override
+    public void fieldData(Payloads.FieldData p) {
+        attach(Minecraft.getInstance());
+        extras.fieldData(p);
+    }
+
+    @Override
+    public void ranges(Payloads.Ranges p) {
+        attach(Minecraft.getInstance());
+        extras.ranges(p);
+    }
+
+    @Override
+    public void systemChart(Payloads.SystemChart p) {
+        attach(Minecraft.getInstance());
+        extras.systemChart(p);
+    }
+
+    @Override
+    public void locatedAlert(Payloads.LocatedAlert p) {
+        attach(Minecraft.getInstance());
+        extras.locatedAlert(p, System.currentTimeMillis());
+    }
+
+    @Override
+    public void cardAnswer(Payloads.CardAnswer p) {
+        attach(Minecraft.getInstance());
+        extras.cardAnswer(p);
+    }
+
+    /** The protocol-2 extras (fields, ranges, system chart, alerts, card answers) this server sent. */
+    public ClientExtras extras() {
+        return extras;
+    }
+
+    /** The lines of the current layer dimension (items of shape {@link Payloads.LayerItem#LINE}). */
+    public List<Payloads.LayerItem> lines() {
+        List<Payloads.LayerItem> out = new ArrayList<>();
+        for (Payloads.LayerItem i : items.values()) {
+            if (i.shape() == Payloads.LayerItem.LINE) {
+                out.add(i);
+            }
+        }
+        return out;
     }
 
     @Override

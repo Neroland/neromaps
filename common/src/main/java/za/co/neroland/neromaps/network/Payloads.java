@@ -27,6 +27,25 @@ public final class Payloads {
     public static final int MAX_LAYER_ITEMS = 2048;
     public static final int MAX_TILE_BYTES = 1 << 20;
     public static final int MAX_TILE_REQUEST = 32;
+    /** Protocol 2: action ids one marker card lists (Core's {@code MapCard.MAX_ACTIONS}). */
+    public static final int MAX_CARD_ACTIONS = 4;
+    /** Highest {@code MapFlow} ordinal (FLOWING, IDLE, STALLED). */
+    public static final int MAX_FLOW = 2;
+    /** Fields in one catalogue (Core allows 8 per provider). */
+    public static final int MAX_FIELDS = 64;
+    /** Chunks in one field answer (Core's {@code MapFieldSink.MAX_CHUNKS_PER_QUERY}). */
+    public static final int MAX_FIELD_CHUNKS = 4096;
+    /** Ranges for one viewer across every provider. */
+    public static final int MAX_RANGES = 32;
+    /** Safe points on one range (Core's {@code MapRange.MAX_SAFE_POINTS}). */
+    public static final int MAX_SAFE_POINTS = 8;
+    /** Bodies and links on one merged system chart. */
+    public static final int MAX_BODIES = 256;
+    public static final int MAX_BODY_LINKS = 512;
+    /** Label arguments carried with a range, body, link or alert label (Core's {@code MapLabel.MAX_ARGS}). */
+    public static final int MAX_LABEL_ARGS = 4;
+    /** Largest marker-card answer, in UTF-8 bytes. */
+    public static final int MAX_CARD_BYTES = 16 * 1024;
 
     private Payloads() {
     }
@@ -84,7 +103,12 @@ public final class Payloads {
 
     /** Sent at login, on dimension change and after {@code /neromaps reload}. */
     public record Hello(String worldId, PolicySnapshot policy, int protocol) implements CustomPacketPayload {
-        public static final int PROTOCOL = 1;
+        /**
+         * 2 (NeroMaps 1.0): lines, height bands, cards, fields, ranges, the system chart and located alerts. A client
+         * answers a hello of 2 or more with {@link ClientHello}; until it does, the server sends it protocol-1
+         * payloads only, and a client never sends a protocol-2 request to a server that said 1.
+         */
+        public static final int PROTOCOL = 2;
         public static final Type<Hello> TYPE = Wire.type("hello");
         public static final StreamCodec<FriendlyByteBuf, Hello> STREAM_CODEC = StreamCodec.of(
                 (b, p) -> {
@@ -263,12 +287,61 @@ public final class Payloads {
     }
 
     /**
-     * One map item as the client draws it: a marker (point) or an area outline. {@code shape} 0 marker, 1 rect
-     * {x0,z0,x1,z1}, 2 circle {cx,cz,r}, 3 chunk list {packed pairs}, 4 polygon {x,z,...}. Labels are already resolved
-     * to a lang key (or literal) with arguments.
+     * One map item as the client draws it: a marker (point), an area outline or a line. {@code shape} 0 marker, 1 rect
+     * {x0,z0,x1,z1}, 2 circle {cx,cz,r}, 3 chunk list {packed pairs}, 4 polygon {x,z,...}, 5 line {x,z,...} (protocol
+     * 2). Labels are already resolved to a lang key (or literal) with arguments.
+     *
+     * <p>Protocol 2 adds an area's optional height band ({@code hasHeight}, {@code minY}, {@code maxY}), a line's
+     * {@code directed} flag and {@code flow} ({@code MapFlow} ordinal), and for a marker whether it has a card and which
+     * action ids that card offers. The card's module, section and parameters stay on the server. {@link #write} is the
+     * protocol-1 form (none of these, and never a line); {@link #writeExt} the protocol-2 form.
      */
     public record LayerItem(String layer, String id, int shape, int x, int y, int z, String icon, String label,
-            boolean literal, List<String> args, int argb, int fill, int border, int[] coords, String badge) {
+            boolean literal, List<String> args, int argb, int fill, int border, int[] coords, String badge,
+            boolean hasHeight, int minY, int maxY, boolean directed, int flow, boolean card, List<String> cardActions) {
+
+        public static final int MARKER = 0;
+        public static final int LINE = 5;
+
+        public LayerItem {
+            cardActions = cardActions == null ? List.of() : List.copyOf(cardActions);
+            flow = Math.max(0, Math.min(MAX_FLOW, flow));
+        }
+
+        /** A protocol-1 item: no height band, no line, no card. */
+        public LayerItem(String layer, String id, int shape, int x, int y, int z, String icon, String label,
+                boolean literal, List<String> args, int argb, int fill, int border, int[] coords, String badge) {
+            this(layer, id, shape, x, y, z, icon, label, literal, args, argb, fill, border, coords, badge, false, 0, 0,
+                    false, 0, false, List.of());
+        }
+
+        static void writeExt(FriendlyByteBuf b, LayerItem i) {
+            write(b, i);
+            b.writeByte((i.hasHeight ? 1 : 0) | (i.directed ? 2 : 0) | (i.card ? 4 : 0));
+            if (i.hasHeight) {
+                b.writeVarInt(i.minY);
+                b.writeVarInt(i.maxY);
+            }
+            b.writeByte(i.flow);
+            if (i.card) {
+                Wire.strings(b, i.cardActions, MAX_CARD_ACTIONS);
+            }
+        }
+
+        static LayerItem readExt(FriendlyByteBuf b) {
+            LayerItem base = read(b, LINE);
+            int f = b.readByte();
+            boolean height = (f & 1) != 0;
+            int minY = height ? b.readVarInt() : 0;
+            int maxY = height ? b.readVarInt() : 0;
+            int flow = Wire.ordinal(b, MAX_FLOW + 1);
+            boolean card = (f & 4) != 0;
+            List<String> actions = card ? Wire.strings(b, MAX_CARD_ACTIONS) : List.of();
+            return new LayerItem(base.layer, base.id, base.shape, base.x, base.y, base.z, base.icon, base.label,
+                    base.literal, base.args, base.argb, base.fill, base.border, base.coords, base.badge, height,
+                    Math.min(minY, maxY), Math.max(minY, maxY), (f & 2) != 0, flow, card, actions);
+        }
+
         static void write(FriendlyByteBuf b, LayerItem i) {
             Wire.string(b, i.layer);
             Wire.string(b, i.id);
@@ -292,9 +365,13 @@ public final class Payloads {
         }
 
         static LayerItem read(FriendlyByteBuf b) {
+            return read(b, 4);
+        }
+
+        private static LayerItem read(FriendlyByteBuf b, int maxShape) {
             String layer = Wire.string(b);
             String id = Wire.string(b);
-            int shape = Math.max(0, Math.min(4, b.readByte()));
+            int shape = Math.max(0, Math.min(maxShape, b.readByte()));
             int x = b.readVarInt();
             int y = b.readVarInt();
             int z = b.readVarInt();
@@ -327,7 +404,9 @@ public final class Payloads {
             return o instanceof LayerItem i && i.shape == shape && i.x == x && i.y == y && i.z == z
                     && i.argb == argb && i.fill == fill && i.border == border && i.literal == literal
                     && i.layer.equals(layer) && i.id.equals(id) && i.icon.equals(icon) && i.label.equals(label)
-                    && i.args.equals(args) && java.util.Arrays.equals(i.coords, coords) && i.badge.equals(badge);
+                    && i.args.equals(args) && java.util.Arrays.equals(i.coords, coords) && i.badge.equals(badge)
+                    && i.hasHeight == hasHeight && i.minY == minY && i.maxY == maxY && i.directed == directed
+                    && i.flow == flow && i.card == card && i.cardActions.equals(cardActions);
         }
 
         @Override
@@ -357,6 +436,49 @@ public final class Payloads {
 
         @Override
         public Type<LayerDelta> type() {
+            return TYPE;
+        }
+
+        /** The protocol-1 form of this delta: lines left out (a protocol-1 client cannot tell them from polygons). */
+        public LayerDelta legacy() {
+            List<LayerItem> kept = new java.util.ArrayList<>(upserts.size());
+            for (LayerItem i : upserts) {
+                if (i.shape() != LayerItem.LINE) {
+                    kept.add(i);
+                }
+            }
+            return new LayerDelta(dimension, reset, kept, removed);
+        }
+    }
+
+    /**
+     * {@link LayerDelta} in the protocol-2 item form ({@link LayerItem#writeExt}): lines, height bands and card flags.
+     * Sent only to a client that announced protocol 2 ({@link ClientHello}); everyone else gets {@link LayerDelta}.
+     */
+    public record LayerDeltaV2(String dimension, boolean reset, List<LayerItem> upserts, List<String> removed)
+            implements CustomPacketPayload {
+        public static final Type<LayerDeltaV2> TYPE = Wire.type("layer_delta_v2");
+        public static final StreamCodec<FriendlyByteBuf, LayerDeltaV2> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.dimension);
+                    b.writeBoolean(p.reset);
+                    Wire.list(b, p.upserts, MAX_LAYER_ITEMS, LayerItem::writeExt);
+                    Wire.strings(b, p.removed, MAX_LAYER_ITEMS);
+                },
+                b -> new LayerDeltaV2(Wire.string(b), b.readBoolean(),
+                        Wire.list(b, MAX_LAYER_ITEMS, LayerItem::readExt), Wire.strings(b, MAX_LAYER_ITEMS)));
+
+        public static LayerDeltaV2 of(LayerDelta d) {
+            return new LayerDeltaV2(d.dimension(), d.reset(), d.upserts(), d.removed());
+        }
+
+        /** The same changes as a {@link LayerDelta}, for the one client sink method. */
+        public LayerDelta asDelta() {
+            return new LayerDelta(dimension, reset, upserts, removed);
+        }
+
+        @Override
+        public Type<LayerDeltaV2> type() {
             return TYPE;
         }
     }
@@ -446,6 +568,359 @@ public final class Payloads {
 
         @Override
         public Type<Export> type() {
+            return TYPE;
+        }
+    }
+
+    // --- protocol 2 (NeroMaps 1.0): sent only to a client that announced protocol 2 -----------------------------
+
+    /** A label as the client resolves it: a lang key (or literal) with arguments, or empty for none. */
+    public record Label(String text, boolean literal, List<String> args) {
+        public static final Label NONE = new Label("", false, List.of());
+
+        public Label {
+            text = text == null ? "" : text;
+            args = args == null ? List.of() : List.copyOf(args);
+        }
+
+        static void write(FriendlyByteBuf b, Label l) {
+            Wire.string(b, l.text);
+            b.writeBoolean(l.literal);
+            Wire.strings(b, l.args, MAX_LABEL_ARGS);
+        }
+
+        static Label read(FriendlyByteBuf b) {
+            return new Label(Wire.string(b), b.readBoolean(), Wire.strings(b, MAX_LABEL_ARGS));
+        }
+    }
+
+    /** One field (heat map) the server offers: Core's {@code MapFieldInfo} without its id namespace rules. */
+    public record FieldInfo(String id, String titleKey, String unitKey, float min, float max, int ramp,
+            boolean measuredOnly, int schema) {
+        /** Highest {@code MapFieldInfo.Ramp} ordinal (HEAT, TOXIC, RADIATION, RESOURCE, GROWTH). */
+        public static final int MAX_RAMP = 4;
+
+        static void write(FriendlyByteBuf b, FieldInfo f) {
+            Wire.string(b, f.id);
+            Wire.string(b, f.titleKey);
+            Wire.string(b, f.unitKey);
+            b.writeFloat(f.min);
+            b.writeFloat(f.max);
+            b.writeByte(f.ramp);
+            b.writeBoolean(f.measuredOnly);
+            b.writeVarInt(f.schema);
+        }
+
+        static FieldInfo read(FriendlyByteBuf b) {
+            String id = Wire.string(b);
+            String title = Wire.string(b);
+            String unit = Wire.string(b);
+            float min = b.readFloat();
+            float max = b.readFloat();
+            int ramp = Wire.ordinal(b, MAX_RAMP + 1);
+            boolean measured = b.readBoolean();
+            int schema = Math.max(1, b.readVarInt());
+            if (!Float.isFinite(min) || !Float.isFinite(max) || !(min < max)) {
+                throw new IllegalArgumentException("bad field range");
+            }
+            return new FieldInfo(id, title, unit, min, max, ramp, measured, schema);
+        }
+    }
+
+    /** The fields this server offers (empty while the {@code fields} policy is off). Replaces the last one. */
+    public record FieldCatalogue(List<FieldInfo> fields) implements CustomPacketPayload {
+        public static final Type<FieldCatalogue> TYPE = Wire.type("field_catalogue");
+        public static final StreamCodec<FriendlyByteBuf, FieldCatalogue> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> Wire.list(b, p.fields, MAX_FIELDS, FieldInfo::write),
+                b -> new FieldCatalogue(Wire.list(b, MAX_FIELDS, FieldInfo::read)));
+
+        @Override
+        public Type<FieldCatalogue> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * The answer to one {@link FieldRequest}: values for the chunks of the asked bounds that the viewer may see (fog of
+     * war, and for a measured-only field the chunks they measured). A chunk that is absent shows nothing. {@code chunks}
+     * are packed {@code (z << 32) | (x & 0xFFFFFFFF)}; {@code seq} echoes the request.
+     */
+    public record FieldData(int seq, String field, String dimension, long[] chunks, float[] values, boolean truncated)
+            implements CustomPacketPayload {
+        public static final Type<FieldData> TYPE = Wire.type("field_data");
+        public static final StreamCodec<FriendlyByteBuf, FieldData> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeVarInt(p.seq);
+                    Wire.string(b, p.field);
+                    Wire.string(b, p.dimension);
+                    int n = Math.min(MAX_FIELD_CHUNKS, Math.min(p.chunks.length, p.values.length));
+                    b.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        b.writeLong(p.chunks[i]);
+                        b.writeFloat(p.values[i]);
+                    }
+                    b.writeBoolean(p.truncated);
+                },
+                b -> {
+                    int seq = b.readVarInt();
+                    String field = Wire.string(b);
+                    String dim = Wire.string(b);
+                    int n = b.readVarInt();
+                    if (n < 0 || n > MAX_FIELD_CHUNKS || n > b.readableBytes() / 12) {
+                        throw new IllegalArgumentException("too many field chunks: " + n);
+                    }
+                    long[] c = new long[n];
+                    float[] v = new float[n];
+                    for (int i = 0; i < n; i++) {
+                        c[i] = b.readLong();
+                        v[i] = b.readFloat();
+                    }
+                    return new FieldData(seq, field, dim, c, v, b.readBoolean());
+                });
+
+        public static long pack(int chunkX, int chunkZ) {
+            return ((long) chunkZ << 32) | (chunkX & 0xFFFFFFFFL);
+        }
+
+        public static int chunkX(long packed) {
+            return (int) packed;
+        }
+
+        public static int chunkZ(long packed) {
+            return (int) (packed >> 32);
+        }
+
+        @Override
+        public Type<FieldData> type() {
+            return TYPE;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof FieldData d && d.seq == seq && d.truncated == truncated && d.field.equals(field)
+                    && d.dimension.equals(dimension) && java.util.Arrays.equals(d.chunks, chunks)
+                    && java.util.Arrays.equals(d.values, values);
+        }
+
+        @Override
+        public int hashCode() {
+            return (field.hashCode() * 31 + seq) * 31 + java.util.Arrays.hashCode(chunks);
+        }
+
+        @Override
+        public String toString() {
+            return "FieldData[" + field + ", " + chunks.length + "]";
+        }
+    }
+
+    /**
+     * One travel range for the receiving player, centred on them by the client (no position travels). {@code safe} are
+     * x,z pairs of places to top up that the viewer is already entitled to see.
+     */
+    public record RangeInfo(String id, String dimension, int reach, int warn, String icon, Label label, int argb,
+            int[] safe) {
+        static void write(FriendlyByteBuf b, RangeInfo r) {
+            Wire.string(b, r.id);
+            Wire.string(b, r.dimension);
+            b.writeVarInt(r.reach);
+            b.writeVarInt(r.warn);
+            Wire.string(b, r.icon);
+            Label.write(b, r.label);
+            b.writeInt(r.argb);
+            int n = Math.min(MAX_SAFE_POINTS, r.safe.length / 2);
+            b.writeVarInt(n);
+            for (int i = 0; i < n * 2; i++) {
+                b.writeVarInt(r.safe[i]);
+            }
+        }
+
+        static RangeInfo read(FriendlyByteBuf b) {
+            String id = Wire.string(b);
+            String dim = Wire.string(b);
+            int reach = Math.max(0, b.readVarInt());
+            int warn = Math.max(0, Math.min(reach, b.readVarInt()));
+            String icon = Wire.string(b);
+            Label label = Label.read(b);
+            int argb = b.readInt();
+            int n = b.readVarInt();
+            if (n < 0 || n > MAX_SAFE_POINTS) {
+                throw new IllegalArgumentException("too many safe points: " + n);
+            }
+            int[] safe = new int[n * 2];
+            for (int i = 0; i < safe.length; i++) {
+                safe[i] = b.readVarInt();
+            }
+            return new RangeInfo(id, dim, reach, warn, icon, label, argb, safe);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof RangeInfo r && r.reach == reach && r.warn == warn && r.argb == argb && r.id.equals(id)
+                    && r.dimension.equals(dimension) && r.icon.equals(icon) && r.label.equals(label)
+                    && java.util.Arrays.equals(r.safe, safe);
+        }
+
+        @Override
+        public int hashCode() {
+            return ((id.hashCode() * 31 + reach) * 31 + warn) * 31 + java.util.Arrays.hashCode(safe);
+        }
+
+        @Override
+        public String toString() {
+            return "RangeInfo[" + id + "]";
+        }
+    }
+
+    /** The receiving player's travel ranges, replacing the last (sent when they change, at most once a second). */
+    public record Ranges(List<RangeInfo> ranges) implements CustomPacketPayload {
+        public static final Type<Ranges> TYPE = Wire.type("ranges");
+        public static final StreamCodec<FriendlyByteBuf, Ranges> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> Wire.list(b, p.ranges, MAX_RANGES, RangeInfo::write),
+                b -> new Ranges(Wire.list(b, MAX_RANGES, RangeInfo::read)));
+
+        @Override
+        public Type<Ranges> type() {
+            return TYPE;
+        }
+    }
+
+    /** One body on the system chart; {@code dimension} and {@code parent} are empty for none. */
+    public record Body(String id, String dimension, String parent, int orbit, int size, int kind, String icon,
+            Label label, boolean visited) {
+        /** Highest {@code MapBody.Kind} ordinal (STAR, PLANET, MOON, STATION, OTHER). */
+        public static final int MAX_KIND = 4;
+
+        static void write(FriendlyByteBuf b, Body o) {
+            Wire.string(b, o.id);
+            Wire.string(b, o.dimension);
+            Wire.string(b, o.parent);
+            b.writeByte(o.orbit);
+            b.writeByte(o.size);
+            b.writeByte(o.kind);
+            Wire.string(b, o.icon);
+            Label.write(b, o.label);
+            b.writeBoolean(o.visited);
+        }
+
+        static Body read(FriendlyByteBuf b) {
+            return new Body(Wire.string(b), Wire.string(b), Wire.string(b), Math.max(0, Math.min(63, b.readByte())),
+                    Math.max(1, Math.min(16, b.readByte())), Wire.ordinal(b, MAX_KIND + 1), Wire.string(b),
+                    Label.read(b), b.readBoolean());
+        }
+    }
+
+    /** One link between two bodies on the system chart. */
+    public record BodyLink(String id, String from, String to, int flow, boolean directed, Label label, int argb) {
+        static void write(FriendlyByteBuf b, BodyLink l) {
+            Wire.string(b, l.id);
+            Wire.string(b, l.from);
+            Wire.string(b, l.to);
+            b.writeByte(l.flow);
+            b.writeBoolean(l.directed);
+            Label.write(b, l.label);
+            b.writeInt(l.argb);
+        }
+
+        static BodyLink read(FriendlyByteBuf b) {
+            return new BodyLink(Wire.string(b), Wire.string(b), Wire.string(b), Wire.ordinal(b, MAX_FLOW + 1),
+                    b.readBoolean(), Label.read(b), b.readInt());
+        }
+    }
+
+    /** The answer to a {@link SystemRequest}: every provider's system chart for this viewer, merged. */
+    public record SystemChart(List<Body> bodies, List<BodyLink> links) implements CustomPacketPayload {
+        public static final Type<SystemChart> TYPE = Wire.type("system_chart");
+        public static final StreamCodec<FriendlyByteBuf, SystemChart> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.list(b, p.bodies, MAX_BODIES, Body::write);
+                    Wire.list(b, p.links, MAX_BODY_LINKS, BodyLink::write);
+                },
+                b -> new SystemChart(Wire.list(b, MAX_BODIES, Body::read), Wire.list(b, MAX_BODY_LINKS, BodyLink::read)));
+
+        @Override
+        public Type<SystemChart> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A located alert raised to the receiving player (owner or member of the thing), or its clear. The position is the
+     * thing's. {@code severity} is the {@code LinkAlert.Severity} ordinal; {@code ttlSeconds} 5 to 600. A clear carries
+     * only module and id.
+     */
+    public record LocatedAlert(boolean clear, String id, String module, int severity, String dimension, int x, int y,
+            int z, String icon, Label label, int ttlSeconds) implements CustomPacketPayload {
+        public static final int MAX_SEVERITY = 2;
+        public static final int MIN_TTL = 5;
+        public static final int MAX_TTL = 600;
+        public static final Type<LocatedAlert> TYPE = Wire.type("located_alert");
+        public static final StreamCodec<FriendlyByteBuf, LocatedAlert> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeBoolean(p.clear);
+                    Wire.string(b, p.id);
+                    Wire.string(b, p.module);
+                    if (!p.clear) {
+                        b.writeByte(p.severity);
+                        Wire.string(b, p.dimension);
+                        b.writeVarInt(p.x);
+                        b.writeVarInt(p.y);
+                        b.writeVarInt(p.z);
+                        Wire.string(b, p.icon);
+                        Label.write(b, p.label);
+                        b.writeVarInt(p.ttlSeconds);
+                    }
+                },
+                b -> {
+                    boolean clear = b.readBoolean();
+                    String id = Wire.string(b);
+                    String module = Wire.string(b);
+                    if (clear) {
+                        return cleared(module, id);
+                    }
+                    return new LocatedAlert(false, id, module, Wire.ordinal(b, MAX_SEVERITY + 1), Wire.string(b),
+                            b.readVarInt(), b.readVarInt(), b.readVarInt(), Wire.string(b), Label.read(b),
+                            Math.max(MIN_TTL, Math.min(MAX_TTL, b.readVarInt())));
+                });
+
+        public static LocatedAlert cleared(String module, String id) {
+            return new LocatedAlert(true, id, module, 0, "", 0, 0, 0, "", Label.NONE, 0);
+        }
+
+        /** The client's identity for an alert: module and id. */
+        public String key() {
+            return module + "|" + id;
+        }
+
+        @Override
+        public Type<LocatedAlert> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * The answer to a {@link CardRequest}: the link module section's JSON for this viewer ({@code ok}), or a lang key
+     * saying why not. The JSON is what that module already shows this player in the app, and nothing more.
+     */
+    public record CardAnswer(String layer, String marker, boolean ok, String json, String errorKey)
+            implements CustomPacketPayload {
+        public static final Type<CardAnswer> TYPE = Wire.type("card_answer");
+        public static final StreamCodec<FriendlyByteBuf, CardAnswer> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.layer);
+                    Wire.string(b, p.marker);
+                    b.writeBoolean(p.ok);
+                    Wire.text(b, p.json, MAX_CARD_BYTES);
+                    Wire.string(b, p.errorKey);
+                },
+                b -> new CardAnswer(Wire.string(b), Wire.string(b), b.readBoolean(), Wire.text(b, MAX_CARD_BYTES),
+                        Wire.string(b)));
+
+        public static CardAnswer failed(String layer, String marker, String errorKey) {
+            return new CardAnswer(layer, marker, false, "", errorKey);
+        }
+
+        @Override
+        public Type<CardAnswer> type() {
             return TYPE;
         }
     }
@@ -583,6 +1058,89 @@ public final class Payloads {
         @Override
         public String toString() {
             return "TileRequest[" + tiles.length + "]";
+        }
+    }
+
+
+    // --- protocol 2 (NeroMaps 1.0): sent only to a server whose hello said protocol 2 ----------------------------
+
+    /** The client's answer to a hello of protocol 2 or more: the protocol it speaks. */
+    public record ClientHello(int protocol) implements CustomPacketPayload {
+        public static final Type<ClientHello> TYPE = Wire.type("client_hello");
+        public static final StreamCodec<FriendlyByteBuf, ClientHello> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.protocol), b -> new ClientHello(b.readVarInt()));
+
+        @Override
+        public Type<ClientHello> type() {
+            return TYPE;
+        }
+    }
+
+    /** Values of one field over block bounds of one dimension (clamped and cut to what the sender may see). */
+    public record FieldRequest(int seq, String field, String dimension, int minX, int minZ, int maxX, int maxZ)
+            implements CustomPacketPayload {
+        public static final Type<FieldRequest> TYPE = Wire.type("field_request");
+        public static final StreamCodec<FriendlyByteBuf, FieldRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeVarInt(p.seq);
+                    Wire.string(b, p.field);
+                    Wire.string(b, p.dimension);
+                    b.writeVarInt(p.minX);
+                    b.writeVarInt(p.minZ);
+                    b.writeVarInt(p.maxX);
+                    b.writeVarInt(p.maxZ);
+                },
+                b -> new FieldRequest(b.readVarInt(), Wire.string(b), Wire.string(b), b.readVarInt(), b.readVarInt(),
+                        b.readVarInt(), b.readVarInt()));
+
+        @Override
+        public Type<FieldRequest> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks for the sender's system chart. */
+    public record SystemRequest(int seq) implements CustomPacketPayload {
+        public static final Type<SystemRequest> TYPE = Wire.type("system_request");
+        public static final StreamCodec<FriendlyByteBuf, SystemRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> b.writeVarInt(p.seq), b -> new SystemRequest(b.readVarInt()));
+
+        @Override
+        public Type<SystemRequest> type() {
+            return TYPE;
+        }
+    }
+
+    /** Asks for the card of a marker the server last sent the sender (by layer and marker id only). */
+    public record CardRequest(String layer, String marker) implements CustomPacketPayload {
+        public static final Type<CardRequest> TYPE = Wire.type("card_request");
+        public static final StreamCodec<FriendlyByteBuf, CardRequest> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.layer);
+                    Wire.string(b, p.marker);
+                },
+                b -> new CardRequest(Wire.string(b), Wire.string(b)));
+
+        @Override
+        public Type<CardRequest> type() {
+            return TYPE;
+        }
+    }
+
+    /** Runs one action listed on such a card, as the sender; the result comes back as a {@link Notice}. */
+    public record CardAction(String layer, String marker, String action) implements CustomPacketPayload {
+        public static final Type<CardAction> TYPE = Wire.type("card_action");
+        public static final StreamCodec<FriendlyByteBuf, CardAction> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    Wire.string(b, p.layer);
+                    Wire.string(b, p.marker);
+                    Wire.string(b, p.action);
+                },
+                b -> new CardAction(Wire.string(b), Wire.string(b), Wire.string(b)));
+
+        @Override
+        public Type<CardAction> type() {
+            return TYPE;
         }
     }
 

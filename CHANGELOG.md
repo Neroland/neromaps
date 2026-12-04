@@ -6,6 +6,38 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The groundwork for Neroland Core 1.27.0's map additions, on the server and in the client's memory (nothing draws
+  them yet): lines and area height bands in layers, marker cards, fields (heat maps), travel ranges, the system chart
+  and located alerts.
+- Fields: the server offers every registered field and answers a client's request for one field over the bounds it
+  views, cut to the chunks that player may see (their fog of war, or everything on a public map). For a field a player
+  must measure, the answer is also cut to the chunks they measured themselves.
+- Measured fields: when a mod reports that a player took a reading, NeroMaps records which chunks it covered in that
+  player's own record (chunks only: no value, no time; at most 16 fields per player). `/neromaps export`, Core's
+  `/neroland data exportme` summary, erasure and retention cover it. The player store's schema version is now 2; worlds
+  saved by earlier versions load unchanged.
+- Marker cards: a selected marker can show one section of a mod's NeroLink module, asked on the server as that player,
+  and the actions the card lists. The card itself stays on the server; answers are capped at 16 KiB.
+- Travel ranges once a second while they change, the system chart on request and located alerts to an online
+  owner. None of them is stored.
+- Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
+  `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
+
+### Fixed
+
+- Player records loaded without an explored map no longer share one empty map in memory, so exploring could not
+  spill into another such record before the next save.
+
+### Changed
+
+- Requires Neroland Core 1.27.0. The NeoForge, Forge 26.3 and Fabric API pins follow Core's.
+- Network protocol 2. A NeroMaps 1.0 client announces itself after the server's hello; older clients keep getting the
+  protocol-1 payloads (without lines, cards, fields, ranges, the chart or alerts). On Forge before 1.20.5 and NeoForge
+  1.20.2 and 1.20.3, whose channels number messages by position, the channel version is now 2, so client and server
+  need matching NeroMaps versions there.
+
 ## [0.4.3] - 2026-12-03
 
 ### Changed

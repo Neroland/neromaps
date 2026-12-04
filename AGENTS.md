@@ -6,7 +6,7 @@ NeroMaps is the minimap and world-map mod of the Neroland mod family, built on *
 the heart of the mod and is on by default; the world map, waypoints, sharing and the companion-app map follow.
 It has to be performant, highly customisable, and show features from the other Nero mods.
 
-**Status: 0.1.0-beta.3 (untagged): a fix release for the NeoForge first-tick crash, on top of 0.1.0-beta.2 (released 2026-11-17, commit `a950c5c`). Requires Core 1.19.0.** The client map engine (minimap, world map, caches),
+**Status: 0.1.0-beta.3 (untagged): a fix release for the NeoForge first-tick crash, on top of 0.1.0-beta.2 (released 2026-11-17, commit `a950c5c`). Requires Core 1.27.0.** The client map engine (minimap, world map, caches),
 waypoints with the one player store, server policy and sync, the `neromaps:main` payloads, server commands, the
 Waypoint Compass, server terrain capture with fog of war, consent-only sharing, and the consumer side of Core's map
 layer API, the survival blocks and screens, compliance (erasure, `/neromaps export`, retention) and the `neromaps`
@@ -32,10 +32,10 @@ Common packages so far:
 | `config` | `NeroMapsConfig` (Core `ConfigSchema`, file `config/neromaps.properties`: `telemetryEnabled`, every server policy key, server-only capture tuning, `nameDenyList`) |
 | `policy` | `PolicySnapshot` (the policy as one value; wire flags; lock explanation keys) |
 | `text` | `NameFilter` (the one filter and 32-character limit for waypoint names and, later, signpost labels) |
-| `store` | The one player store: `MapPlayerState` (`neromaps:players`, schema-versioned codec), `PlayerRecord`, `Waypoint`, `DeathPoint`, `ExploredMap` (region bitsets), `Grant`, `ShareRequest`, `ShareScope`, `ConsentLedger` (offer / accept / decline / revoke rules), `PlayerStore` (recovery-guarded access, eraser) |
+| `store` | The one player store: `MapPlayerState` (`neromaps:players`, schema-versioned codec), `PlayerRecord`, `Waypoint`, `DeathPoint`, `ExploredMap` (region bitsets), `MeasuredMap` (per measured-only field, the chunks a player measured; schema 2), `Grant`, `ShareRequest`, `ShareScope`, `ConsentLedger` (offer / accept / decline / revoke rules), `PlayerStore` (recovery-guarded access, eraser) |
 | `fog` | `Visibility` (own + granted explored maps, public map), `TileMask` (per-chunk mask, masked tile, mixed etag) |
 | `network` | `MapNetwork` (payload registry, channel `neromaps:main`), `Payloads`, `Wire`, `RateLimiter`, `ClientSink` |
-| `server` | `MapServer` (tick-driven sessions, exploration, deaths, live positions, hello), `ServerHandlers` (validated intents), `WorldId`; `server.tiles` (capture: `DirtyMarks`, `CaptureLoop`, `CaptureBudget`, `ChunkAccess`/`LevelChunkAccess` (`getChunkNow` only), `ServerChunkSnapshot`, `ServerTileStore`, `CaptureService`, `TileService`, `CapturePerf`); `server.layers` (`LayerService`, `LayerItems`: the Core map API consumer) |
+| `server` | `MapServer` (tick-driven sessions, exploration, deaths, live positions, hello), `ServerHandlers` (validated intents), `WorldId`; `server.tiles` (capture: `DirtyMarks`, `CaptureLoop`, `CaptureBudget`, `ChunkAccess`/`LevelChunkAccess` (`getChunkNow` only), `ServerChunkSnapshot`, `ServerTileStore`, `CaptureService`, `TileService`, `CapturePerf`); `server.layers` (`LayerService`, `LayerItems`: the Core map API consumer; protocol 2: `FieldService` + `FieldCut` (fields, cut to fog of war and own readings), `RangeService`, `SystemService`, `AlertService`, `CardService` (marker cards through Core's link registry, as the viewer)); none of the protocol-2 data but the measured chunks is stored |
 | `command` | `MapCommands` (the server `/neromaps` root) |
 | `item` | `WaypointCompassItem` |
 | `telemetry` | `NeroMapsTelemetry` (opt-out Sentry, EU DSN), `SentryLogAppender`, `ForeignMixinFailure` |
@@ -50,7 +50,7 @@ Common packages so far:
 | `cache` | `TileDiskCache` (per server/world/dimension, size cap, LRU, atomic writes) |
 | `settings` | `MinimapSettings` (`config/neromaps-client.properties`, client preferences only) |
 | `perf` | `PerfCounters`, `AllocationMeter` (behind `/neromaps perf`) |
-| `client` | Minecraft-facing client: `ClientMap` (chunk polling, dirty marks, scan worker), `ClientState` (everything from the server, memory only), `ClientWaypoints` (key U, spyglass marking, temporary waypoints), `ChunkSnapshot`, `ColourTables` (reload listener), `MapKeys`, `Readouts`, `ClientCommands` (`/neromaps-client perf`); `client.hud` (`MinimapHud`, `WaypointHud`, `MinimapGuiState`, `PerfOverlay`), `client.screen` (`WorldMapScreen` with the layer and waypoint panels, `WaypointEditScreen`), `client.texture` (`MapTexture` holds every upload `//?`, `WorldMapTextures`) |
+| `client` | Minecraft-facing client: `ClientMap` (chunk polling, dirty marks, scan worker), `ClientState` (everything from the server, memory only), `ClientExtras` (protocol-2 fields, ranges, system chart, alerts, card answers; memory only), `ClientWaypoints` (key U, spyglass marking, temporary waypoints), `ChunkSnapshot`, `ColourTables` (reload listener), `MapKeys`, `Readouts`, `ClientCommands` (`/neromaps-client perf`); `client.hud` (`MinimapHud`, `WaypointHud`, `MinimapGuiState`, `PerfOverlay`), `client.screen` (`WorldMapScreen` with the layer and waypoint panels, `WaypointEditScreen`), `client.texture` (`MapTexture` holds every upload `//?`, `WorldMapTextures`) |
 | `mixin` | `ClientLevelBlockMixin` (client block-change dirty marks), `ServerLevelBlockMixin` (server capture dirty marks), `GuiGraphicsAccessor` (1.21.6-1.21.11 only, in the non-required `neromaps-gui.mixins.json` overlay) |
 
 **Commands.** The server owns `/neromaps` (`waypoint`, `share`, `unshare`, `privacy`, `policy`, `reload`, `perf`).

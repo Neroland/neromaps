@@ -24,6 +24,11 @@ read through Neroland Core's corrupt-file recovery. For each player it holds onl
 - **Your explored map** (fog of war): which 16 x 16-block chunks you have been near, as one bit per chunk, grouped
   in 32 x 32-chunk regions. It has no times and no order, so it is not a trail. At most `maxExploredRegions`
   (default 4096) regions per dimension are recorded.
+- **Where you measured a field** (NeroMaps 1.0): some mods offer a map field you only see where you took a reading
+  yourself (radiation from a Geiger counter, for instance). For each such field, NeroMaps records which chunks your
+  reading covered, as the same one-bit-per-chunk regions as the explored map: no reading, no value, no time, no order.
+  At most 16 fields per player and 1024 regions per field and dimension. It is recorded only while the `fields`
+  policy is on, and it is part of your record, so export, erasure and retention below cover it.
 - **Consent lists**: the shares you gave (what, and to whom, by their UUID) and the share requests waiting for you
   (who offered what, a random request id and the day it was made). Requests expire after 7 days.
 - **Two privacy toggles**: death points on or off, and whether you accept share requests at all.
@@ -36,6 +41,15 @@ Temporary waypoints stay in your client's memory and are gone when you log out. 
 
 The world also gets `neromaps_world.dat`, a random id for the save (so your client keeps separate map caches for
 separate worlds on one server). It identifies the world, not anyone.
+
+### Never stored: ranges, the system chart, alerts and marker cards
+
+Your travel ranges, your system chart, located alerts (a stalled duct, a hot reactor) and marker cards are worked
+out from the other mods each time and passed to your game only. The server keeps the last ranges it sent you, in
+memory, until you log out, and keeps each marker's card pointer beside the marker it last sent you, in memory. An
+alert raised while you are offline is dropped, never queued. None of it is written to disk or logged. A marker card
+shows what that mod's companion-app section already shows you, asked as you; an action on a card runs only if the card
+offers it, and the mod still checks that you may do it.
 
 ### Server terrain tiles
 
@@ -118,7 +132,8 @@ when they join.
   position or settings. Once a minute. The file stays on your machine until you delete it, and it contains the UUIDs
   of the players you share with, so treat it like any other personal file before passing it on.
 - **Core's combined export.** `/neroland data exportme` (Neroland Core) also includes a summary of your NeroMaps
-  record: your waypoints and death points, how many chunks you have explored in each dimension, your sharing
+  record: your waypoints and death points, how many chunks you have explored in each dimension (and, per measured
+  field, how many chunks you measured), your sharing
   settings, and the shares you gave or received by scope only. It never names another player (no UUIDs) and does not
   include the explored-map bitsets; `/neromaps export` remains the complete copy. Nothing is written or logged.
 

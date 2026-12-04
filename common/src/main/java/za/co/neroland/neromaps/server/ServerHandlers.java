@@ -42,18 +42,28 @@ public final class ServerHandlers {
     static final RateLimiter VIEWS = new RateLimiter(10, 200);
     /** About 4 tile requests a second, bursts of 8: wall maps ask once a second, the world map once a second. */
     static final RateLimiter TILES = new RateLimiter(8, 250);
+    /** Protocol announcements: one per Hello (join, dimension change, policy reload). */
+    static final RateLimiter HELLOS = new RateLimiter(4, 2_000);
+    /** About 4 field requests a second, bursts of 4 (one per visible field while the map moves). */
+    static final RateLimiter FIELDS = new RateLimiter(4, 250);
+    static final RateLimiter SYSTEM = new RateLimiter(2, 1_000);
+    /** Marker cards: 2 a second, for requests and actions each. */
+    static final RateLimiter CARDS = new RateLimiter(2, 500);
+    static final RateLimiter CARD_ACTIONS = new RateLimiter(2, 500);
 
     private ServerHandlers() {
     }
 
     static void reset() {
-        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES)) {
+        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
+                CARD_ACTIONS)) {
             r.forgetAll();
         }
     }
 
     public static void forget(UUID id) {
-        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES)) {
+        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
+                CARD_ACTIONS)) {
             r.forget(id);
         }
     }
@@ -397,5 +407,45 @@ public final class ServerHandlers {
             return;
         }
         TileService.request(p, msg);
+    }
+
+    // --- protocol 2 (NeroMaps 1.0) ---------------------------------------------------------------------------
+
+    /** The client's protocol: from now on its layer state goes in the form it understands, with the field catalogue. */
+    public static void clientHello(Payloads.ClientHello msg, ServerPlayer p) {
+        if (!HELLOS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        LayerService.clientHello(p, msg.protocol());
+        za.co.neroland.neromaps.server.layers.RangeService.forget(p.getUUID());
+        za.co.neroland.neromaps.server.layers.FieldService.sendCatalogue(p);
+    }
+
+    public static void fieldRequest(Payloads.FieldRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !FIELDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.FieldService.request(p, msg);
+    }
+
+    public static void systemRequest(Payloads.SystemRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !SYSTEM.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.SystemService.request(p);
+    }
+
+    public static void cardRequest(Payloads.CardRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !CARDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.CardService.request(p, msg);
+    }
+
+    public static void cardAction(Payloads.CardAction msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !CARD_ACTIONS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.CardService.action(p, msg);
     }
 }

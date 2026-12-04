@@ -123,6 +123,8 @@ public final class MapServer {
         SESSIONS.clear();
         ServerHandlers.reset();
         LayerService.reset();
+        za.co.neroland.neromaps.server.layers.RangeService.reset();
+        za.co.neroland.neromaps.server.layers.FieldService.reset();
         za.co.neroland.neromaps.server.tiles.TileService.reset();
         za.co.neroland.neromaps.survival.PlacedIndex.reset();
         za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE.reset();
@@ -163,6 +165,8 @@ public final class MapServer {
         explore(s, players);
         positions(s, players);
         LayerService.second(s, players);
+        za.co.neroland.neromaps.server.layers.RangeService.second(players);
+        za.co.neroland.neromaps.server.layers.FieldService.drainMeasured(s);
         za.co.neroland.neromaps.link.MapsLinkEvents.second(PlayerStore.get(s),
                 za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE, policy().publicMap(), System.currentTimeMillis());
         long day = today();
@@ -190,6 +194,7 @@ public final class MapServer {
         SESSIONS.remove(id);
         ServerHandlers.forget(id);
         LayerService.left(id);
+        za.co.neroland.neromaps.server.layers.RangeService.forget(id);
         za.co.neroland.neromaps.server.tiles.TileService.forget(id);
         za.co.neroland.neromaps.survival.SurvivalHandlers.forget(id);
     }
@@ -406,6 +411,8 @@ public final class MapServer {
     public static void erased(UUID erased, List<UUID> touched) {
         za.co.neroland.neromaps.link.MapsLinkEvents.forget(erased);
         za.co.neroland.neromaps.link.MapsLinkModule.erased(erased);
+        za.co.neroland.neromaps.server.layers.FieldService.forget(erased);
+        za.co.neroland.neromaps.server.layers.RangeService.forget(erased);
         za.co.neroland.neromaps.link.MapsLinkEvents.waypoints(erased);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(erased);
         MinecraftServer s = server;
@@ -451,6 +458,7 @@ public final class MapServer {
         lines.add("sessions " + SESSIONS.size());
         lines.addAll(CaptureService.perfLines());
         lines.addAll(LayerService.perfLines());
+        lines.addAll(za.co.neroland.neromaps.server.layers.FieldService.perfLines());
         lines.addAll(za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE.perfLines());
         return lines;
     }

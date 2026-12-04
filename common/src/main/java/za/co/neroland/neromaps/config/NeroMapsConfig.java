@@ -65,6 +65,19 @@ public final class NeroMapsConfig {
                     + "already-loaded chunks are read; nothing is ever loaded or generated for the map");
     private static final ConfigValue<Boolean> DEBUG_OVERLAYS = SCHEMA.bool("debugOverlays", false, true,
             "allow the grid, chunk-border and slime-chunk debug overlays (server policy)");
+    private static final ConfigValue<Boolean> FIELDS = SCHEMA.bool("fields", true, true,
+            "send heat-map fields (pollution, radiation, ...) to players, cut to what each player may see: their fog "
+                    + "of war, and for a measured-only field the chunks they measured (server policy)");
+    private static final ConfigValue<Boolean> RANGES = SCHEMA.bool("ranges", true, true,
+            "send each player their own travel ranges (oxygen, battery, fuel), memory only (server policy)");
+    private static final ConfigValue<Boolean> SYSTEM_CHART = SCHEMA.bool("systemChart", true, true,
+            "answer system-chart requests (worlds, the player's own stations and routes), memory only (server policy)");
+    private static final ConfigValue<Boolean> LOCATED_ALERTS = SCHEMA.bool("locatedAlerts", true, true,
+            "pass located alerts (a stalled duct, a hot reactor) to their owner's map while online; never stored "
+                    + "or queued (server policy)");
+    private static final ConfigValue<Boolean> MARKER_CARDS = SCHEMA.bool("markerCards", true, true,
+            "show marker cards: a mod's link-module section for a selected marker, asked as that player, and its "
+                    + "listed actions (server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -149,6 +162,26 @@ public final class NeroMapsConfig {
 
     public static boolean debugOverlays() {
         return DEBUG_OVERLAYS.get();
+    }
+
+    public static boolean fields() {
+        return FIELDS.get();
+    }
+
+    public static boolean ranges() {
+        return RANGES.get();
+    }
+
+    public static boolean systemChart() {
+        return SYSTEM_CHART.get();
+    }
+
+    public static boolean locatedAlerts() {
+        return LOCATED_ALERTS.get();
+    }
+
+    public static boolean markerCards() {
+        return MARKER_CARDS.get();
     }
 
     public static String nameDenyList() {

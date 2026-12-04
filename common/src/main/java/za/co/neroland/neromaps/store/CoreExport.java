@@ -61,6 +61,7 @@ public final class CoreExport {
         JsonArray waypoints = new JsonArray();
         JsonArray deaths = new JsonArray();
         JsonObject explored = new JsonObject();
+        JsonObject measured = new JsonObject();
         JsonArray given = new JsonArray();
         if (r != null) {
             for (Waypoint w : r.waypoints()) {
@@ -85,6 +86,17 @@ public final class CoreExport {
             for (String dim : r.explored().dimensions()) {
                 explored.addProperty(dim, r.explored().chunkCount(dim));
             }
+            for (String field : r.measured().fieldIds()) {
+                ExploredMap m = r.measured().field(field);
+                if (m == null) {
+                    continue;
+                }
+                JsonObject byDim = new JsonObject();
+                for (String dim : m.dimensions()) {
+                    byDim.addProperty(dim, m.chunkCount(dim));
+                }
+                measured.add(field, byDim);
+            }
             for (Grant g : r.grants()) {
                 JsonObject o = new JsonObject();
                 o.addProperty("scope", g.scope().kind().name());
@@ -98,11 +110,13 @@ public final class CoreExport {
         out.add("waypoints", waypoints);
         out.add("deathPoints", deaths);
         out.add("exploredChunksByDimension", explored);
+        out.add("measuredChunksByFieldAndDimension", measured);
         out.add("sharesYouGave", given);
         out.add("sharesGivenToYou", receivedScopes);
         out.addProperty("shareOffersYouMadeStillWaiting", offered[0]);
-        out.addProperty("note", "Live position is never stored. /neromaps export gives the complete record, "
-                + "including the explored-map bitsets.");
+        out.addProperty("note", "Live position is never stored. Measured fields keep only which chunks you "
+                + "measured, never a reading or a time. /neromaps export gives the complete record, including the "
+                + "explored-map and measured-map bitsets.");
         return out;
     }
 }

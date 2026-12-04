@@ -32,6 +32,20 @@ public interface ClientSink {
 
     default void export(Payloads.Export p) { }
 
+    // --- protocol 2 ---------------------------------------------------------------------------------------------
+
+    default void fieldCatalogue(Payloads.FieldCatalogue p) { }
+
+    default void fieldData(Payloads.FieldData p) { }
+
+    default void ranges(Payloads.Ranges p) { }
+
+    default void systemChart(Payloads.SystemChart p) { }
+
+    default void locatedAlert(Payloads.LocatedAlert p) { }
+
+    default void cardAnswer(Payloads.CardAnswer p) { }
+
     /** The installed sink. */
     final class Holder {
         static volatile ClientSink sink = NONE;

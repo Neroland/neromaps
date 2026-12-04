@@ -68,8 +68,15 @@ the `#` (for example `/neromaps unshare 1a2b3c4d`).
 `/neromaps export` sends everything NeroMaps holds about you to your own game. Click **Save** on the chat line that
 announces it and your game saves it as JSON under `neromaps/exports/` in your game folder (the ten newest are kept).
 Nothing is written on the server, and your game writes nothing you did not ask for. It holds your record (waypoints, death
-points, explored map, the shares you gave, the requests waiting for you, your settings), the shares others gave you
+points, explored map, where you measured each measured-only field, the shares you gave, the requests waiting for you, your settings), the shares others gave you
 and the offers you made that are still waiting. Nothing from anyone else's record.
+
+## Fields you measure
+
+Some mods offer a map field you see only where you took a reading yourself (radiation from a Geiger counter, for
+instance). NeroMaps then records which chunks your reading covered: no reading, no value and no time, at most 16 fields.
+Nobody else sees your readings, not even on a public-map server, and an erasure removes them with the rest of your
+record. Travel ranges, the system chart, map alerts and marker cards are never stored at all.
 
 ## Map milestones
 

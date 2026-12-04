@@ -85,6 +85,27 @@ public final class Wire {
         return out;
     }
 
+    /**
+     * A long text as UTF-8 bytes, at most {@code maxBytes} (a marker card's JSON). The writer refuses an oversize text
+     * rather than cutting it (cut JSON is not JSON): callers check {@link #utf8Length} first.
+     */
+    public static void text(FriendlyByteBuf buf, String value, int maxBytes) {
+        byte[] data = (value == null ? "" : value).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (data.length > maxBytes) {
+            throw new IllegalArgumentException("text too long: " + data.length);
+        }
+        bytes(buf, data, maxBytes);
+    }
+
+    public static String text(FriendlyByteBuf buf, int maxBytes) {
+        return new String(bytes(buf, maxBytes), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** The UTF-8 length of {@code value}. */
+    public static int utf8Length(String value) {
+        return value == null ? 0 : value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
+
     public static int ordinal(FriendlyByteBuf buf, int count) {
         int o = buf.readByte();
         return o < 0 || o >= count ? 0 : o;
