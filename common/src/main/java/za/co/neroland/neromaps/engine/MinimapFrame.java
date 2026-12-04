@@ -71,6 +71,69 @@ public final class MinimapFrame {
     private int alerts;
     private final float[] alertOut = new float[4];
 
+    /** Most field (heat map) cells drawn on the minimap, nearest the player first. */
+    public static final int FIELD_CAPACITY = 256;
+    private final int[] fieldCx = new int[FIELD_CAPACITY];
+    private final int[] fieldCz = new int[FIELD_CAPACITY];
+    private final int[] fieldColour = new int[FIELD_CAPACITY];
+    private int fieldCells;
+
+    public void clearField() {
+        fieldCells = 0;
+    }
+
+    /** Adds one chunk's field cell (ARGB, alpha already the field opacity); false once full. */
+    public boolean addFieldCell(int chunkX, int chunkZ, int argb) {
+        if (fieldCells >= FIELD_CAPACITY) {
+            return false;
+        }
+        fieldCx[fieldCells] = chunkX;
+        fieldCz[fieldCells] = chunkZ;
+        fieldColour[fieldCells] = argb;
+        fieldCells++;
+        return true;
+    }
+
+    public int fieldCount() {
+        return fieldCells;
+    }
+
+    /**
+     * The field cells under everything else: each chunk as one quad, rotated with the map, drawn only when all four
+     * corners are inside the map's shape (a cell cut by the rim is left out rather than spilling over the frame).
+     */
+    private void field(QuadBatch b, boolean round, float cx, float cy, float radius, double px, double pz,
+            float zoom, float sin, float cos, int keep) {
+        float r = radius - 0.5f;
+        float rSq = r * r;
+        for (int i = 0; i < fieldCells && b.quads < b.capacity - keep; i++) {
+            float x0 = (float) (fieldCx[i] * 16.0 - px) * zoom;
+            float z0 = (float) (fieldCz[i] * 16.0 - pz) * zoom;
+            float x1 = x0 + 16f * zoom;
+            float z1 = z0 + 16f * zoom;
+            float ax = x0 * cos + z0 * sin;
+            float ay = -x0 * sin + z0 * cos;
+            float bx = x0 * cos + z1 * sin;
+            float by = -x0 * sin + z1 * cos;
+            float qx = x1 * cos + z1 * sin;
+            float qy = -x1 * sin + z1 * cos;
+            float dx = x1 * cos + z0 * sin;
+            float dy = -x1 * sin + z0 * cos;
+            if (!inside(ax, ay, round, r, rSq) || !inside(bx, by, round, r, rSq) || !inside(qx, qy, round, r, rSq)
+                    || !inside(dx, dy, round, r, rSq)) {
+                continue;
+            }
+            b.quad(cx + ax, cy + ay, cx + bx, cy + by, cx + qx, cy + qy, cx + dx, cy + dy, Sprites.WHITE_U0,
+                    Sprites.WHITE_V0, Sprites.WHITE_U0, Sprites.WHITE_V1, Sprites.WHITE_U1, Sprites.WHITE_V1,
+                    Sprites.WHITE_U1, Sprites.WHITE_V0, fieldColour[i]);
+        }
+    }
+
+    /** True when a screen offset from the centre is inside the map's shape. */
+    static boolean inside(float x, float y, boolean round, float r, float rSq) {
+        return round ? x * x + y * y <= rSq : Math.abs(x) <= r && Math.abs(y) <= r;
+    }
+
     public void clearAlerts() {
         alerts = 0;
     }
@@ -216,6 +279,8 @@ public final class MinimapFrame {
         // layer lines under the ink, leaving room for the Lifeline, every marker and the arrow
         float inkLimit = radius - 1f;
         int keep = 1 + markers + LIFELINE_RESERVE + alerts * ALERT_QUADS;
+        // the selected field's cells first, under every line, ink stroke and marker, leaving room for the lines too
+        field(b, round, cx, cy, radius, px, pz, zoom, sin, cos, keep + lines.count);
         FlowGeometry.Pieces ln = lines;
         for (int i = 0; i < ln.count && b.quads < b.capacity - keep; i++) {
             float ax = (float) (ln.x0[i] - px) * zoom;

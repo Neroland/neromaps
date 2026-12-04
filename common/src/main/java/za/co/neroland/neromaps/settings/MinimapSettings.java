@@ -91,6 +91,12 @@ public final class MinimapSettings {
     public boolean showAlertsOnMinimap = true;
     /** One short sound for a new alert or ping, at most one every five seconds. */
     public boolean alertSound = true;
+    /** Instrument maps: the field (heat map) shown, by id, or empty for none. One at a time. */
+    public String selectedField = "";
+    /** Instrument maps: how opaque the heat-map cells are, 0.1 to 1 (default 60 %). */
+    public float fieldOpacity = 0.6f;
+    /** Instrument maps: also draw the selected field on the minimap, around the player (default off). */
+    public boolean fieldOnMinimap;
     /** Layer ids the player turned off on the world map / turned on or off on the minimap (overrides defaults). */
     public final java.util.Set<String> layersOffWorld = new java.util.TreeSet<>();
     public final java.util.Set<String> layersOnWorld = new java.util.TreeSet<>();
@@ -142,6 +148,10 @@ public final class MinimapSettings {
         cacheMb = Math.max(0, Math.min(16384, cacheMb));
         memoryTiles = Math.max(16, Math.min(512, memoryTiles));
         beamRange = Math.max(16, Math.min(8192, beamRange));
+        fieldOpacity = Math.max(0.1f, Math.min(1f, fieldOpacity));
+        if (selectedField == null || selectedField.length() > 128) {
+            selectedField = "";
+        }
     }
 
     /** Whether a layer shows on the world map ({@code def} = the layer's own default). */
@@ -232,6 +242,9 @@ public final class MinimapSettings {
         p.setProperty("showSafeArrow", Boolean.toString(showSafeArrow));
         p.setProperty("showAlertsOnMinimap", Boolean.toString(showAlertsOnMinimap));
         p.setProperty("alertSound", Boolean.toString(alertSound));
+        p.setProperty("selectedField", selectedField);
+        p.setProperty("fieldOpacity", Float.toString(fieldOpacity));
+        p.setProperty("fieldOnMinimap", Boolean.toString(fieldOnMinimap));
         p.setProperty("layersOffWorld", String.join(",", layersOffWorld));
         p.setProperty("layersOnWorld", String.join(",", layersOnWorld));
         p.setProperty("layersOnMinimap", String.join(",", layersOnMinimap));
@@ -284,6 +297,12 @@ public final class MinimapSettings {
         showSafeArrow = bool(p, "showSafeArrow", showSafeArrow);
         showAlertsOnMinimap = bool(p, "showAlertsOnMinimap", showAlertsOnMinimap);
         alertSound = bool(p, "alertSound", alertSound);
+        String field = p.getProperty("selectedField");
+        if (field != null && field.trim().length() <= 128) {
+            selectedField = field.trim();
+        }
+        fieldOpacity = flt(p, "fieldOpacity", fieldOpacity);
+        fieldOnMinimap = bool(p, "fieldOnMinimap", fieldOnMinimap);
         setOf(p, "layersOffWorld", layersOffWorld);
         setOf(p, "layersOnWorld", layersOnWorld);
         setOf(p, "layersOnMinimap", layersOnMinimap);

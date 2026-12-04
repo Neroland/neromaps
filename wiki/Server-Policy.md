@@ -17,8 +17,9 @@ The server also enforces every rule on its own side.
 | `serverCapture` | `true` | Capture terrain on the server for shared maps, merged atlases, wall maps, map tables and the companion app |
 | `debugOverlays` | `false` | Allow the minimap's grid and chunk-border overlays |
 | `fields` | `true` | Send heat-map fields (pollution, radiation, growth and the like) from the other Nero mods, cut to each player's fog of war, and for a field you must measure, to the chunks that player measured |
+| `fieldsPublic` | `false` | Show [measured-only fields](Instrument-Maps#measured-only-fields) (the ones a player normally measures first, with a Survey Kit or a mod's instrument) wherever each player's fog of war allows, without measuring. Policy flag bit 20 |
 | `ranges` | `true` | Send each player their own travel ranges (oxygen, battery, fuel) for the [Lifeline](Lifeline): at once when one starts or ends, a change at most once a second. Off: the Lifeline switches are locked with the reason |
-| `systemChart` | `true` | Answer system-chart requests: the worlds and each player's own stations and routes |
+| `systemChart` | `true` | Answer system-chart requests for the [Star Chart](Star-Chart): the worlds and each player's own stations and routes. Off: the Star Chart button shows why it is locked |
 | `locatedAlerts` | `true` | Pass [located alerts](Located-Alerts) (a stalled duct, a hot reactor) to their owner's map while they are online |
 | `markerCards` | `true` | Show [marker cards](Marker-Cards): what a mod's companion-app section shows that player for a selected marker, and the actions it lists |
 | `mapInk` | `true` | Allow [map ink](Map-Ink): sheets players draw on their world map, sharing them by consent and printing them on wall maps. Off: the server takes no ink edits and sends no ink (stored sheets are kept) |
@@ -26,6 +27,7 @@ The server also enforces every rule on its own side.
 | `timelapse` | `true` | Allow [time-lapse](Time-Lapse): the world map's time slider over dated terrain snapshots, cut to each player's fog of war. Off: the server keeps no new snapshots and answers no history requests (snapshots already kept stay until `/neromaps timelapse clear`) |
 
 With any of `fields` to `timelapse` (`pings` included) off, the server sends nothing of that kind, and players' clients drop what they held.
+`fieldsPublic` only widens `fields`: with `fields` off it does nothing.
 Clients from before NeroMaps 1.0 get none of them either way.
 
 `/neromaps policy` (operators) shows the live values. Edit the file, then run `/neromaps reload`.

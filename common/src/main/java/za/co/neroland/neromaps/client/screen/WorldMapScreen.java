@@ -82,6 +82,15 @@ public final class WorldMapScreen extends Screen {
         zoom = Math.max(0, Math.min(ZOOMS.length - 1, zoomIndex(ClientMap.SETTINGS.zoom)));
     }
 
+    /** Opens the world map on dimension {@code dimensionId} (the Star Chart's way back), centred on its origin. */
+    public WorldMapScreen(String dimensionId) {
+        this();
+        pendingDimension = dimensionId;
+    }
+
+    /** A dimension to switch to once the screen is up (the Star Chart's way back), or null. */
+    private @Nullable String pendingDimension;
+
     private static int zoomIndex(float z) {
         for (int i = 0; i < ZOOMS.length; i++) {
             if (ZOOMS[i] >= z) {
@@ -150,6 +159,19 @@ public final class WorldMapScreen extends Screen {
                         new za.co.neroland.neromaps.client.screen.MapSettingsScreen(this)))
                 .bounds(flowX - w - 4, flowY, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
                         Component.translatable("gui.neromaps.worldmap.settings.tooltip"))).build());
+        StarChartScreen.request(StarChartScreen.REFRESH_MILLIS); // learns whether this server has a chart at all
+        boolean chartLocked = StarChartScreen.locked();
+        chartShown = StarChartScreen.offered() || chartLocked;
+        if (chartShown) {
+            Component chartLabel = Component.translatable("gui.neromaps.worldmap.star_chart");
+            w = flow(font.width(chartLabel) + 12);
+            Button chart = addRenderableWidget(Button.builder(chartLabel, b -> openStarChart())
+                    .bounds(flowX - w - 4, flowY, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                            Component.translatable(chartLocked
+                                    ? za.co.neroland.neromaps.policy.PolicySnapshot.Feature.SYSTEM_CHART.lockKey()
+                                    : "gui.neromaps.worldmap.star_chart.tooltip"))).build());
+            chart.active = !chartLocked;
+        }
         badgeY = flowY + 24;
         addRenderableWidget(Button.builder(layersLabel, b -> {
             panel = panel == Panel.LAYERS ? Panel.NONE : Panel.LAYERS;
@@ -428,10 +450,12 @@ public final class WorldMapScreen extends Screen {
     private int layerRows() {
         List<za.co.neroland.neromaps.network.Payloads.LayerInfo> infos =
                 new ArrayList<>(ClientState.INSTANCE.catalogue().values());
-        int first = pager(infos.size());
-        int per = rowsPerPage();
+        fieldRows = fieldRows();
+        layerPer = Math.max(1, rowsPerPage() - fieldRows);
+        int first = pager(infos.size(), layerPer);
+        int per = layerPer;
         MinimapSettings s = ClientMap.SETTINGS;
-        int y = panelTop;
+        int y = panelTop + fieldRows * ROW;
         for (int i = first; i < Math.min(infos.size(), first + per); i++) {
             za.co.neroland.neromaps.network.Payloads.LayerInfo info = infos.get(i);
             boolean w = s.layerOnWorld(info.id(), info.defaultVisible());
@@ -451,6 +475,211 @@ public final class WorldMapScreen extends Screen {
             y += ROW;
         }
         return Math.min(infos.size() - first, per);
+    }
+
+    // --- instrument maps (fields) ------------------------------------------------------------------------------
+
+    /** Rows the Fields section takes at the top of the Layers panel (0 when this server offers no field). */
+    private int fieldRows;
+    /** Fields offered when the panel was last laid out. */
+    private int lastFieldCount = -1;
+    /** Layer rows a page under the Fields section. */
+    private int layerPer = 1;
+    /** The heat map's textures, released when the screen closes. */
+    private final za.co.neroland.neromaps.client.texture.FieldTextures fieldTextures =
+            new za.co.neroland.neromaps.client.texture.FieldTextures();
+
+    /** True when this server sends fields and its policy allows them. */
+    private static boolean fieldsOffered() {
+        ClientState st = ClientState.INSTANCE;
+        return st.serverHasMod() && st.extras().serverProtocol() >= 2
+                && st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.FIELDS)
+                && !st.extras().fields().isEmpty();
+    }
+
+    /** The selected field's catalogue entry, or null for none (or none offered). */
+    private static za.co.neroland.neromaps.network.Payloads.@Nullable FieldInfo selectedField() {
+        if (!fieldsOffered()) {
+            return null;
+        }
+        return ClientState.INSTANCE.extras().fieldInfo(ClientMap.SETTINGS.selectedField);
+    }
+
+    /** A field's name with its unit, for the panel and the legend. */
+    private static String fieldName(za.co.neroland.neromaps.network.Payloads.FieldInfo f) {
+        String name = Component.translatable(f.titleKey()).getString();
+        if (f.unitKey().isEmpty()) {
+            return name;
+        }
+        return Component.translatable("gui.neromaps.fields.with_unit", name, Component.translatable(f.unitKey()))
+                .getString();
+    }
+
+    private void selectField(String id) {
+        ClientMap.SETTINGS.selectedField = id;
+        ClientMap.saveSettings();
+        rebuildWidgets();
+    }
+
+    /**
+     * The Fields section: one row a field plus "None", one selected at a time; when that would leave fewer than
+     * three layer rows, one button that steps through them instead. Returns the rows it takes.
+     */
+    private int fieldRows() {
+        if (!fieldsOffered()) {
+            return 0;
+        }
+        List<za.co.neroland.neromaps.network.Payloads.FieldInfo> fields = ClientState.INSTANCE.extras().fields();
+        za.co.neroland.neromaps.network.Payloads.FieldInfo sel = selectedField();
+        String selId = sel == null ? "" : sel.id();
+        int x = panelX();
+        int w = PANEL_W - 4;
+        int y = panelTop + ROW; // under the "Fields" heading
+        if (fields.size() + 1 + 2 > rowsPerPage() - 3) {
+            int at = -1;
+            for (int i = 0; i < fields.size(); i++) {
+                if (fields.get(i).id().equals(selId)) {
+                    at = i;
+                }
+            }
+            int nextAt = at + 1 >= fields.size() ? -1 : at + 1;
+            String nextId = nextAt < 0 ? "" : fields.get(nextAt).id();
+            Component label = sel == null ? Component.translatable("gui.neromaps.fields.none")
+                    : Component.literal(fieldName(sel));
+            addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.fields.cycle", label),
+                    b -> selectField(nextId)).bounds(x, y, w, 20).build());
+            return 3;
+        }
+        addRenderableWidget(Button.builder(Component.translatable(selId.isEmpty() ? "gui.neromaps.fields.picked"
+                : "gui.neromaps.fields.pick", Component.translatable("gui.neromaps.fields.none")),
+                b -> selectField("")).bounds(x, y, w, 20).build());
+        y += ROW;
+        for (za.co.neroland.neromaps.network.Payloads.FieldInfo f : fields) {
+            boolean on = f.id().equals(selId);
+            String fid = f.id();
+            addRenderableWidget(Button.builder(Component.translatable(on ? "gui.neromaps.fields.picked"
+                    : "gui.neromaps.fields.pick", fieldName(f)), b -> selectField(fid))
+                    .bounds(x, y, w, 20).build());
+            y += ROW;
+        }
+        return fields.size() + 3; // heading, None, the fields, the "Layers" heading
+    }
+
+    /**
+     * The selected field as a heat map over the terrain of the viewed dimension: one translucent cell a chunk, one
+     * small texture a 32-chunk region. Asks the server for regions in view, nearest first, within its rate limit.
+     */
+    private void drawField(GuiGraphicsExtractor g, double left, double top, float ppb, String dim) {
+        za.co.neroland.neromaps.network.Payloads.FieldInfo f = selectedField();
+        za.co.neroland.neromaps.engine.FieldRegions regions = ClientState.INSTANCE.extras().fieldRegions();
+        if (f == null || showingPast()) {
+            return;
+        }
+        regions.select(f.id(), dim);
+        fieldTextures.beginFrame();
+        double right = left + mapRight() / ppb;
+        double bottom = top + height / ppb;
+        za.co.neroland.neromaps.network.Payloads.FieldRequest req =
+                regions.next(System.currentTimeMillis(), left, top, right, bottom);
+        if (req != null) {
+            za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(req);
+        }
+        if (za.co.neroland.neromaps.engine.FieldRegions.visibleCount(left, top, right, bottom) < 0) {
+            return; // too far out: the legend asks the player to zoom in
+        }
+        int rb = za.co.neroland.neromaps.engine.FieldRegions.REGION_BLOCKS;
+        int rx0 = Math.floorDiv((int) Math.floor(left), rb);
+        int rz0 = Math.floorDiv((int) Math.floor(top), rb);
+        int rx1 = Math.floorDiv((int) Math.floor(right), rb);
+        int rz1 = Math.floorDiv((int) Math.floor(bottom), rb);
+        int look = f.id().hashCode() * 31 + Math.round(ClientMap.SETTINGS.fieldOpacity * 1000f);
+        //? if <1.21.2 {
+        /*com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        *///?}
+        for (int rz = rz0; rz <= rz1; rz++) {
+            for (int rx = rx0; rx <= rx1; rx++) {
+                za.co.neroland.neromaps.engine.FieldRegions.Region r = regions.get(rx, rz);
+                if (r == null || !r.fetched()) {
+                    continue;
+                }
+                MapTexture mt = fieldTextures.texture(r, f.ramp(), f.min(), f.max(),
+                        ClientMap.SETTINGS.fieldOpacity, look);
+                if (mt == null) {
+                    continue;
+                }
+                int x0 = (int) Math.floor(((double) rx * rb - left) * ppb);
+                int y0 = (int) Math.floor(((double) rz * rb - top) * ppb);
+                int x1 = (int) Math.floor(((double) (rx + 1) * rb - left) * ppb);
+                int y1 = (int) Math.floor(((double) (rz + 1) * rb - top) * ppb);
+                blit(g, mt.id, x0, y0, x1 - x0, y1 - y0, za.co.neroland.neromaps.engine.FieldRegions.REGION_CHUNKS);
+            }
+        }
+        //? if <1.21.2 {
+        /*com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        *///?}
+    }
+
+    /**
+     * The field legend (bottom left, above the range legend): the field's name and unit, the ramp from min to max,
+     * and the value under the cursor ("not measured" for a measured-only field the player has not surveyed there).
+     */
+    private void drawFieldLegend(GuiGraphicsExtractor g, int bottom, int mouseX, int mouseY) {
+        za.co.neroland.neromaps.network.Payloads.FieldInfo f = selectedField();
+        if (f == null || showingPast()) {
+            return;
+        }
+        za.co.neroland.neromaps.engine.FieldRegions regions = ClientState.INSTANCE.extras().fieldRegions();
+        String title = fieldName(f);
+        String range = Component.translatable("gui.neromaps.fields.range", number(f.min()), number(f.max()))
+                .getString();
+        String reading;
+        float ppb = ppb();
+        double left = camX - width / 2.0 / ppb;
+        double top = camZ - height / 2.0 / ppb;
+        if (za.co.neroland.neromaps.engine.FieldRegions.visibleCount(left, top, left + mapRight() / ppb,
+                top + height / ppb) < 0) {
+            reading = Component.translatable("gui.neromaps.fields.zoom_in").getString();
+        } else if (mouseX >= mapRight()) {
+            reading = "";
+        } else {
+            int cx = Math.floorDiv((int) Math.floor(worldX(mouseX)), 16);
+            int cz = Math.floorDiv((int) Math.floor(worldZ(mouseY)), 16);
+            float v = regions.value(cx, cz);
+            if (!regions.known(cx, cz)) {
+                reading = Component.translatable("gui.neromaps.fields.loading").getString();
+            } else if (!Float.isNaN(v)) {
+                reading = Component.translatable("gui.neromaps.fields.value", number(v)).getString();
+            } else if (f.measuredOnly() && !ClientState.INSTANCE.allows(
+                    za.co.neroland.neromaps.policy.PolicySnapshot.Feature.FIELDS_PUBLIC)) {
+                reading = Component.translatable("gui.neromaps.fields.not_measured").getString();
+            } else {
+                reading = Component.translatable("gui.neromaps.fields.no_reading").getString();
+            }
+        }
+        int barW = 80;
+        int w = Math.max(Math.max(font.width(title), font.width(reading)), barW + 8 + font.width(range));
+        int h = 3 * 11 + 2;
+        int x = 4;
+        int y = bottom - h;
+        g.fill(x - 2, y - 3, x + w + 4, y + h - 2, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
+        g.text(font, title, x, y, MapPalette.TEXT);
+        y += 11;
+        g.fill(x, y + 1, x + barW + 2, y + 9, MapPalette.G_DARK);
+        for (int i = 0; i < barW; i++) {
+            int c = za.co.neroland.neromaps.colour.FieldRamp.rgb(f.ramp(), i / (float) (barW - 1));
+            g.fill(x + 1 + i, y + 2, x + 2 + i, y + 8, 0xFF000000 | c);
+        }
+        g.text(font, range, x + barW + 6, y, MapPalette.TEXT_SECONDARY);
+        y += 11;
+        g.text(font, reading, x, y, MapPalette.TEXT_SECONDARY);
+    }
+
+    /** A reading for the legend: whole numbers plain, others to two places. */
+    private static String number(float v) {
+        if (v == Math.rint(v) && Math.abs(v) < 1e9f) {
+            return Long.toString((long) v);
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f", v);
     }
 
     /** One waypoint panel row: what it is and what clicking it does. */
@@ -834,6 +1063,14 @@ public final class WorldMapScreen extends Screen {
         return alertList.size();
     }
 
+    /** Whether the Star Chart button was laid out (the chart's first answer may arrive after the screen opens). */
+    private boolean chartShown;
+
+    /** Leaves for the Star Chart. */
+    private void openStarChart() {
+        ClientMap.setScreen(Minecraft.getInstance(), new StarChartScreen());
+    }
+
     /** The index of {@code id} in the world map's dimension list, or -1 when this client never mapped it. */
     private int dimensionIndex(String id) {
         if (dimensions.isEmpty()) {
@@ -910,12 +1147,20 @@ public final class WorldMapScreen extends Screen {
         if (panel == Panel.LAYERS) {
             List<za.co.neroland.neromaps.network.Payloads.LayerInfo> infos =
                     new ArrayList<>(ClientState.INSTANCE.catalogue().values());
+            if (fieldRows > 0) {
+                g.text(font, Component.translatable("gui.neromaps.fields.header").getString(), x, y + 6,
+                        MapPalette.MAP_ACCENT);
+                y += (fieldRows - 1) * ROW;
+                g.text(font, Component.translatable("gui.neromaps.worldmap.layers").getString(), x, y + 6,
+                        MapPalette.MAP_ACCENT);
+                y += ROW;
+            }
             if (infos.isEmpty()) {
                 g.text(font, Component.translatable("gui.neromaps.layers.none").getString(), x, y + 6,
                         MapPalette.TEXT_SECONDARY);
                 return;
             }
-            int first = page * rowsPerPage();
+            int first = page * layerPer;
             for (int i = first; i < Math.min(infos.size(), first + panelRows); i++) {
                 za.co.neroland.neromaps.network.Payloads.LayerInfo info = infos.get(i);
                 int[] uv = atlas().uv(info.icon());
@@ -1223,10 +1468,11 @@ public final class WorldMapScreen extends Screen {
      * The Lifeline legend: every range of the player's current dimension (label and remaining metres, with the state
      * in words), bottom left above the cursor readout and the time-lapse slider. Shown only while the map shows the player's own dimension.
      */
-    private void drawLegend(GuiGraphicsExtractor g) {
+    /** Draws the range legend and returns its top edge (the free space's bottom when there is none). */
+    private int drawLegend(GuiGraphicsExtractor g) {
         MinimapSettings s = ClientMap.SETTINGS;
         if (dimension != 0 || za.co.neroland.neromaps.client.Lifeline.active == null || !s.showRangeRing) {
-            return;
+            return height - 57;
         }
         String dim = ClientMap.dimensionId();
         List<za.co.neroland.neromaps.network.Payloads.RangeInfo> all = ClientState.INSTANCE.extras().ranges();
@@ -1239,11 +1485,12 @@ public final class WorldMapScreen extends Screen {
             }
         }
         if (rows == 0) {
-            return;
+            return height - 57;
         }
         int x = 4;
         // above the cursor readout, the time-lapse slider and its banner
         int y = height - 60 - rows * 11;
+        int legendTop = y - 3;
         g.fill(x - 2, y - 3, x + widest + 14, y + rows * 11, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
         double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
         for (za.co.neroland.neromaps.network.Payloads.RangeInfo r : all) {
@@ -1258,6 +1505,7 @@ public final class WorldMapScreen extends Screen {
             g.text(font, legendLine(r), x + 12, y, MapPalette.TEXT);
             y += 11;
         }
+        return legendTop;
     }
 
     private static String legendLine(za.co.neroland.neromaps.network.Payloads.RangeInfo r) {
@@ -1432,11 +1680,20 @@ public final class WorldMapScreen extends Screen {
     /** The current dimension first, then every other dimension cached for this server and world. */
     private void listDimensions() {
         dimensions.clear();
+        dimensions.addAll(mappedDimensions());
+    }
+
+    /**
+     * The dimensions the world map can show: the player's own first, then every other one this client has a map
+     * cache for (best effort; read from the cache folder).
+     */
+    public static List<String> mappedDimensions() {
+        List<String> out = new ArrayList<>();
         String current = ClientMap.dimensionId();
-        dimensions.add(current);
+        out.add(current);
         Path world = ClientMap.worldDir();
         if (world == null || !Files.isDirectory(world)) {
-            return;
+            return out;
         }
         try (Stream<Path> ns = Files.list(world)) {
             for (Path n : (Iterable<Path>) ns::iterator) {
@@ -1449,7 +1706,7 @@ public final class WorldMapScreen extends Screen {
                         if (Files.isDirectory(p) && !id.equals(za.co.neroland.neromaps.cache.TileDiskCache.safe(
                                 current.substring(0, Math.max(0, current.indexOf(':')))) + ":"
                                 + za.co.neroland.neromaps.cache.TileDiskCache.safe(current.substring(current.indexOf(':') + 1)))) {
-                            dimensions.add(id);
+                            out.add(id);
                         }
                     }
                 }
@@ -1457,6 +1714,17 @@ public final class WorldMapScreen extends Screen {
         } catch (IOException | RuntimeException e) {
             // listing is best effort
         }
+        return out;
+    }
+
+    /** True when the world map can show {@code id} (one of {@link #mappedDimensions()}). */
+    public static boolean canShow(List<String> mapped, String id) {
+        for (String d : mapped) {
+            if (WorldMapAlerts.sameDimension(id, d)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void cycleDimension() {
@@ -1517,6 +1785,7 @@ public final class WorldMapScreen extends Screen {
     @Override
     public void removed() {
         inkTools.cancel();
+        fieldTextures.close();
         card.close();
         if (ClientState.INSTANCE.serverHasMod() && sentMinX != Integer.MIN_VALUE) {
             za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
@@ -1634,6 +1903,7 @@ public final class WorldMapScreen extends Screen {
             }
         }
         String dimId = dimensions.isEmpty() ? ClientMap.dimensionId() : dimensions.get(dimension);
+        drawField(g, left, top, ppb, dimId);
         overlays(g, left, top, ppb, dimId, mouseX, mouseY);
         serverTraffic(left, top, ppb, lod, dimId);
         // measure line
@@ -1712,6 +1982,16 @@ public final class WorldMapScreen extends Screen {
             rebuildWidgets(); // dates arrived, or time-lapse went off: the slider follows
         }
         drawHistoryBanner(g);
+        if (chartShown != (StarChartScreen.offered() || StarChartScreen.locked())) {
+            rebuildWidgets(); // the chart's answer arrived: its button follows
+        }
+        int fieldCount = fieldsOffered() ? ClientState.INSTANCE.extras().fields().size() : 0;
+        if (fieldCount != lastFieldCount) {
+            lastFieldCount = fieldCount;
+            if (panel == Panel.LAYERS) {
+                rebuildWidgets(); // the field catalogue arrived or changed: the Fields section follows
+            }
+        }
         int v = ClientState.INSTANCE.version();
         int iv = ClientState.INSTANCE.ink().version();
         if (v != lastStateVersion || iv != lastInkVersion) {
@@ -1730,8 +2010,15 @@ public final class WorldMapScreen extends Screen {
             }
         }
         drawPanel(g);
-        drawLegend(g);
+        drawFieldLegend(g, drawLegend(g) - 4, mouseX, mouseY);
         card.drawText(g, font);
+        if (zoom == 0 && !showingPast() && StarChartScreen.offered()) {
+            String hint = Component.translatable("gui.neromaps.worldmap.star_chart.hint").getString();
+            int hx = (mapRight() - font.width(hint)) / 2;
+            g.fill(hx - 3, height - 14, hx + font.width(hint) + 3, height - 2,
+                    (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
+            g.text(font, hint, hx, height - 12, MapPalette.TEXT_SECONDARY);
+        }
         int bx = (int) Math.floor(worldX(mouseX));
         int bz = (int) Math.floor(worldZ(mouseY));
         String line = Component.translatable("gui.neromaps.worldmap.cursor", bx, bz).getString();
@@ -1991,6 +2278,14 @@ public final class WorldMapScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        String pending = pendingDimension;
+        if (pending != null) {
+            pendingDimension = null;
+            int index = dimensionIndex(pending);
+            if (index > 0) {
+                goTo(index, 0, 0);
+            }
+        }
         MapStore other = foreign;
         if (other != null) {
             // another dimension's store is this screen's alone: nothing else installs its loaded tiles
@@ -2059,6 +2354,10 @@ public final class WorldMapScreen extends Screen {
             onClose();
             return true;
         }
+        if (MapKeys.STAR_CHART.matches(event) && StarChartScreen.allowed()) {
+            openStarChart();
+            return true;
+        }
         return super.keyPressed(event);
     }
     //?} else {
@@ -2101,6 +2400,10 @@ public final class WorldMapScreen extends Screen {
             onClose();
             return true;
         }
+        if (MapKeys.STAR_CHART.matches(key, scan) && StarChartScreen.allowed()) {
+            openStarChart();
+            return true;
+        }
         return super.keyPressed(key, scan, modifiers);
     }
     *///?}
@@ -2111,6 +2414,10 @@ public final class WorldMapScreen extends Screen {
     //?} else {
     /*public boolean mouseScrolled(double mx, double my, double scrollY) {
     *///?}
+        if (scrollY < 0 && zoom == 0 && !showingPast() && StarChartScreen.offered()) {
+            openStarChart(); // one step past the widest zoom
+            return true;
+        }
         double wx = worldX(mx);
         double wz = worldZ(my);
         int next = Math.max(showingPast() ? HISTORY_MIN_ZOOM : 0,

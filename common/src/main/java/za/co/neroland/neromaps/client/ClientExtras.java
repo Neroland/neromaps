@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.neromaps.engine.FieldRegions;
 import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.policy.PolicySnapshot;
 
@@ -72,6 +73,8 @@ public final class ClientExtras {
     private int serverProtocol = 1;
     private List<Payloads.FieldInfo> fields = List.of();
     private final LinkedHashMap<String, Payloads.FieldData> fieldData = new LinkedHashMap<>();
+    /** The selected field's readings for the heat map (world map and minimap). */
+    private final FieldRegions fieldRegions = new FieldRegions();
     private List<Payloads.RangeInfo> ranges = List.of();
     private @Nullable Payloads.SystemChart system;
     private final LinkedHashMap<String, Alert> alerts = new LinkedHashMap<>();
@@ -91,6 +94,7 @@ public final class ClientExtras {
         serverProtocol = 1;
         fields = List.of();
         fieldData.clear();
+        fieldRegions.clear();
         ranges = List.of();
         system = null;
         alerts.clear();
@@ -109,6 +113,7 @@ public final class ClientExtras {
         if (!policy.fields()) {
             fields = List.of();
             fieldData.clear();
+            fieldRegions.clear();
         }
         if (!policy.ranges()) {
             ranges = List.of();
@@ -137,10 +142,19 @@ public final class ClientExtras {
             known.add(f.id());
         }
         fieldData.values().removeIf(d -> !known.contains(d.field()));
+        if (!known.contains(fieldRegions.field())) {
+            fieldRegions.clear();
+        }
         version++;
     }
 
     public void fieldData(Payloads.FieldData p) {
+        fieldData(p, System.currentTimeMillis());
+    }
+
+    /** A field answer: kept as the last answer, and taken by the heat map when it answers its request. */
+    public void fieldData(Payloads.FieldData p, long nowMillis) {
+        fieldRegions.accept(p, nowMillis);
         String key = p.field() + "|" + p.dimension();
         fieldData.remove(key);
         fieldData.put(key, p);
@@ -259,6 +273,21 @@ public final class ClientExtras {
     /** The last answer for a field in a dimension, or null. */
     public @Nullable Payloads.FieldData fieldData(String field, String dimension) {
         return fieldData.get(field + "|" + dimension);
+    }
+
+    /** The selected field's readings (heat map); memory only. */
+    public FieldRegions fieldRegions() {
+        return fieldRegions;
+    }
+
+    /** The catalogue entry for a field id, or null. */
+    public Payloads.@Nullable FieldInfo fieldInfo(String id) {
+        for (Payloads.FieldInfo f : fields) {
+            if (f.id().equals(id)) {
+                return f;
+            }
+        }
+        return null;
     }
 
     public List<Payloads.RangeInfo> ranges() {

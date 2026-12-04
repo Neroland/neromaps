@@ -246,6 +246,7 @@ public final class MinimapHud {
             }
         }
         fillAlerts(st, s, seconds, animate);
+        fillField(mc, st, s, player.getX(), player.getZ());
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
@@ -264,6 +265,60 @@ public final class MinimapHud {
         }
         if (measure) {
             PerfOverlay.render(g, mc.font);
+        }
+    }
+
+    /**
+     * The selected field's cells around the player (with "Field on minimap" on and the server's field policy), nearest
+     * chunk rings first up to {@link MinimapFrame#FIELD_CAPACITY}. Asks for the regions around the player through the
+     * same budgeted path as the world map, but not while the world map is open (it may be showing another dimension).
+     * Allocation-free in steady state.
+     */
+    private static void fillField(Minecraft mc, za.co.neroland.neromaps.client.ClientState st, MinimapSettings s,
+            double px, double pz) {
+        FRAME.clearField();
+        if (!s.fieldOnMinimap || st.extras().serverProtocol() < 2
+                || !st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.FIELDS)) {
+            return;
+        }
+        za.co.neroland.neromaps.network.Payloads.@Nullable FieldInfo f = st.extras().fieldInfo(s.selectedField);
+        if (f == null) {
+            return;
+        }
+        za.co.neroland.neromaps.engine.FieldRegions regions = st.extras().fieldRegions();
+        String dim = ClientMap.dimensionId();
+        // half the map's diagonal in blocks, so a rotating map is covered at any angle
+        double half = s.size * 0.71 / Math.max(0.0625f, s.zoom);
+        if (!(ClientMap.screen(mc) instanceof za.co.neroland.neromaps.client.screen.WorldMapScreen)) {
+            regions.select(f.id(), dim);
+            za.co.neroland.neromaps.network.Payloads.@Nullable FieldRequest req = regions.next(
+                    System.currentTimeMillis(), px - half, pz - half, px + half, pz + half);
+            if (req != null) {
+                za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(req);
+            }
+        }
+        if (!regions.field().equals(f.id()) || !regions.dimension().equals(dim)) {
+            return;
+        }
+        int pcx = (int) Math.floor(px) >> 4;
+        int pcz = (int) Math.floor(pz) >> 4;
+        int reach = Math.min(64, (int) Math.ceil(half / 16.0) + 1);
+        float opacity = s.fieldOpacity;
+        for (int ring = 0; ring <= reach; ring++) {
+            for (int dz = -ring; dz <= ring; dz++) {
+                boolean edge = dz == -ring || dz == ring;
+                int step = edge ? 1 : 2 * ring;
+                for (int dx = -ring; dx <= ring; dx += Math.max(1, step)) {
+                    float v = regions.value(pcx + dx, pcz + dz);
+                    if (Float.isNaN(v)) {
+                        continue;
+                    }
+                    int argb = za.co.neroland.neromaps.colour.FieldRamp.argb(f.ramp(), v, f.min(), f.max(), opacity);
+                    if (argb != 0 && !FRAME.addFieldCell(pcx + dx, pcz + dz, argb)) {
+                        return;
+                    }
+                }
+            }
         }
     }
 

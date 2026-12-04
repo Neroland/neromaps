@@ -12,6 +12,10 @@
     {
       "id": "neromaps:atlas",
       "required": false
+    },
+    {
+      "id": "neromaps:survey_kit",
+      "required": false
     }
   ]
 }

@@ -25,6 +25,14 @@ public final class FieldCut {
     }
 
     /**
+     * Whether a field answer is cut to the viewer's own measured chunks: only a measured-only field, and only while the
+     * operator has not made fields public ({@code fieldsPublic}). Fog of war applies either way.
+     */
+    public static boolean measuredCut(boolean measuredOnly, boolean fieldsPublic) {
+        return measuredOnly && !fieldsPublic;
+    }
+
+    /**
      * Cuts parallel arrays {@code xs}, {@code zs}, {@code values} (the provider's answer). {@code measured} null means
      * the field is not measured-only.
      */

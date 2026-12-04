@@ -28,7 +28,9 @@ read through Neroland Core's corrupt-file recovery. For each player it holds onl
   yourself (radiation from a Geiger counter, for instance). For each such field, NeroMaps records which chunks your
   reading covered, as the same one-bit-per-chunk regions as the explored map: no reading, no value, no time, no order.
   At most 16 fields per player and 1024 regions per field and dimension. It is recorded only while the `fields`
-  policy is on, and it is part of your record, so export, erasure and retention below cover it.
+  policy is on, and it is part of your record, so export, erasure and retention below cover it. A Survey Kit reading
+  records the same thing, for the chunks around you. With the `fieldsPublic` policy on, the server shows such fields
+  everywhere you have explored instead; that stores nothing new.
 - **Map ink** (NeroMaps 1.0): the sheets you draw on the world map, each with a name (filtered like a waypoint name),
   a dimension, a colour, whether it shows, and its lines, areas and notes (block coordinates, a colour, a width and,
   for a note, up to 32 filtered characters). At most 16 sheets, 256 items and 4096 points per sheet. Ink has no times
@@ -55,6 +57,9 @@ memory, with the server tick it went out on, until you log out or change dimensi
 alert raised while you are offline is dropped, never queued. None of it is written to disk or logged. A marker card
 shows what that mod's companion-app section already shows you, asked as you; an action on a card runs only if the card
 offers it, and the mod still checks that you may do it.
+
+The Star Chart is drawn from that system chart and the field values a map shows are drawn from what the server
+sends; your game keeps both in memory only and writes neither to disk.
 
 Alerts, pings and cards are transient and per viewer. Your game holds your alerts in memory only (at most 64, each for
 its own lifetime of 5 seconds to 10 minutes) and forgets them when they expire, when you leave the server or when the

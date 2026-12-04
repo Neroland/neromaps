@@ -31,6 +31,8 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Lifeline](Lifeline): how far you can travel and still get back
 - [Located Alerts](Located-Alerts): alerts from your machines where they happened, and pings
 - [Marker Cards](Marker-Cards): details and buttons for a marker on the world map
+- [Instrument Maps](Instrument-Maps): fields such as radiation or ore richness as a heat map, and the Survey Kit
+- [Star Chart](Star-Chart): your system's stars, planets, moons and stations
 - [The 3D Map](The-3D-Map): the companion app's terrain view, and what it is not
 
 **Running a server**

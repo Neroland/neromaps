@@ -7,10 +7,13 @@ the same colours and style as the minimap.
 
 - **Pan**: drag with the left mouse button.
 - **Zoom**: the mouse wheel, from 1/16 to 8 pixels per block. The block under the cursor stays where it is. Far out,
-  the map uses lower-detail tiles, built in the background the first time you need them.
+  the map uses lower-detail tiles, built in the background the first time you need them. On a server with a system
+  chart, scrolling out once more past the widest zoom opens the [Star Chart](Star-Chart) (a hint says so).
 - **Follow me**: keeps the map centred on you. Dragging turns it off.
 - **Dimension**: switches to any other dimension you have mapped on this server.
 - **Measure**: click two points to see the distance between them in blocks.
+- **Star Chart**: opens the [Star Chart](Star-Chart), when the server has one (locked, with the reason, when its
+  policy is off).
 - The coordinates under the cursor are shown in the bottom-left corner.
 
 ## Waypoints
@@ -43,6 +46,12 @@ Layer lines (ducts, power links, routes) are drawn too, with moving dashes while
 line to see its name. See [Flow Lines](Flow-Lines).
 
 See [Layers](Layers) for what each mod shows and to whom.
+
+## Fields
+
+On a server whose mods offer fields (radiation, pollution, ore richness), the **Layers** panel starts with a
+**Fields** section: pick one, or **None**, to lay it over the terrain as a heat map, with a legend in the bottom-left
+corner and the value under the cursor. See [Instrument Maps](Instrument-Maps).
 
 ## Lifeline
 

@@ -88,6 +88,10 @@ public final class NeroMapsConfig {
     private static final ConfigValue<Boolean> PINGS = SCHEMA.bool("pings", true, true,
             "allow pings: a player marks a spot for the players they share live positions with both ways; checked "
                     + "when sent, shown for 30 seconds, never stored (server policy)");
+    private static final ConfigValue<Boolean> FIELDS_PUBLIC = SCHEMA.bool("fieldsPublic", false, true,
+            "show measured-only fields (radiation, ore richness, ...) wherever a player's fog of war allows, without "
+                    + "measuring first (server policy; off by default: a measured-only field shows only the chunks "
+                    + "each player measured)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -211,6 +215,11 @@ public final class NeroMapsConfig {
     /** Server policy: pings are relayed between players with mutual live-position grants. */
     public static boolean pings() {
         return PINGS.get();
+    }
+
+    /** Server policy: measured-only fields are shown without measuring, still cut to fog of war. */
+    public static boolean fieldsPublic() {
+        return FIELDS_PUBLIC.get();
     }
 
     public static int timelapseIntervalDays() {

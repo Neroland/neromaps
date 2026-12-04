@@ -3,7 +3,7 @@
 ## Server: `config/neromaps.properties`
 
 The map policy keys (`caveMode`, `radar*`, `waypointTeleport`, `deathWaypoints`, `waypointLimit`, `publicMap`,
-`exploreRadiusChunks`, `serverCapture`, `debugOverlays`, `fields`, `ranges`, `systemChart`, `locatedAlerts`,
+`exploreRadiusChunks`, `serverCapture`, `debugOverlays`, `fields`, `fieldsPublic`, `ranges`, `systemChart`, `locatedAlerts`,
 `markerCards`, `mapInk`, `pings`, `timelapse`) are listed on [Server Policy](Server-Policy). They are
 synced to clients. The rest stay on the server:
 

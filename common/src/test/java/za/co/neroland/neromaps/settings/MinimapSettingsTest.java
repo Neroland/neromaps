@@ -105,4 +105,35 @@ class MinimapSettingsTest {
         assertTrue(MapPresets.KEYS.contains("showAlertsOnMinimap"));
         assertTrue(MapPresets.KEYS.contains("alertSound"));
     }
+
+    @Test
+    void fieldSettingsDefaultAndRoundTrip(@TempDir Path dir) throws IOException {
+        MinimapSettings fresh = new MinimapSettings();
+        assertEquals("", fresh.selectedField, "no field until the player picks one");
+        assertEquals(0.6f, fresh.fieldOpacity, 1e-6f);
+        assertFalse(fresh.fieldOnMinimap);
+        MinimapSettings s = new MinimapSettings();
+        s.selectedField = "neropower:radiation";
+        s.fieldOpacity = 0.35f;
+        s.fieldOnMinimap = true;
+        Path f = dir.resolve("neromaps-client.properties");
+        s.save(f);
+        MinimapSettings back = new MinimapSettings();
+        back.load(f);
+        assertEquals("neropower:radiation", back.selectedField);
+        assertEquals(0.35f, back.fieldOpacity, 1e-6f);
+        assertTrue(back.fieldOnMinimap);
+        assertTrue(MapPresets.KEYS.contains("fieldOpacity"));
+        assertTrue(MapPresets.KEYS.contains("fieldOnMinimap"));
+        assertFalse(MapPresets.KEYS.contains("selectedField"), "a preset never picks a server's field");
+    }
+
+    @Test
+    void fieldOpacityIsClamped(@TempDir Path dir) throws IOException {
+        Path f = dir.resolve("neromaps-client.properties");
+        Files.writeString(f, "fieldOpacity=7\n", StandardCharsets.UTF_8);
+        MinimapSettings s = new MinimapSettings();
+        s.load(f);
+        assertTrue(s.fieldOpacity <= 1f && s.fieldOpacity >= 0.1f);
+    }
 }

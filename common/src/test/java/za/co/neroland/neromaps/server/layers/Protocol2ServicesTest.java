@@ -78,6 +78,21 @@ class Protocol2ServicesTest {
     }
 
     @Test
+    void fieldsPublicLiftsOnlyTheMeasuredCut() {
+        assertTrue(FieldCut.measuredCut(true, false), "measured-only, policy off: cut to own readings");
+        assertFalse(FieldCut.measuredCut(true, true), "fieldsPublic shows a measured-only field wherever fog allows");
+        assertFalse(FieldCut.measuredCut(false, false), "an ordinary field is never cut to readings");
+        assertFalse(FieldCut.measuredCut(false, true));
+        // with the measured cut lifted the fog still applies
+        MapPlayerState s = new MapPlayerState();
+        s.markExplored(A, "minecraft:overworld", 1, 1, 4096);
+        Visibility own = Visibility.of(s, A, "minecraft:overworld", false);
+        FieldCut.Cut c = FieldCut.cut(new int[] {1, 5}, new int[] {1, 5}, new float[] {1f, 2f}, own::chunk, null,
+                4096, false);
+        assertEquals(1, c.chunks().length, "fog of war still hides unexplored chunks");
+    }
+
+    @Test
     void fieldCutDropsNonFiniteValuesAndHonoursTheCap() {
         FieldCut.Cut c = FieldCut.cut(new int[] {0, 1, 2, 3}, new int[] {0, 0, 0, 0},
                 new float[] {Float.NaN, 1f, 2f, 3f}, (x, z) -> true, null, 2, false);

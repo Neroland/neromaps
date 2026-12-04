@@ -32,9 +32,10 @@ public final class MapKeys {
     public static final KeyMapping CYCLE_PRESET = key("cycle_preset", InputConstants.UNKNOWN.getValue());
     public static final KeyMapping OPEN_SETTINGS = key("open_settings", InputConstants.UNKNOWN.getValue());
     public static final KeyMapping PING = key("ping", InputConstants.UNKNOWN.getValue());
+    public static final KeyMapping STAR_CHART = key("star_chart", InputConstants.UNKNOWN.getValue());
 
     private static final List<KeyMapping> ALL = List.of(WORLD_MAP, TOGGLE_MINIMAP, ZOOM_IN, ZOOM_OUT, NEW_WAYPOINT,
-            TOGGLE_BEAMS, CYCLE_PRESET, OPEN_SETTINGS, PING);
+            TOGGLE_BEAMS, CYCLE_PRESET, OPEN_SETTINGS, PING, STAR_CHART);
 
     private MapKeys() {
     }

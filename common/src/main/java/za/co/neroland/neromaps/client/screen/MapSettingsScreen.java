@@ -273,6 +273,11 @@ public final class MapSettingsScreen extends Screen {
         toggle(p + "alerts_on_minimap", () -> s().showAlertsOnMinimap, v -> s().showAlertsOnMinimap = v,
                 PolicySnapshot.Feature.LOCATED_ALERTS);
         toggle(p + "alert_sound", () -> s().alertSound, v -> s().alertSound = v, null);
+        slider(p + "field_opacity", 0.1, 1.0, 0.05, () -> (double) s().fieldOpacity,
+                v -> s().fieldOpacity = (float) (double) v,
+                v -> Component.literal(Math.round(v * 100) + " %"));
+        toggle(p + "field_on_minimap", () -> s().fieldOnMinimap, v -> s().fieldOnMinimap = v,
+                PolicySnapshot.Feature.FIELDS);
         if (s().reduceMotion) {
             notes.add(new Note(controlsX, row + 4, Component.translatable(p + "reduce_motion_note")));
         }

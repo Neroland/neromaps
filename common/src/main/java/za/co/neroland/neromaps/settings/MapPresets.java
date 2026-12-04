@@ -38,12 +38,16 @@ public final class MapPresets {
     /** Export/import text larger than this is refused (a preset is a few hundred bytes). */
     public static final int MAX_JSON = 8192;
 
-    /** The display keys a preset carries: everything in {@link MinimapSettings#toProperties()} but the budgets. */
+    /**
+     * The display keys a preset carries: everything in {@link MinimapSettings#toProperties()} but the budgets and the
+     * selected field (a field id belongs to one server).
+     */
     public static final Set<String> KEYS = Set.of("enabled", "shape", "anchor", "freeX", "freeY", "margin", "size",
             "zoom", "opacity", "border", "rotate", "style", "highContrast", "grid", "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
             "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
             "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
+            "fieldOpacity", "fieldOnMinimap",
             "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
             "layersOffMinimap");
 

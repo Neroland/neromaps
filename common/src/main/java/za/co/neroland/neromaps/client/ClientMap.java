@@ -271,6 +271,12 @@ public final class ClientMap {
                 setScreen(mc, new WorldMapScreen());
             }
         }
+        while (MapKeys.STAR_CHART.consumeClick()) {
+            if (screen(mc) == null && mc.level != null
+                    && za.co.neroland.neromaps.client.screen.StarChartScreen.allowed()) {
+                setScreen(mc, new za.co.neroland.neromaps.client.screen.StarChartScreen());
+            }
+        }
         while (MapKeys.TOGGLE_MINIMAP.consumeClick()) {
             SETTINGS.enabled = !SETTINGS.enabled;
             SETTINGS.changed();

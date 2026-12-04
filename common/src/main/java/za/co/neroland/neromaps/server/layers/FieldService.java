@@ -39,7 +39,9 @@ import za.co.neroland.neromaps.store.PlayerStore;
  *
  * <p>Measuring is Core's {@code MapEvents.FieldMeasured}: a mod reports that a player took a reading, and NeroMaps
  * records which chunks that covered in the player's own record ({@code MeasuredMap}: chunks only, no value, no time).
- * The listener only queues; the server second drains the queue into the store. Nothing here is logged.
+ * The listener only queues; the server second drains the queue into the store. NeroMaps' own Survey Kit writes the same
+ * record directly ({@link #survey}). With the {@code fieldsPublic} policy on, measured-only fields are cut to fog of
+ * war only ({@link FieldCut#measuredCut}). Nothing here is logged.
  */
 public final class FieldService {
 
@@ -177,7 +179,7 @@ public final class FieldService {
         MapPlayerState state = PlayerStore.get(s);
         Visibility v = Visibility.of(state, id, msg.dimension(), MapServer.policy().publicMap());
         FieldCut.ChunkTest measured = null;
-        if (info.measuredOnly()) {
+        if (FieldCut.measuredCut(info.measuredOnly(), MapServer.policy().fieldsPublic())) {
             ExploredMap m = state.find(id).map(PlayerRecord::measured).map(mm -> mm.field(msg.field())).orElse(null);
             String d = msg.dimension();
             measured = m == null ? (x, z) -> false : (x, z) -> m.isExplored(d, x, z);
@@ -221,6 +223,32 @@ public final class FieldService {
             state.markMeasured(e.viewer(), info.id().toString(), e.dimension().identifier().toString(), e.chunkX(),
                     e.chunkZ(), e.radiusChunks());
         }
+    }
+
+    /**
+     * The Survey Kit (server thread): measures every registered measured-only field around the player's chunk in the
+     * dimension they stand in, straight into their own record (the same store write as a Core reading; NeroMaps never
+     * fires Core's event as if it were the field's provider). Chunks only, no value, no time.
+     */
+    public static za.co.neroland.neromaps.item.SurveyRules.Plan survey(ServerPlayer p) {
+        List<za.co.neroland.neromaps.item.SurveyRules.Field> registered = new ArrayList<>();
+        for (MapFieldInfo f : MapLayerRegistry.fields()) {
+            registered.add(new za.co.neroland.neromaps.item.SurveyRules.Field(f.id().toString(), f.measuredOnly()));
+        }
+        za.co.neroland.neromaps.item.SurveyRules.Plan plan =
+                za.co.neroland.neromaps.item.SurveyRules.plan(MapServer.policy().fields(), registered);
+        MinecraftServer s = MapServer.server();
+        if (s == null || plan.fields().isEmpty()) {
+            return plan;
+        }
+        MapPlayerState state = PlayerStore.get(s);
+        String dim = MapServer.dimension(p);
+        int cx = p.blockPosition().getX() >> 4;
+        int cz = p.blockPosition().getZ() >> 4;
+        for (String field : plan.fields()) {
+            state.markMeasured(p.getUUID(), field, dim, cx, cz, za.co.neroland.neromaps.item.SurveyRules.RADIUS);
+        }
+        return plan;
     }
 
     public static List<String> perfLines() {

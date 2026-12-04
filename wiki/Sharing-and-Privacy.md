@@ -85,7 +85,10 @@ and the offers you made that are still waiting. Nothing from anyone else's recor
 Some mods offer a map field you see only where you took a reading yourself (radiation from a Geiger counter, for
 instance). NeroMaps then records which chunks your reading covered: no reading, no value and no time, at most 16 fields.
 Nobody else sees your readings, not even on a public-map server, and an erasure removes them with the rest of your
-record. Travel ranges, the system chart, map alerts and marker cards are never stored at all.
+record. A Survey Kit reading is recorded the same way, for the chunks around you. If the operator turns on
+`fieldsPublic`, such fields show everywhere you have explored instead; that stores nothing new and never lifts fog of
+war. Travel ranges, the system chart (and the Star Chart drawn from it), map alerts and marker cards are never stored
+at all; your game keeps them, and the field values it shows, in memory only.
 
 ## Map milestones
 

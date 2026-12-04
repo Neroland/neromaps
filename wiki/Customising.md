@@ -74,6 +74,9 @@ Settings live in `config/neromaps-client.properties`:
 | `showSafeArrow` | true / false | true | The Lifeline's nearest safe point and its distance |
 | `showAlertsOnMinimap` | true / false | true | [Located alerts](Located-Alerts) and pings on the minimap |
 | `alertSound` | true / false | true | A soft chime for a new alert or ping, at most every 5 seconds |
+| `fieldOpacity` | 0.1 to 1 | 0.6 | How strongly the picked [field](Instrument-Maps) covers the terrain (the **Field opacity** slider) |
+| `fieldOnMinimap` | true / false | false | The picked field on the minimap too |
+| `selectedField` | a field id | empty | The field picked in the world map's Layers panel (empty: none). Not part of presets |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | layer ids | empty | Your per-layer choices from the world map's Layers panel (overrides of each layer's default) |
 | `preset` | a preset name | `explorer` | The preset last applied |
 

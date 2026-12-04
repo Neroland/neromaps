@@ -54,6 +54,8 @@ explored ground.
   back, the nearest safe point, and a readout line under the map. See [Lifeline](Lifeline).
 - **Located alerts and pings** in your dimension, as a small diamond with a halo, or an arrow on the rim when they are
   further away. Switch them off with **Alerts on minimap**. See [Located Alerts](Located-Alerts).
+- **The field you picked** on the world map, as a heat map under everything else, when **Field on minimap** is on
+  (off by default). Only whole chunks inside the map are drawn. See [Instrument Maps](Instrument-Maps).
 - Markers use colour-blind-safe colours and each kind has its own shape and symbol, so nothing relies on colour alone.
 
 There is **no entity radar** in 0.1.0: mobs, items and other players are never drawn unless a player shares their
@@ -80,5 +82,6 @@ floor beneath it.
 | New waypoint here (or at the spyglass target) | U |
 | Toggle waypoint beams, cycle preset, open settings | unbound |
 | Ping the block you look at ([pings](Located-Alerts#pings)) | unbound |
+| Open the [Star Chart](Star-Chart) | unbound |
 
 All keys can be changed under Controls, in the NeroMaps category.

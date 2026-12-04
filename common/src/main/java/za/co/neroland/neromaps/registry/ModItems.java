@@ -13,11 +13,12 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.neromaps.NeroMapsCommon;
 import za.co.neroland.neromaps.atlas.AtlasItem;
 import za.co.neroland.neromaps.atlas.AtlasUpgradeItem;
+import za.co.neroland.neromaps.item.SurveyKitItem;
 import za.co.neroland.neromaps.item.WaypointCompassItem;
 
 /**
  * NeroMaps items, registered through Core's registration seam: the Waypoint Compass, the five block items,
- * the atlas (blank and filled) and its two upgrades. The Survey Kit is cut for 0.1.0.
+ * the atlas (blank and filled) and its two upgrades, and the Survey Kit (Instrument Maps).
  */
 public final class ModItems {
 
@@ -26,6 +27,9 @@ public final class ModItems {
 
     public static final RegistryEntry<Item> WAYPOINT_COMPASS = ITEMS.register(MapIds.WAYPOINT_COMPASS,
             key -> new WaypointCompassItem(new Item.Properties().setId(key).stacksTo(1)));
+
+    public static final RegistryEntry<Item> SURVEY_KIT = ITEMS.register(MapIds.SURVEY_KIT,
+            key -> new SurveyKitItem(new Item.Properties().setId(key).stacksTo(1)));
 
     public static final RegistryEntry<Item> CARTOGRAPHY_DESK = block(MapIds.CARTOGRAPHY_DESK, ModBlocks.CARTOGRAPHY_DESK);
     public static final RegistryEntry<Item> WALL_MAP = block(MapIds.WALL_MAP, ModBlocks.WALL_MAP);
@@ -62,5 +66,6 @@ public final class ModItems {
         ModCreativeTab.add(ATLAS_UPGRADE_PAGES::get);
         ModCreativeTab.add(ATLAS_UPGRADE_BINDING::get);
         ModCreativeTab.add(WAYPOINT_COMPASS::get);
+        ModCreativeTab.add(SURVEY_KIT::get);
     }
 }

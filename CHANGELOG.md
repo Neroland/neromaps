@@ -8,9 +8,9 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ### Added
 
-- The groundwork for Neroland Core 1.27.0's map additions, on the server and in the client's memory (nothing draws
-  them yet): lines and area height bands in layers, marker cards, fields (heat maps), travel ranges, the system chart
-  and located alerts.
+- The groundwork for Neroland Core 1.27.0's map additions, on the server and in the client's memory (the entries
+  below draw them): lines and area height bands in layers, marker cards, fields (heat maps), travel ranges, the system
+  chart and located alerts.
 - Fields: the server offers every registered field and answers a client's request for one field over the bounds it
   views, cut to the chunks that player may see (their fog of war, or everything on a public map). For a field a player
   must measure, the answer is also cut to the chunks they measured themselves.
@@ -77,6 +77,28 @@ All notable changes to NeroMaps are documented here. The format follows
 - Server policy key `timelapse` (on by default, policy flag bit 18), and `/neromaps timelapse status` and
   `/neromaps timelapse clear` for operators. History requests are rate limited like live tile requests (dates once a
   second).
+
+- Instrument maps: the world map's **Layers** panel has a **Fields** section listing every field the server offers
+  (radiation, pollution, ore richness and the like) with its unit. Pick one (or **None**) to lay it over the terrain
+  as a heat map, one translucent cell per chunk, coloured on the field's own ramp across its range. A legend shows
+  the field's name and unit, the ramp from minimum to maximum, and the value under the cursor ("Not measured here"
+  where a measured-only field has not been surveyed). The client asks for the part of the map in view, nearest first,
+  within the server's rate limit, keeps the answers in memory only and asks again after 30 seconds.
+- Settings **Field opacity** (60 % by default) and **Field on minimap** (off by default) on the **Lines, Lifeline &
+  Alerts** tab. With **Field on minimap** on, the picked field also shows on the minimap, under lines, ink and markers.
+- Survey Kit (`neromaps:survey_kit`): use it to measure every measured-only field in your chunk and the eight chunks
+  around it, in the dimension you are in; your map then shows those fields there. Two second cooldown; the item
+  holds no data. Crafted from an amethyst shard, two copper ingots, a compass, redstone and two sticks.
+- Server policy key `fieldsPublic` (off by default, policy flag bit 20): shows measured-only fields wherever a
+  player's fog of war allows, without measuring first. Fog of war still applies.
+- Star Chart: the system other mods describe (stars, planets, moons, stations and the links between them, with their
+  flow), opened by scrolling out once more past the world map's widest zoom, by the world map's **Star Chart**
+  button, or by the **Open the Star Chart** key (unbound by default). Bodies sit on rings by their orbit, moons on
+  small rings about their planet, stations as diamonds; the layout is the same every time and drifts slowly unless
+  **Map animations** is off. "You are here" marks the body of your dimension. Clicking a visited body (or scrolling
+  in over it) opens the world map on its dimension when you have a map of it; bodies not yet visited are dimmed. The
+  chart is asked for on open and every 10 seconds while open, and is held in memory only. With the server's
+  `systemChart` policy off the button shows why it is locked; with no mod providing a chart it is not offered.
 
 ### Fixed
 
