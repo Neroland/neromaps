@@ -39,7 +39,16 @@ carries a state that is never shown by colour alone (for example a faction outpo
 side holds a war zone). A row of badges beside the dimension name shows positionless facts, such as worlds on your
 Nerospace star chart or an active NeroEvents storm; hover a badge for its label.
 
+Layer lines (ducts, power links, routes) are drawn too, with moving dashes while something flows along them; hover a
+line to see its name. See [Flow Lines](Flow-Lines).
+
 See [Layers](Layers) for what each mod shows and to whom.
+
+## Lifeline
+
+When a mod reports how far you can still travel, the map shows a ring around you at the furthest you can go and still
+get back, every safe point where you can top up (hover one for its distance), and a legend in the bottom-left corner.
+See [Lifeline](Lifeline).
 
 ## What you see on it
 

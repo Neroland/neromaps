@@ -38,7 +38,7 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
  */
 public final class MapSettingsScreen extends Screen {
 
-    private enum Tab { MINIMAP, STYLE, READOUTS, WAYPOINTS, PRESETS, ACCESSIBILITY }
+    private enum Tab { MINIMAP, STYLE, READOUTS, WAYPOINTS, LIVE, PRESETS, ACCESSIBILITY }
 
     private static final int ROW = 22;
     /** Padding between the preview well's edge and the minimap's map area (room for the frame and north tab). */
@@ -100,6 +100,7 @@ public final class MapSettingsScreen extends Screen {
             case STYLE -> styleTab();
             case READOUTS -> readoutsTab();
             case WAYPOINTS -> waypointsTab();
+            case LIVE -> liveTab();
             case PRESETS -> presetsTab();
             case ACCESSIBILITY -> accessibilityTab();
         }
@@ -257,6 +258,18 @@ public final class MapSettingsScreen extends Screen {
         count.active = false;
         count.setTooltip(Tooltip.create(Component.translatable("gui.neromaps.locked.waypoint_limit", limit)));
         row += ROW;
+    }
+
+    /** Flow lines and the Lifeline: what the layers draw beside markers, and the one switch for map animations. */
+    private void liveTab() {
+        String p = "gui.neromaps.settings.live.";
+        toggle(p + "lines_on_minimap", () -> s().showLinesOnMinimap, v -> s().showLinesOnMinimap = v, null);
+        toggle(p + "animations", () -> s().animateLines, v -> s().animateLines = v, null);
+        toggle(p + "range_ring", () -> s().showRangeRing, v -> s().showRangeRing = v, PolicySnapshot.Feature.RANGES);
+        toggle(p + "safe_arrow", () -> s().showSafeArrow, v -> s().showSafeArrow = v, PolicySnapshot.Feature.RANGES);
+        if (s().reduceMotion) {
+            notes.add(new Note(controlsX, row + 4, Component.translatable(p + "reduce_motion_note")));
+        }
     }
 
     private void presetsTab() {

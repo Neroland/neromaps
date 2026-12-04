@@ -5,15 +5,19 @@ import za.co.neroland.neromaps.settings.MinimapSettings.Border;
 
 /**
  * The minimap's whole per-frame CPU path: the surface geometry (one quad or a 64-wedge fan) and the overlay batch
- * (frame, north mark, ink, markers, player arrow). Preallocated; {@link #update} allocates nothing. Markers are
- * world positions added by layer code (none beyond the player at this level); they are projected, rotated with the
- * map and culled to the shape. Ink segments (map ink strokes and zone outlines) are projected the same way, clipped
- * to the shape and drawn under the markers, never taking the room the markers and the arrow need.
+ * (frame, north mark, flow lines, ink, the Lifeline ring and safe-point mark, markers, player arrow). Preallocated;
+ * {@link #update} allocates nothing. Markers are world positions added by layer code (none beyond the player at this
+ * level); they are projected, rotated with the map and culled to the shape. Flow-line pieces (layer lines, already
+ * dashed by {@link FlowGeometry}) and ink segments (map ink strokes and zone outlines) are projected the same way,
+ * clipped to the shape and drawn under the markers, never taking the room the Lifeline, the markers and the arrow
+ * need. The Lifeline ring is centred on the player, so it is built in screen space by {@link RangeGeometry}.
  */
 public final class MinimapFrame {
 
     public static final int MARKER_CAPACITY = 256;
-    public static final int OVERLAY_CAPACITY = 1024;
+    public static final int OVERLAY_CAPACITY = 2048;
+    /** Quads kept free for the Lifeline (ring and safe-point mark) whatever the lines and ink take. */
+    static final int LIFELINE_RESERVE = RangeGeometry.RING_SEGMENTS + 2;
 
     public final MinimapGeometry surface = new MinimapGeometry();
     public final QuadBatch overlay = new QuadBatch(OVERLAY_CAPACITY);
@@ -39,6 +43,28 @@ public final class MinimapFrame {
     private float clipBx;
     private float clipBy;
     private final float[] clipEdges = new float[8];
+
+    /** Layer-line pieces this frame (block coordinates, already dashed and coloured), at most the minimap's cap. */
+    public final FlowGeometry.Pieces lines = new FlowGeometry.Pieces(FlowGeometry.MINIMAP_CAP);
+    /** Line width in GUI pixels. */
+    public float lineWidth = 1.5f;
+
+    /** The Lifeline ring's radius in blocks (0 = no ring) and colour. */
+    public double ringBlocks;
+    public int ringColour;
+    /** The nearest safe point (block coordinates) and its mark's colour, when {@link #safeShown}. */
+    public boolean safeShown;
+    public int safeX;
+    public int safeZ;
+    public int safeColour;
+    private final float[] ringOut = new float[RangeGeometry.RING_SEGMENTS * RangeGeometry.RING_STRIDE];
+    private final float[] markOut = new float[4];
+
+    /** No Lifeline this frame. */
+    public void clearLifeline() {
+        ringBlocks = 0;
+        safeShown = false;
+    }
 
     public void clearInk() {
         inkSegments = 0;
@@ -154,9 +180,23 @@ public final class MinimapFrame {
         if (!artFrame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos)) {
             frame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos);
         }
-        // ink, leaving room for every marker and the arrow
+        // layer lines under the ink, leaving room for the Lifeline, every marker and the arrow
         float inkLimit = radius - 1f;
-        for (int i = 0; i < inkSegments && b.quads < b.capacity - 1 - markers; i++) {
+        int keep = 1 + markers + LIFELINE_RESERVE;
+        FlowGeometry.Pieces ln = lines;
+        for (int i = 0; i < ln.count && b.quads < b.capacity - keep; i++) {
+            float ax = (float) (ln.x0[i] - px) * zoom;
+            float az = (float) (ln.z0[i] - pz) * zoom;
+            float bx = (float) (ln.x1[i] - px) * zoom;
+            float bz = (float) (ln.z1[i] - pz) * zoom;
+            if (!clip(ax * cos + az * sin, -ax * sin + az * cos, bx * cos + bz * sin, -bx * sin + bz * cos, round,
+                    inkLimit)) {
+                continue;
+            }
+            segment(b, cx + clipAx, cy + clipAy, cx + clipBx, cy + clipBy, lineWidth, ln.colour[i]);
+        }
+        // ink, leaving room for the Lifeline, every marker and the arrow
+        for (int i = 0; i < inkSegments && b.quads < b.capacity - keep; i++) {
             float ax = (float) (inkX0[i] - px) * zoom;
             float az = (float) (inkZ0[i] - pz) * zoom;
             float bx = (float) (inkX1[i] - px) * zoom;
@@ -167,6 +207,7 @@ public final class MinimapFrame {
             }
             segment(b, cx + clipAx, cy + clipAy, cx + clipBx, cy + clipBy, inkWidth[i], inkColour[i]);
         }
+        lifeline(b, round, cx, cy, radius, px, pz, zoom, sin, cos);
         // markers
         float limit = radius - markerHalf;
         float limitSq = limit * limit;
@@ -193,6 +234,63 @@ public final class MinimapFrame {
         }
         b.rotated(cx, cy, 9f, 9f, arrowSin, arrowCos, Sprites.ARROW_U0, Sprites.ARROW_V0, Sprites.ARROW_U1,
                 Sprites.ARROW_V1, 0xFFFFFFFF);
+    }
+
+    /**
+     * The Lifeline: the ring around the player (half the reach: there and back), clipped to the map's shape, and the
+     * nearest safe point as a small diamond where it is on the map or an arrow on the rim pointing towards it.
+     */
+    private void lifeline(QuadBatch b, boolean round, float cx, float cy, float radius, double px, double pz,
+            float zoom, float sin, float cos) {
+        if (ringBlocks > 0) {
+            int n = RangeGeometry.ring((float) (ringBlocks * zoom), radius - 1f, round, ringOut);
+            float[] o = ringOut;
+            for (int i = 0; i < n && b.quads < b.capacity - 1 - markers - 2; i++) {
+                int k = i * RangeGeometry.RING_STRIDE;
+                segment(b, cx + o[k], cy + o[k + 1], cx + o[k + 2], cy + o[k + 3], 1.5f, ringColour);
+            }
+        }
+        if (!safeShown || b.quads > b.capacity - 3 - markers) {
+            return;
+        }
+        float dx = (float) (safeX + 0.5 - px) * zoom;
+        float dz = (float) (safeZ + 0.5 - pz) * zoom;
+        float sx = dx * cos + dz * sin;
+        float sy = -dx * sin + dz * cos;
+        float[] m = markOut;
+        if (RangeGeometry.safeMark(sx, sy, radius - 4f, round, m) == RangeGeometry.MARK_INSIDE) {
+            // a small diamond on the point itself, outlined for contrast
+            float d = 0.70710677f;
+            b.rotated(cx + m[0], cy + m[1], 6f, 6f, d, d, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U1,
+                    Sprites.WHITE_V1, MapPalette.G_DARK);
+            b.rotated(cx + m[0], cy + m[1], 4f, 4f, d, d, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U1,
+                    Sprites.WHITE_V1, safeColour);
+            return;
+        }
+        // an arrow just inside the rim, pointing out towards the safe point
+        float ux = m[2];
+        float uy = m[3];
+        float mx = cx + m[0];
+        float my = cy + m[1];
+        triangle(b, mx + ux * 3.5f, my + uy * 3.5f, mx - ux * 2.5f - uy * 3.5f, my - uy * 2.5f + ux * 3.5f,
+                mx - ux * 2.5f + uy * 3.5f, my - uy * 2.5f - ux * 3.5f, MapPalette.G_DARK);
+        triangle(b, mx + ux * 2.5f, my + uy * 2.5f, mx - ux * 1.5f - uy * 2.5f, my - uy * 1.5f + ux * 2.5f,
+                mx - ux * 1.5f + uy * 2.5f, my - uy * 1.5f - ux * 2.5f, safeColour);
+    }
+
+    /** A filled triangle as a quad with its last vertex doubled, wound like {@link QuadBatch#rect}. */
+    static void triangle(QuadBatch b, float x0, float y0, float x1, float y1, float x2, float y2, int argb) {
+        float cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1);
+        if (cross > 0f) {
+            float tx = x1;
+            float ty = y1;
+            x1 = x2;
+            y1 = y2;
+            x2 = tx;
+            y2 = ty;
+        }
+        b.quad(x0, y0, x1, y1, x2, y2, x2, y2, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U0, Sprites.WHITE_V1,
+                Sprites.WHITE_U1, Sprites.WHITE_V1, Sprites.WHITE_U1, Sprites.WHITE_V1, argb);
     }
 
     /**

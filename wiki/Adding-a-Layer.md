@@ -127,12 +127,12 @@ on.
 
 | Piece | What you provide | What NeroMaps does with it |
 |---|---|---|
-| `MapLine` | A line of 2 to 64 points in a layer, written with `sink.line(...)`: directed or not, with a `MapFlow` (flowing, idle, stalled) | Sends it with the layer's other items |
+| `MapLine` | A line of 2 to 64 points in a layer, written with `sink.line(...)`: directed or not, with a `MapFlow` (flowing, idle, stalled) | Sends it with the layer's other items, and draws it on both maps ([Flow Lines](Flow-Lines)). `argb` 0 takes the layer's colour |
 | Height band | `area.withHeight(minY, maxY)` on any `MapArea` | Sends the band with the area |
 | `MapCard` | `MapMarker.builder(...).card(MapCard.of(moduleId, section).withParam(...).withAction(...))`: one section of your NeroLink module for the thing under the marker, and up to 4 of its actions | Keeps the card on the server. When the player selects the marker, it asks your snapshot provider **as that player** and shows the JSON (up to 16 KiB). An action runs only if the card lists it, through your action handler, which must still check ownership itself (`markerCards`) |
 | Fields (`fields()` + `queryField`) | A `MapFieldInfo` (id, title, unit, range, colour ramp) and per-chunk values for the bounds asked | Shows only chunks the player may see (their fog of war, everything on a public map) (`fields`) |
 | Measured-only field | `withMeasuredOnly(true)`, and `MapEvents.fireMeasured(player, field, dim, chunkX, chunkZ, radius)` when **that player** takes a reading | Records which chunks the player measured (chunks only, no value, no time; at most 16 fields per player) and shows only those, even on a public map |
-| `ranges(viewer)` | Up to 4 `MapRange`s for the viewer's own reach (oxygen, battery, fuel), with safe points they may already see | Asks once a second and sends them when they change; never stored (`ranges`) |
+| `ranges(viewer)` | Up to 4 `MapRange`s for the viewer's own reach (oxygen, battery, fuel), with safe points they may already see | Asks four times a second for each online player with NeroMaps 1.0 and sends them when they start or end, or at most once a second when they change; never stored (`ranges`). Draws the smallest as the [Lifeline](Lifeline): a ring at half `reachBlocks` (there and back), amber at `warnBlocks`, red when the nearest safe point is further than `reachBlocks` |
 | `system(viewer)` | A `MapSystem` of bodies (worlds, the viewer's own stations) and links | Answers the player's chart request, merged with other mods' charts; never stored (`systemChart`) |
 | `MapAlerts.raise(player, alert)` | A located alert for the owner or a member of the thing, with a lifetime of 5 to 600 seconds | Passes it to that player's map while they are online; an alert for an offline player is dropped, never queued (`locatedAlerts`) |
 

@@ -51,7 +51,7 @@ separate worlds on one server). It identifies the world, not anyone.
 
 Your travel ranges, your system chart, located alerts (a stalled duct, a hot reactor) and marker cards are worked
 out from the other mods each time and passed to your game only. The server keeps the last ranges it sent you, in
-memory, until you log out, and keeps each marker's card pointer beside the marker it last sent you, in memory. An
+memory, with the server tick it went out on, until you log out or change dimension, and keeps each marker's card pointer beside the marker it last sent you, in memory. An
 alert raised while you are offline is dropped, never queued. None of it is written to disk or logged. A marker card
 shows what that mod's companion-app section already shows you, asked as you; an action on a card runs only if the card
 offers it, and the mod still checks that you may do it.

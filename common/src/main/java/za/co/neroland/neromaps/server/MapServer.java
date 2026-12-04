@@ -101,6 +101,9 @@ public final class MapServer {
             }
             CaptureService.tick(s);
             za.co.neroland.neromaps.server.tiles.TileService.drain(s);
+            if (ticks % za.co.neroland.neromaps.server.layers.RangeCadence.POLL_TICKS == 0) {
+                za.co.neroland.neromaps.server.layers.RangeService.poll(players, ticks);
+            }
             if (ticks % 20 == 0) {
                 second(s, players);
                 za.co.neroland.neromaps.survival.PlacedIndex.second(s);
@@ -151,6 +154,7 @@ public final class MapServer {
                 ss.dimension = dim;
                 hello(s, p);
                 LayerService.dimensionChanged(p);
+                za.co.neroland.neromaps.server.layers.RangeService.forget(id);
             }
         }
         List<UUID> gone = new ArrayList<>();
@@ -165,7 +169,6 @@ public final class MapServer {
         explore(s, players);
         positions(s, players);
         LayerService.second(s, players);
-        za.co.neroland.neromaps.server.layers.RangeService.second(players);
         za.co.neroland.neromaps.server.layers.FieldService.drainMeasured(s);
         za.co.neroland.neromaps.link.MapsLinkEvents.second(PlayerStore.get(s),
                 za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE, policy().publicMap(), System.currentTimeMillis());

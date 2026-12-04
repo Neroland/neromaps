@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.neromaps.NeroMapsCommon;
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ColourTables;
+import za.co.neroland.neromaps.client.Lifeline;
 import za.co.neroland.neromaps.client.Readouts;
 import za.co.neroland.neromaps.client.texture.MapTexture;
 import za.co.neroland.neromaps.colour.MapPalette;
@@ -32,9 +33,11 @@ import za.co.neroland.neromaps.colour.MapStyle;
 import za.co.neroland.neromaps.colour.RasterOptions;
 import za.co.neroland.neromaps.colour.TileLookup;
 import za.co.neroland.neromaps.engine.Clipmap;
+import za.co.neroland.neromaps.engine.FlowGeometry;
 import za.co.neroland.neromaps.engine.MapStore;
 import za.co.neroland.neromaps.engine.MinimapFrame;
 import za.co.neroland.neromaps.engine.MinimapLayout;
+import za.co.neroland.neromaps.engine.RangeGeometry;
 import za.co.neroland.neromaps.engine.Sprites;
 import za.co.neroland.neromaps.perf.AllocationMeter;
 import za.co.neroland.neromaps.perf.PerfCounters;
@@ -223,6 +226,24 @@ public final class MinimapHud {
                         ink.segWidth[i]);
             }
         }
+        double seconds = FlowGeometry.seconds(System.nanoTime());
+        boolean animate = s.animations();
+        fillLines(st, s, player.getX(), player.getZ(), seconds, animate);
+        FRAME.clearLifeline();
+        za.co.neroland.neromaps.network.Payloads.@Nullable RangeInfo range = Lifeline.active;
+        if (range != null) {
+            int colour = RangeGeometry.colour(Lifeline.state, range.argb(), seconds, animate);
+            if (s.showRangeRing) {
+                FRAME.ringBlocks = RangeGeometry.ringRadius(Lifeline.reach);
+                FRAME.ringColour = colour;
+            }
+            if (s.showSafeArrow && Lifeline.hasSafe) {
+                FRAME.safeShown = true;
+                FRAME.safeX = Lifeline.safeX;
+                FRAME.safeZ = Lifeline.safeZ;
+                FRAME.safeColour = colour;
+            }
+        }
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
@@ -241,6 +262,58 @@ public final class MinimapHud {
         }
         if (measure) {
             PerfOverlay.render(g, mc.font);
+        }
+    }
+
+    private static final double[] LINE_KEY = new double[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
+    private static final int[] LINE_ORDER = new int[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
+
+    /**
+     * Fills the frame's line pieces: every line of a layer shown on the minimap (and only with "Lines on minimap" on),
+     * nearest first, clipped to a box around the player that covers the map at any rotation, dashed and coloured by
+     * its flow state, up to {@link FlowGeometry#MINIMAP_CAP} pieces. Allocation-free.
+     */
+    private static void fillLines(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, double px,
+            double pz, double seconds, boolean animate) {
+        FlowGeometry.Pieces out = FRAME.lines;
+        out.clear();
+        if (!s.showLinesOnMinimap) {
+            return;
+        }
+        st.refreshLines(ClientMap.dimensionId());
+        int n = 0;
+        for (int i = 0; i < st.lineCount; i++) {
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            if (it == null) {
+                continue;
+            }
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.layerInfo(it.layer());
+            if (info == null || !s.layerOnMinimap(it.layer(), info.defaultOnMinimap())) {
+                continue;
+            }
+            LINE_KEY[i] = FlowGeometry.boxDistanceSq(it.coords(), px, pz);
+            LINE_ORDER[n++] = i;
+        }
+        FlowGeometry.sortByKey(LINE_KEY, LINE_ORDER, n);
+        float zoom = s.zoom;
+        double half = s.size * 0.5 / zoom * (s.rotate ? 1.4143 : 1.0) + 2;
+        double dash = FlowGeometry.DASH_PX / zoom;
+        double gap = FlowGeometry.GAP_PX / zoom;
+        for (int k = 0; k < n; k++) {
+            int i = LINE_ORDER[k];
+            if (LINE_KEY[i] > half * half * 2) {
+                break; // nearest first: everything after this is off the map too
+            }
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            int flow = it.flow();
+            int base = MapPalette.marker(FlowGeometry.base(it.argb(), st.lineLayerColour[i]), s.markerPalette);
+            int colour = FlowGeometry.colour(flow, base, seconds, animate);
+            boolean dashed = FlowGeometry.dashed(flow);
+            double phase = FlowGeometry.phase(flow, seconds, zoom, animate);
+            if (!FlowGeometry.emit(it.coords(), px - half, pz - half, px + half, pz + half, dashed ? dash : 0, gap,
+                    phase, colour, out)) {
+                break;
+            }
         }
     }
 

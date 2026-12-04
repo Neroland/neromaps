@@ -125,6 +125,11 @@ public final class ClientState implements ClientSink {
         return Collections.unmodifiableMap(catalogue);
     }
 
+    /** One layer's catalogue entry, or null; no wrapper, so a per-frame caller allocates nothing. */
+    public Payloads.@Nullable LayerInfo layerInfo(String id) {
+        return catalogue.get(id);
+    }
+
     public Map<String, Payloads.LayerItem> items(String dimension) {
         return dimension.equals(layerDimension) ? Collections.unmodifiableMap(items) : Map.of();
     }
@@ -554,6 +559,56 @@ public final class ClientState implements ClientSink {
                 }
             }
         }
+    }
+
+    // --- line list for both maps (rebuilt on change, read every frame without allocating) ----------------------
+
+    /** Most lines kept for drawing (the per-frame caps then limit what is drawn). */
+    public static final int MAX_LINES = 1024;
+    /** The lines of {@link #lineDimension}, in arrival order; only the first {@link #lineCount} are valid. */
+    public final Payloads.LayerItem[] lineItems = new Payloads.LayerItem[MAX_LINES];
+    /** Each line's fallback colour (a stable palette colour from its layer id), parallel to {@link #lineItems}. */
+    public final int[] lineLayerColour = new int[MAX_LINES];
+    public int lineCount;
+    private int lineVersion = -1;
+    private String lineDimension = "";
+
+    /**
+     * Rebuilds the drawable line list for {@code dimension} if anything changed. Layer visibility is not applied here
+     * (each surface checks its own toggle per line), so one list serves the world map and the minimap.
+     */
+    public void refreshLines(String dimension) {
+        if (lineVersion == version && dimension.equals(lineDimension)) {
+            return;
+        }
+        lineVersion = version;
+        lineDimension = dimension;
+        int n = 0;
+        if (dimension.equals(layerDimension)) {
+            for (Payloads.LayerItem i : items.values()) {
+                if (n >= MAX_LINES) {
+                    break;
+                }
+                if (i.shape() == Payloads.LayerItem.LINE && i.coords().length >= 4) {
+                    lineItems[n] = i;
+                    lineLayerColour[n] = layerColour(i.layer());
+                    n++;
+                }
+            }
+        }
+        for (int k = n; k < lineCount; k++) {
+            lineItems[k] = null; // let removed lines go
+        }
+        lineCount = n;
+    }
+
+    /**
+     * Core layers carry no colour of their own, so a line without one is drawn in a stable colour picked from the
+     * marker palette by its layer id: every line of a layer shares it.
+     */
+    public static int layerColour(String layer) {
+        int[] p = za.co.neroland.neromaps.colour.MapPalette.MARKERS;
+        return p[Math.floorMod(layer.hashCode(), p.length)];
     }
 
     // --- marker list for the minimap (rebuilt on change, read every frame without allocating) -----------------

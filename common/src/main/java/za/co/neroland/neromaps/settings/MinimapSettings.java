@@ -75,6 +75,18 @@ public final class MinimapSettings {
     public boolean deathPointsShown = true;
     /** Draw visible map ink (strokes and zone outlines) on the minimap too. */
     public boolean showInkOnMinimap = true;
+    /** Draw layer lines (ducts, power lines, routes) on the minimap too; the world map always draws visible layers. */
+    public boolean showLinesOnMinimap = true;
+    /**
+     * Map animations: moving dashes on flowing lines and the slow pulses of stalled lines and the Lifeline. Off draws
+     * everything still. This is the one switch for every map animation; {@link #reduceMotion} turns them off as well
+     * (see {@link #animations()}).
+     */
+    public boolean animateLines = true;
+    /** Lifeline: the travel-range ring on the minimap and the world map, and its readout. */
+    public boolean showRangeRing = true;
+    /** Lifeline: the arrow or mark pointing at the nearest safe point, and its distance in the readout. */
+    public boolean showSafeArrow = true;
     /** Layer ids the player turned off on the world map / turned on or off on the minimap (overrides defaults). */
     public final java.util.Set<String> layersOffWorld = new java.util.TreeSet<>();
     public final java.util.Set<String> layersOnWorld = new java.util.TreeSet<>();
@@ -99,6 +111,11 @@ public final class MinimapSettings {
 
     /** Bumped on every change, so renderers can compare. */
     public int version;
+
+    /** True when map animations run: {@link #animateLines} on and {@link #reduceMotion} off. */
+    public boolean animations() {
+        return animateLines && !reduceMotion;
+    }
 
     public MapStyle effectiveStyle() {
         return highContrast ? MapStyle.HIGH_CONTRAST : style;
@@ -205,6 +222,10 @@ public final class MinimapSettings {
         p.setProperty("waypointsOnMinimap", Boolean.toString(waypointsOnMinimap));
         p.setProperty("deathPointsShown", Boolean.toString(deathPointsShown));
         p.setProperty("showInkOnMinimap", Boolean.toString(showInkOnMinimap));
+        p.setProperty("showLinesOnMinimap", Boolean.toString(showLinesOnMinimap));
+        p.setProperty("animateLines", Boolean.toString(animateLines));
+        p.setProperty("showRangeRing", Boolean.toString(showRangeRing));
+        p.setProperty("showSafeArrow", Boolean.toString(showSafeArrow));
         p.setProperty("layersOffWorld", String.join(",", layersOffWorld));
         p.setProperty("layersOnWorld", String.join(",", layersOnWorld));
         p.setProperty("layersOnMinimap", String.join(",", layersOnMinimap));
@@ -251,6 +272,10 @@ public final class MinimapSettings {
         waypointsOnMinimap = bool(p, "waypointsOnMinimap", waypointsOnMinimap);
         deathPointsShown = bool(p, "deathPointsShown", deathPointsShown);
         showInkOnMinimap = bool(p, "showInkOnMinimap", showInkOnMinimap);
+        showLinesOnMinimap = bool(p, "showLinesOnMinimap", showLinesOnMinimap);
+        animateLines = bool(p, "animateLines", animateLines);
+        showRangeRing = bool(p, "showRangeRing", showRangeRing);
+        showSafeArrow = bool(p, "showSafeArrow", showSafeArrow);
         setOf(p, "layersOffWorld", layersOffWorld);
         setOf(p, "layersOnWorld", layersOnWorld);
         setOf(p, "layersOnMinimap", layersOnMinimap);

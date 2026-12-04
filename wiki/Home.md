@@ -27,6 +27,8 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Atlases and the Desk](Atlases-and-the-Desk)
 - [Wall Maps and Signposts](Wall-Maps-and-Signposts)
 - [Layers](Layers): what each Nero mod puts on the map, and who sees it
+- [Flow Lines](Flow-Lines): ducts, power links and routes, and whether anything is moving along them
+- [Lifeline](Lifeline): how far you can travel and still get back
 - [The 3D Map](The-3D-Map): the companion app's terrain view, and what it is not
 
 **Running a server**

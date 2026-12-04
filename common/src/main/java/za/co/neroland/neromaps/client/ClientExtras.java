@@ -14,7 +14,7 @@ import za.co.neroland.neromaps.policy.PolicySnapshot;
  * What a protocol-2 server sends beside layers (NeroMaps 1.0): the field catalogue and the last field answers, the
  * player's travel ranges, the system chart, located alerts and the last marker-card answer. Pure (no Minecraft
  * classes), memory only, and cleared on disconnect; nothing here is written to disk. Holders whose policy flag goes off
- * are emptied at once. This step only holds the data: nothing draws it yet.
+ * are emptied at once. The ranges feed the Lifeline ({@link Lifeline}); the rest is held for the features that draw it.
  */
 public final class ClientExtras {
 

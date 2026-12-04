@@ -277,8 +277,11 @@ final class InkTools {
         }
     }
 
-    /** A line of {@code w} GUI pixels from (ax, ay) to (bx, by), clipped to the screen first. */
-    private void line(GuiGraphicsExtractor g, double ax, double ay, double bx, double by, int w, int argb,
+    /**
+     * A line of {@code w} GUI pixels from (ax, ay) to (bx, by), clipped to the screen first. The world map's one line
+     * routine: ink, flow lines and the Lifeline ring all draw through it.
+     */
+    void line(GuiGraphicsExtractor g, double ax, double ay, double bx, double by, int w, int argb,
             int width, int height) {
         // Liang-Barsky against the screen (plus the pen's width), so an off-screen segment costs nothing
         double t0 = 0;

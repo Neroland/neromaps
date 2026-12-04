@@ -18,14 +18,20 @@ import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.server.MapServer;
 
 /**
- * Travel ranges (Core 1.27.0 {@link MapRange}): once a second, each online protocol-2 viewer's own ranges from every
- * provider (the guarded {@link MapLayerRegistry#ranges}), timed against the same per-provider budget as layer queries,
- * sent only when they changed. The client centres them on the player; no position travels. Never stored: the last
- * list sent lives here for the session only, keyed by the viewer, and goes on logout.
+ * Travel ranges (Core 1.27.0 {@link MapRange}): every {@link RangeCadence#POLL_TICKS} ticks, each online protocol-2
+ * viewer's own ranges from every provider (the guarded {@link MapLayerRegistry#ranges}), timed against the same
+ * per-provider budget as layer queries, and sent by {@link RangeCadence}'s rule: a range that appears or disappears at
+ * once, a changed value at most once a second, nothing when nothing changed. The client centres them on the player; no
+ * position travels. Never stored or logged, and sent to nobody but their viewer: the last list sent (and when) lives
+ * here for the session only, keyed by the viewer, and goes on logout, dimension change and erasure.
  */
 public final class RangeService {
 
-    private static final Map<UUID, List<Payloads.RangeInfo>> LAST = new HashMap<>();
+    /** What one viewer was last sent, and the server tick it went out on. Session memory only. */
+    private record Sent(List<Payloads.RangeInfo> ranges, long tick) {
+    }
+
+    private static final Map<UUID, Sent> LAST = new HashMap<>();
 
     private RangeService() {
     }
@@ -49,8 +55,8 @@ public final class RangeService {
                 r.warnBlocks(), r.icon().toString(), LayerItems.label(r.label()), r.argb(), safe);
     }
 
-    /** Once a second (server thread), after the layer refreshes. */
-    public static void second(List<ServerPlayer> players) {
+    /** Every {@link RangeCadence#POLL_TICKS} server ticks (server thread); {@code tick} is the server's tick count. */
+    public static void poll(List<ServerPlayer> players, long tick) {
         if (!MapServer.policy().ranges()) {
             LAST.clear();
             return;
@@ -82,15 +88,24 @@ public final class RangeService {
                     out.add(of(r));
                 }
             }
-            List<Payloads.RangeInfo> last = LAST.get(id);
+            Sent last = LAST.get(id);
             if (skipped && last != null) {
                 continue; // a skipped provider's ranges are not dropped from the client meanwhile
             }
-            if (last == null ? !out.isEmpty() : !last.equals(out)) {
-                LAST.put(id, out);
-                MapNetwork.send(p, new Payloads.Ranges(out));
-            } else if (last == null) {
-                LAST.put(id, out);
+            switch (RangeCadence.decide(last == null ? null : last.ranges(), out,
+                    last == null ? Long.MAX_VALUE : tick - last.tick())) {
+                case SEND -> {
+                    LAST.put(id, new Sent(List.copyOf(out), tick));
+                    MapNetwork.send(p, new Payloads.Ranges(out));
+                }
+                case NONE -> {
+                    if (last == null) {
+                        LAST.put(id, new Sent(List.of(), tick));
+                    }
+                }
+                default -> {
+                    // HOLD: changed but sent within the last second; a later poll sends it
+                }
             }
         }
     }

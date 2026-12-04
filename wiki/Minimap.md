@@ -48,6 +48,10 @@ explored ground.
 - **Players who share their live position with you**, while you are both online.
 - **Map layers** that are on for the minimap. Each layer has its own minimap switch in the world map's Layers panel;
   some start off on the minimap (for example nearby drone ports and security devices). See [Layers](Layers).
+- **Flow lines** from those layers (ducts, power links, routes), with moving dashes while something flows. Switch them
+  off with **Lines on minimap**. See [Flow Lines](Flow-Lines).
+- **The Lifeline**, when a mod reports how far you can still travel: a ring at the furthest you can go and still get
+  back, the nearest safe point, and a readout line under the map. See [Lifeline](Lifeline).
 - Markers use colour-blind-safe colours and each kind has its own shape and symbol, so nothing relies on colour alone.
 
 There is **no entity radar** in 0.1.0: mobs, items and other players are never drawn unless a player shares their

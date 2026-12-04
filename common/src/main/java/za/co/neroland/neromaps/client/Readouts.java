@@ -8,10 +8,15 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.LightLayer;
 
+import org.jetbrains.annotations.Nullable;
+
+import za.co.neroland.neromaps.network.Payloads;
+
 import za.co.neroland.neromaps.settings.MinimapSettings;
 
 /**
- * The minimap's text readouts (coordinates, facing, biome, dimension, time, light), each toggled separately.
+ * The minimap's text readouts (coordinates, facing, biome, dimension, time, light, and the Lifeline's range and
+ * nearest safe point while the server sends a travel range), each toggled separately.
  * Computed once per tick and rebuilt only when a value changes, so a still player costs no string building. The
  * translated lines (facing, biome, dimension, light) are also rebuilt when the client language changes: a language
  * change installs a new {@link Language} instance, so an identity check is enough and needs no loader event. The
@@ -19,7 +24,7 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
  */
 public final class Readouts {
 
-    public static final int MAX = 6;
+    public static final int MAX = 8;
     /** Lines to draw this frame, in order; only the first {@link #count} are valid. */
     public static final String[] LINES = new String[MAX];
     public static int count;
@@ -41,6 +46,12 @@ public final class Readouts {
     private static String time = "";
     private static int lastLight = -1;
     private static String light = "";
+    private static Payloads.@Nullable RangeInfo lastRange;
+    private static int lastReach = -1;
+    private static int lastState = -1;
+    private static String range = "";
+    private static int lastSafe = -1;
+    private static String safe = "";
     /** The language the translated lines were built with; a different instance means the player switched language. */
     private static Language lastLanguage;
 
@@ -126,6 +137,27 @@ public final class Readouts {
             }
             LINES[n++] = light;
         }
+        // the Lifeline: the range shown and the way to the nearest safe point (rebuilt only when a value changes)
+        Lifeline.update(s, ClientMap.dimensionId(), player.getX(), player.getZ());
+        Payloads.@Nullable RangeInfo r = Lifeline.active;
+        if (r != null && s.showRangeRing) {
+            if (r != lastRange || Lifeline.reach != lastReach || Lifeline.state != lastState) {
+                lastRange = r;
+                lastReach = Lifeline.reach;
+                lastState = Lifeline.state;
+                range = Component.translatable(Lifeline.readoutKey(Lifeline.state), Lifeline.label(r),
+                        Lifeline.reach).getString();
+            }
+            LINES[n++] = range;
+        }
+        if (r != null && Lifeline.hasSafe && s.showSafeArrow) {
+            int d = (int) Math.floor(Lifeline.safeDistance);
+            if (d != lastSafe) {
+                lastSafe = d;
+                safe = Component.translatable("gui.neromaps.lifeline.readout.safe", d).getString();
+            }
+            LINES[n++] = safe;
+        }
         count = n;
     }
 
@@ -135,6 +167,8 @@ public final class Readouts {
         lastBiome = null; // never equal to a biome id
         lastDim = null;
         lastLight = -1;
+        lastRange = null;
+        lastSafe = -1;
     }
 
     /** Time of day for the night tint (0..23999). */

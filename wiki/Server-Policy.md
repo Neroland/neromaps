@@ -17,7 +17,7 @@ The server also enforces every rule on its own side.
 | `serverCapture` | `true` | Capture terrain on the server for shared maps, merged atlases, wall maps, map tables and the companion app |
 | `debugOverlays` | `false` | Allow the minimap's grid and chunk-border overlays |
 | `fields` | `true` | Send heat-map fields (pollution, radiation, growth and the like) from the other Nero mods, cut to each player's fog of war, and for a field you must measure, to the chunks that player measured |
-| `ranges` | `true` | Send each player their own travel ranges (oxygen, battery, fuel), once a second while they change |
+| `ranges` | `true` | Send each player their own travel ranges (oxygen, battery, fuel) for the [Lifeline](Lifeline): at once when one starts or ends, a change at most once a second. Off: the Lifeline switches are locked with the reason |
 | `systemChart` | `true` | Answer system-chart requests: the worlds and each player's own stations and routes |
 | `locatedAlerts` | `true` | Pass located alerts (a stalled duct, a hot reactor) to their owner's map while they are online |
 | `markerCards` | `true` | Show marker cards: what a mod's companion-app section shows that player for a selected marker, and the actions it lists |

@@ -37,8 +37,10 @@ import za.co.neroland.neromaps.tile.TileLod;
  * The full-screen world map: pan (drag), zoom (wheel, about the cursor), dimension switcher over every dimension
  * this client has mapped on this server, follow-me, and a distance measure (click two points). Far zoom draws
  * level-of-detail tiles built on the I/O worker. Side panels list layers, waypoints and map ink; with an ink tool
- * selected the left button draws on the selected own sheet and the right or middle button pans. Shows only terrain
- * this client captured itself. Client only.
+ * selected the left button draws on the selected own sheet and the right or middle button pans. Layer lines are drawn
+ * with their flow state (moving dashes, dimmed, stalled amber) and name themselves on hover; the Lifeline draws the
+ * player's travel ring, their safe points and a small legend. Shows only terrain this client captured itself. Client
+ * only.
  */
 public final class WorldMapScreen extends Screen {
 
@@ -856,8 +858,14 @@ public final class WorldMapScreen extends Screen {
             }
             area(g, it, left, top, ppb);
         }
+        // layer lines (ducts, power lines, routes) over the areas, under the ink and every marker
+        flowLines(g, st, s, dim, left, top, ppb, mouseX, mouseY);
         // map ink over the areas, under every marker
         inkTools.draw(g, font, dim, left, top, ppb, width, height, mouseX, mouseY);
+        // the Lifeline around the player (their own dimension only), under the markers
+        if (dimension == 0) {
+            lifeline(g, s, dim, left, top, ppb, mouseX, mouseY);
+        }
         for (za.co.neroland.neromaps.network.Payloads.LayerItem it : st.items(dim).values()) {
             za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.catalogue().get(it.layer());
             if (info == null || !s.layerOnWorld(it.layer(), info.defaultVisible()) || it.shape() != 0) {
@@ -927,6 +935,201 @@ public final class WorldMapScreen extends Screen {
             g.fill(mouseX + 8, mouseY - 12, mouseX + 12 + tw, mouseY, (MapPalette.PANEL & 0xFFFFFF) | 0xE0000000);
             g.text(font, h, mouseX + 10, mouseY - 10, MapPalette.TEXT);
         }
+    }
+
+    // --- flow lines and the Lifeline ------------------------------------------------------------------------------
+
+    private final za.co.neroland.neromaps.engine.FlowGeometry.Pieces linePieces =
+            new za.co.neroland.neromaps.engine.FlowGeometry.Pieces(za.co.neroland.neromaps.engine.FlowGeometry.WORLD_CAP);
+    private final double[] lineKey = new double[ClientState.MAX_LINES];
+    private final int[] lineOrder = new int[ClientState.MAX_LINES];
+    private final float[] ringOut = new float[za.co.neroland.neromaps.engine.RangeGeometry.RING_SEGMENTS
+            * za.co.neroland.neromaps.engine.RangeGeometry.RING_STRIDE];
+
+    /**
+     * Every line of a layer shown on the world map: nearest the view's centre first, clipped to the screen, dashed
+     * and coloured by its flow state, up to {@link za.co.neroland.neromaps.engine.FlowGeometry#WORLD_CAP} pieces, drawn
+     * through the same line routine as map ink. The line nearest the cursor (within a few pixels) names itself in the
+     * marker tooltip; a marker under the cursor still wins, as markers are drawn later.
+     */
+    private void flowLines(GuiGraphicsExtractor g, ClientState st, MinimapSettings s, String dim, double left,
+            double top, float ppb, int mouseX, int mouseY) {
+        st.refreshLines(dim);
+        if (st.lineCount == 0) {
+            return;
+        }
+        double right = left + width / (double) ppb;
+        double bottom = top + height / (double) ppb;
+        double cx = (left + right) * 0.5;
+        double cz = (top + bottom) * 0.5;
+        double mx = left + mouseX / (double) ppb;
+        double mz = top + mouseY / (double) ppb;
+        double reach = 4.0 / ppb;
+        double bestHit = Double.POSITIVE_INFINITY;
+        za.co.neroland.neromaps.network.Payloads.@Nullable LayerItem hit = null;
+        int n = 0;
+        for (int i = 0; i < st.lineCount; i++) {
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            if (it == null) {
+                continue;
+            }
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.layerInfo(it.layer());
+            if (info == null || !s.layerOnWorld(it.layer(), info.defaultVisible())) {
+                continue;
+            }
+            lineKey[i] = za.co.neroland.neromaps.engine.FlowGeometry.boxDistanceSq(it.coords(), cx, cz);
+            lineOrder[n++] = i;
+            if (za.co.neroland.neromaps.engine.FlowGeometry.hits(it.coords(), mx, mz, reach)) {
+                double d = za.co.neroland.neromaps.engine.FlowGeometry.distance(it.coords(), mx, mz);
+                if (d < bestHit) {
+                    bestHit = d;
+                    hit = it;
+                }
+            }
+        }
+        za.co.neroland.neromaps.engine.FlowGeometry.sortByKey(lineKey, lineOrder, n);
+        double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
+        boolean animate = s.animations();
+        double dash = za.co.neroland.neromaps.engine.FlowGeometry.DASH_PX / ppb;
+        double gap = za.co.neroland.neromaps.engine.FlowGeometry.GAP_PX / ppb;
+        za.co.neroland.neromaps.engine.FlowGeometry.Pieces out = linePieces;
+        out.clear();
+        for (int k = 0; k < n; k++) {
+            int i = lineOrder[k];
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            int flow = it.flow();
+            int base = MapPalette.marker(za.co.neroland.neromaps.engine.FlowGeometry.base(it.argb(),
+                    st.lineLayerColour[i]), s.markerPalette);
+            int colour = za.co.neroland.neromaps.engine.FlowGeometry.colour(flow, base, seconds, animate);
+            double phase = za.co.neroland.neromaps.engine.FlowGeometry.phase(flow, seconds, ppb, animate);
+            if (!za.co.neroland.neromaps.engine.FlowGeometry.emit(it.coords(), left - 1, top - 1, right + 1,
+                    bottom + 1, za.co.neroland.neromaps.engine.FlowGeometry.dashed(flow) ? dash : 0, gap, phase, colour,
+                    out)) {
+                break;
+            }
+        }
+        int w = ppb >= 1f ? 2 : 1;
+        for (int i = 0; i < out.count; i++) {
+            inkTools.line(g, (out.x0[i] - left) * ppb, (out.z0[i] - top) * ppb, (out.x1[i] - left) * ppb,
+                    (out.z1[i] - top) * ppb, w, out.colour[i], width, height);
+        }
+        za.co.neroland.neromaps.network.Payloads.@Nullable LayerItem h = hit;
+        if (h != null) {
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.layerInfo(h.layer());
+            hover = h.label().isEmpty() ? (info == null ? h.layer() : Component.translatable(info.titleKey()).getString())
+                    : h.literal() ? h.label() : Component.translatable(h.label(), h.args().toArray()).getString();
+        }
+    }
+
+    /**
+     * The Lifeline on the world map: the shown range's ring around the player (half the reach: there and back) and
+     * every safe point of this dimension's ranges as a small diamond, named with its distance on hover. Only the
+     * player's own ranges, which the server sends to nobody else.
+     */
+    private void lifeline(GuiGraphicsExtractor g, MinimapSettings s, String dim, double left, double top, float ppb,
+            int mouseX, int mouseY) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        za.co.neroland.neromaps.network.Payloads.@Nullable RangeInfo active =
+                za.co.neroland.neromaps.client.Lifeline.active;
+        if (player == null || active == null || !dim.equals(ClientMap.dimensionId())) {
+            return;
+        }
+        double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
+        int colour = za.co.neroland.neromaps.engine.RangeGeometry.colour(za.co.neroland.neromaps.client.Lifeline.state,
+                active.argb(), seconds, s.animations());
+        double px = (player.getX() - left) * ppb;
+        double pz = (player.getZ() - top) * ppb;
+        if (s.showRangeRing) {
+            float r = (float) (za.co.neroland.neromaps.engine.RangeGeometry.ringRadius(
+                    za.co.neroland.neromaps.client.Lifeline.reach) * ppb);
+            int segs = za.co.neroland.neromaps.engine.RangeGeometry.ring(r, Float.MAX_VALUE, true, ringOut);
+            for (int i = 0; i < segs; i++) {
+                int o = i * za.co.neroland.neromaps.engine.RangeGeometry.RING_STRIDE;
+                inkTools.line(g, px + ringOut[o], pz + ringOut[o + 1], px + ringOut[o + 2], pz + ringOut[o + 3], 2,
+                        colour, width, height);
+            }
+        }
+        if (!s.showSafeArrow) {
+            return;
+        }
+        for (za.co.neroland.neromaps.network.Payloads.RangeInfo r : ClientState.INSTANCE.extras().ranges()) {
+            if (!r.dimension().equals(dim)) {
+                continue;
+            }
+            int[] safe = r.safe();
+            for (int i = 0; i + 1 < safe.length; i += 2) {
+                int x = (int) Math.round((safe[i] + 0.5 - left) * ppb);
+                int y = (int) Math.round((safe[i + 1] + 0.5 - top) * ppb);
+                if (x < -6 || y < -6 || x > width + 6 || y > height + 6) {
+                    continue;
+                }
+                // a small diamond: a dark outline, then the range's colour
+                for (int k = -3; k <= 3; k++) {
+                    int span = 3 - Math.abs(k);
+                    g.fill(x - span - 1, y + k, x + span + 2, y + k + 1, MapPalette.G_DARK);
+                }
+                int fill = r == active ? colour : za.co.neroland.neromaps.engine.RangeGeometry.colour(
+                        za.co.neroland.neromaps.engine.RangeGeometry.NORMAL, r.argb(), seconds, false);
+                for (int k = -2; k <= 2; k++) {
+                    int span = 2 - Math.abs(k);
+                    g.fill(x - span, y + k, x + span + 1, y + k + 1, fill);
+                }
+                if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) {
+                    long d = (long) Math.floor(za.co.neroland.neromaps.engine.RangeGeometry.distance(safe[i],
+                            safe[i + 1], player.getX(), player.getZ()));
+                    hover = Component.translatable("gui.neromaps.lifeline.safe_point",
+                            za.co.neroland.neromaps.client.Lifeline.label(r), d).getString();
+                }
+            }
+        }
+    }
+
+    /**
+     * The Lifeline legend: every range of the player's current dimension (label and remaining metres, with the state
+     * in words), bottom left above the cursor readout and the time-lapse slider. Shown only while the map shows the player's own dimension.
+     */
+    private void drawLegend(GuiGraphicsExtractor g) {
+        MinimapSettings s = ClientMap.SETTINGS;
+        if (dimension != 0 || za.co.neroland.neromaps.client.Lifeline.active == null || !s.showRangeRing) {
+            return;
+        }
+        String dim = ClientMap.dimensionId();
+        List<za.co.neroland.neromaps.network.Payloads.RangeInfo> all = ClientState.INSTANCE.extras().ranges();
+        int rows = 0;
+        int widest = 0;
+        for (za.co.neroland.neromaps.network.Payloads.RangeInfo r : all) {
+            if (r.dimension().equals(dim)) {
+                rows++;
+                widest = Math.max(widest, font.width(legendLine(r)));
+            }
+        }
+        if (rows == 0) {
+            return;
+        }
+        int x = 4;
+        // above the cursor readout, the time-lapse slider and its banner
+        int y = height - 60 - rows * 11;
+        g.fill(x - 2, y - 3, x + widest + 14, y + rows * 11, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
+        double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
+        for (za.co.neroland.neromaps.network.Payloads.RangeInfo r : all) {
+            if (!r.dimension().equals(dim)) {
+                continue;
+            }
+            int state = r == za.co.neroland.neromaps.client.Lifeline.active ? za.co.neroland.neromaps.client.Lifeline.state
+                    : za.co.neroland.neromaps.engine.RangeGeometry.state(r.reach(), r.warn(), Double.NaN);
+            int swatch = za.co.neroland.neromaps.engine.RangeGeometry.colour(state, r.argb(), seconds, s.animations());
+            g.fill(x, y + 1, x + 8, y + 8, MapPalette.G_DARK);
+            g.fill(x + 1, y + 2, x + 7, y + 7, swatch);
+            g.text(font, legendLine(r), x + 12, y, MapPalette.TEXT);
+            y += 11;
+        }
+    }
+
+    private static String legendLine(za.co.neroland.neromaps.network.Payloads.RangeInfo r) {
+        int state = r == za.co.neroland.neromaps.client.Lifeline.active ? za.co.neroland.neromaps.client.Lifeline.state
+                : za.co.neroland.neromaps.engine.RangeGeometry.state(r.reach(), r.warn(), Double.NaN);
+        return Component.translatable(za.co.neroland.neromaps.client.Lifeline.readoutKey(state),
+                za.co.neroland.neromaps.client.Lifeline.label(r), r.reach()).getString();
     }
 
     private void mark(GuiGraphicsExtractor g, int wx, int wz, int[] uv, String label, double left, double top,
@@ -1367,6 +1570,7 @@ public final class WorldMapScreen extends Screen {
             }
         }
         drawPanel(g);
+        drawLegend(g);
         int bx = (int) Math.floor(worldX(mouseX));
         int bz = (int) Math.floor(worldZ(mouseY));
         String line = Component.translatable("gui.neromaps.worldmap.cursor", bx, bz).getString();

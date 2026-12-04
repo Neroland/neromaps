@@ -20,8 +20,22 @@ All notable changes to NeroMaps are documented here. The format follows
   saved by earlier versions load unchanged.
 - Marker cards: a selected marker can show one section of a mod's NeroLink module, asked on the server as that player,
   and the actions the card lists. The card itself stays on the server; answers are capped at 16 KiB.
-- Travel ranges once a second while they change, the system chart on request and located alerts to an online
-  owner. None of them is stored.
+- Travel ranges: a range that starts or ends (or moves to another dimension) reaches its player within a quarter of a
+  second; a change of value goes at most once a second; nothing is sent while nothing changes. The system chart goes
+  on request and located alerts to an online owner. None of them is stored.
+- Flow lines: the lines in map layers (a duct, a beam, a cargo route) are drawn on the world map and the minimap in
+  their own colour, or a stable colour of their layer. A flowing line has dashes moving from its start to its end, an
+  idle one is solid and dimmed, a stalled one has still amber dashes that pulse slowly. Hovering a line on the world
+  map names it. At most 4096 pieces on the world map and 512 on the minimap, nearest first. The layer toggles hide
+  them like the layer's markers.
+- Lifeline: with a travel range (oxygen, battery, fuel), the minimap shows a ring at half the remaining reach (there
+  and back), a readout line such as "Oxygen: 240 m", and the nearest safe point as a mark on the map or an arrow on
+  the rim, with its distance. The ring turns amber at the range's warning distance and pulses red when the nearest safe
+  point is further than the whole reach. The world map shows the ring, every safe point and a legend. The state is
+  also written in the readout, never shown by colour alone.
+- Settings **Lines on minimap**, **Map animations**, **Lifeline ring** and **Safe point arrow** (all on by default)
+  on a new **Lines & Lifeline** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
+  every pulse. The range toggles are locked, with the reason, when the server's `ranges` policy is off.
 - Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
   `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
 
