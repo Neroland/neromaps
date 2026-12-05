@@ -15,7 +15,7 @@ numbers.
 | Disk (client) | `cacheMb` (256 MB) | Least recently used tiles are removed first |
 | Network (client) | none for your own map | The minimap and world map use chunks your game already has |
 | Terrain capture (server) | `captureBudgetMicros` (1 ms) per tick; a quarter while ticks take over 45 ms; nothing below `captureMinTps` (15) | Only already-loaded chunks are copied; never loads, generates or keeps a chunk loaded |
-| Idle (server) | no work at all while nothing needs server tiles | Capture runs only after a request for server tiles within `captureDemandMinutes`, or while a wall map or map table is loaded |
+| Idle (server) | no work at all while nothing needs server tiles | Capture runs only after a request for server tiles within `captureDemandMinutes`, while a wall map or map table is loaded, or for [time-lapse](Time-Lapse) while at least one player is online (`timelapseCapture`, on by default). With nobody online it rests |
 | Encoding and disk I/O (server) | never on the server thread | One worker thread encodes, builds the lower-detail levels and writes atomically; disk capped by `serverTileDiskMb` |
 | Companion app tiles (server) | well under 1 ms of server-thread time per request; pages at most 256 KiB; 8 MiB per player per minute | Tiles are prepared on the worker and served from memory |
 | Map layers (server) | up to 16 players refreshed per second, each every 5 seconds or on a change; 1 024 items per player; a provider slower than 2 ms is skipped for 10 refreshes | Providers read in-memory state only |
@@ -51,6 +51,10 @@ numbers. It never shows a player, a name or a position.
 
 - Lower `captureBudgetMicros` (for example 500), or raise `captureMinTps`, if capture shows up in a profile.
 - Lower `captureDemandMinutes` so capture stops sooner after the last map request.
+- Set `timelapseCapture=false` so capture runs only for map requests and wall maps, not for time-lapse while players
+  are online. With it on, capture costs at most `captureBudgetMicros` per tick whenever someone is online; most ticks
+  spend far less, because only changed or newly explored chunks, and once per session the chunks around each player,
+  are copied, and a chunk whose map look did not change writes nothing.
 - Lower `serverTileDiskMb` to keep the tile folder small; tiles are recaptured as needed.
 - Set `serverCapture=false` to switch server capture off entirely. Shared maps, merged atlases, wall maps and map tables
   then show only what each player's own game mapped, and the companion app shows no terrain.

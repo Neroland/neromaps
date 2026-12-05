@@ -42,9 +42,10 @@ server never shows terrain outside it, except terrain another player shared with
 ## Server capture
 
 Server tiles are copied only from chunks that are **already loaded**; NeroMaps never loads, generates or keeps a
-chunk loaded for the map. Capture runs only while something needs server tiles (a request in the last
-`captureDemandMinutes`, or a loaded wall map or map table). Otherwise the server only notes which chunks
-changed. See [Config](Config) for the tuning keys.
+chunk loaded for the map. Capture runs only while something needs server tiles: a request in the last
+`captureDemandMinutes`, a loaded wall map or map table, or [time-lapse](Time-Lapse) while at least one player is online
+(`timelapse` on, and the server setting `timelapseCapture` on, as it is by default). Otherwise the server only notes
+which chunks changed. See [Config](Config) for the tuning keys.
 
 With `serverCapture` off, shared maps, merged atlases, wall maps and map tables show only what each player's own game
 mapped, and the companion app says the server keeps no maps for it. The minimap and world map keep working from each

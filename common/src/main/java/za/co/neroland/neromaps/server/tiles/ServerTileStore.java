@@ -42,6 +42,10 @@ public final class ServerTileStore implements LinkTiles.Source {
 
         /** The stored bytes {@code previous} (null: none) are about to be replaced with {@code next}. */
         void captured(int tx, int tz, byte @Nullable [] previous, byte[] next);
+
+        /** The tile's new bytes were handed over for writing (after {@link #captured} when that was asked). */
+        default void written(int tx, int tz) {
+        }
     }
 
     private final TileDiskCache disk;
@@ -223,12 +227,12 @@ public final class ServerTileStore implements LinkTiles.Source {
         int tx = TileKey.tx(key);
         int tz = TileKey.tz(key);
         try {
-            if (!h.wants(tx, tz)) {
-                return;
+            if (h.wants(tx, tz)) {
+                Path f = file(key);
+                byte[] previous = disk.exists(f) ? disk.read(f) : null;
+                h.captured(tx, tz, previous, next);
             }
-            Path f = file(key);
-            byte[] previous = disk.exists(f) ? disk.read(f) : null;
-            h.captured(tx, tz, previous, next);
+            h.written(tx, tz);
         } catch (RuntimeException e) {
             perf.writeErrors.incrementAndGet();
         }

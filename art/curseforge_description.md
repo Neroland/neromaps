@@ -86,7 +86,7 @@ Where you are is personal data, and NeroMaps treats it as the most sensitive thi
 
 ## Requirements & compatibility
 
-- **Requires [Neroland Core](https://www.curseforge.com/minecraft/mc-mods/neroland-core) 1.27.0 or newer** — install it alongside NeroMaps (it loads first).
+- **Requires [Neroland Core](https://www.curseforge.com/minecraft/mc-mods/neroland-core) 1.28.0 or newer** — install it alongside NeroMaps (it loads first).
 - **Minecraft** 1.20 through 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8 (also 1.21.7), 1.21.10 (also 1.21.9), 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3, on **NeoForge** (from 1.20.2), **Forge** (all but 1.20.5) and **Fabric** (Fabric also needs Fabric API).
 - Optional: **NeroLink** for the app, and any other Nero mod for its layers. NeroMaps is complete without them.
 - Maps never gate gameplay: nothing in another Nero mod needs NeroMaps to be reachable.

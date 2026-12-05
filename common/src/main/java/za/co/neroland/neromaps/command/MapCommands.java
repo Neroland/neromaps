@@ -354,6 +354,16 @@ public final class MapCommands {
                 String.format(java.util.Locale.ROOT, "%.1f", bytes / 1048576.0),
                 Integer.toString(za.co.neroland.neromaps.config.NeroMapsConfig.timelapseMaxMegabytes()),
                 onOff(MapServer.policy().timelapse())));
+        za.co.neroland.neromaps.server.tiles.CaptureDemand.Reason why =
+                za.co.neroland.neromaps.server.tiles.CaptureService.reason();
+        String state = !why.capturing() ? "idle"
+                : za.co.neroland.neromaps.server.tiles.CaptureService.paused() ? "paused" : "capturing";
+        ok(c, Component.translatable("neromaps.command.timelapse.capture",
+                Component.translatable("neromaps.command.timelapse.state." + state),
+                Component.translatable("neromaps.command.timelapse.reason." + why.key())));
+        ok(c, Component.translatable("neromaps.command.timelapse.days", Integer.toString(h == null ? 0 : h.dayCount()),
+                Integer.toString(za.co.neroland.neromaps.config.NeroMapsConfig.timelapseIntervalDays()),
+                Integer.toString(za.co.neroland.neromaps.server.tiles.CaptureService.dirtyCount())));
         return Command.SINGLE_SUCCESS;
     }
 

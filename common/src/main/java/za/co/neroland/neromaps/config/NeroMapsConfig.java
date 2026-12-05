@@ -111,9 +111,13 @@ public final class NeroMapsConfig {
             false, "memory for decoded and encoded server tiles, in MB");
     private static final ConfigValue<Integer> TILE_DISK_MB = SCHEMA.intRange("serverTileDiskMb", 2048, 16, 65536,
             false, "disk cap for server tiles under the world's data folder, in MB (least recently read go first)");
-    private static final ConfigValue<Integer> TIMELAPSE_INTERVAL = SCHEMA.intRange("timelapseIntervalDays", 7, 1, 365,
+    private static final ConfigValue<Integer> TIMELAPSE_INTERVAL = SCHEMA.intRange("timelapseIntervalDays", 1, 1, 365,
             false, "days between two time-lapse snapshots of one terrain tile (a changed tile keeps its previous look "
                     + "when its newest snapshot is at least this old)");
+    private static final ConfigValue<Boolean> TIMELAPSE_CAPTURE = SCHEMA.bool("timelapseCapture", true, false,
+            "time-lapse keeps terrain capture running while at least one player is online, so the world builds its "
+                    + "own history (singleplayer too) without the app or a wall map; capture keeps its budgets "
+                    + "(captureBudgetMicros, captureMinTps). Off: capture runs only for tile requests and wall maps");
     private static final ConfigValue<Integer> TIMELAPSE_MAX_MB = SCHEMA.intRange("timelapseMaxMegabytes", 256, 16,
             4096, false, "disk cap for time-lapse snapshots per world, in MB (oldest snapshots go first)");
     private static final ConfigValue<Integer> MAX_EXPLORED_REGIONS = SCHEMA.intRange("maxExploredRegions", 4096, 16,
@@ -233,6 +237,11 @@ public final class NeroMapsConfig {
 
     public static int timelapseIntervalDays() {
         return TIMELAPSE_INTERVAL.get();
+    }
+
+    /** Server setting: time-lapse alone keeps capture running while someone is online. */
+    public static boolean timelapseCapture() {
+        return TIMELAPSE_CAPTURE.get();
     }
 
     public static int timelapseMaxMegabytes() {
