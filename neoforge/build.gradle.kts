@@ -15,11 +15,12 @@ sourceSets.test.get().resources.srcDir("${rootProject.projectDir}/common/src/tes
 
 tasks.named<Test>("test") {
     // Minecraft 1.20.2's registries refuse to initialise without a game bootstrap, which these plain-JVM tests
-    // do not run. The two suites that build registry keys (fake layer worlds) run on every other cell.
+    // do not run. The suites that build registry keys (fake layer worlds) run on every other cell.
     if (nerolandNode.mc == "1.20.2") {
         filter {
             excludeTestsMatching("za.co.neroland.neromaps.link.MapsLinkLayersTest")
             excludeTestsMatching("za.co.neroland.neromaps.server.layers.LayerItemsTest")
+            excludeTestsMatching("za.co.neroland.neromaps.server.layers.Protocol2ServicesTest")
         }
     }
 }
