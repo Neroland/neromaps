@@ -4,6 +4,34 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+
+- Time-lapse records history on its own: while the `timelapse` policy is on and at least one player is online,
+  server capture runs without a NeroLink app request or a loaded wall map, in singleplayer and on servers alike. It
+  keeps every existing limit: `captureBudgetMicros` per tick, a quarter of it while the server is behind, nothing below
+  `captureMinTps`, only chunks that are already loaded, and scanning, encoding and writing on the capture thread. The
+  new server setting `timelapseCapture` (on by default) turns this off; capture then runs only for tile requests and
+  wall maps, as in 1.0.0.
+- For time-lapse, the loaded chunks around each player are queued once per server session, so terrain explored
+  before capture ever ran gets a first picture that later changes are compared with.
+- `timelapseIntervalDays` now defaults to 1: a changed terrain tile keeps one snapshot a day. Existing config files
+  keep the value they have.
+- A snapshot now holds only a look that lasted into a new day: a tile that is first captured or fills in as players
+  explore keeps nothing that same day.
+- The world map shows "Time-lapse: no earlier days recorded yet" where the time slider goes while the server has no
+  earlier day to show, instead of nothing.
+- `/neromaps timelapse status` also says whether capture is running, paused or idle and why, how many earlier days
+  are recorded, the snapshot interval and how many chunks wait for capture (numbers only).
+- Requires Neroland Core 1.28.0 or newer.
+
+### Fixed
+
+- Time-lapse never recorded anything, and the world map showed no time slider, in singleplayer and on servers where
+  nobody used the NeroLink app or a wall map: capture only ran for those, so no tile was ever captured and no snapshot
+  kept.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added

@@ -77,6 +77,39 @@ class TileHistoryTest {
     }
 
     @Test
+    void aTileWrittenTodayKeepsItsLookOnlyOnceTheDayTurns(@TempDir Path dir) {
+        S s = new S();
+        s.interval = 1;
+        TileHistory h = new TileHistory(dir, s);
+        int d0 = s.today;
+        // day 0: the tile is captured for the first time, then fills in as more of it is explored
+        h.captured(OW, 0, 0, null, version(0));
+        h.written(OW, 0, 0);
+        assertTrue(h.wants(OW, 0, 0));
+        h.captured(OW, 0, 0, version(0), version(1));
+        h.written(OW, 0, 0);
+        assertEquals(0, h.snapshotCount(), "a look from today is not an earlier day");
+        assertEquals(0, h.dayCount());
+        // day 1: the first change keeps the look the tile ended day 0 with
+        s.today++;
+        h.captured(OW, 0, 0, version(1), version(2));
+        h.written(OW, 0, 0);
+        assertEquals(1, h.snapshotCount());
+        assertEquals(1, h.dayCount());
+        assertArrayEquals(version(1), h.asOf(OW, 0, 0, d0).bytes(), "day 0 as it ended");
+        h.captured(OW, 0, 0, version(2), version(3));
+        assertEquals(1, h.snapshotCount(), "one snapshot per tile per day");
+        // day 2: daily again, and another tile written only yesterday is kept too
+        h.written(OW, 1, 0);
+        s.today++;
+        h.captured(OW, 0, 0, version(3), version(4));
+        h.captured(OW, 1, 0, version(0), version(1));
+        assertEquals(3, h.snapshotCount());
+        assertArrayEquals(new int[] {d0 + 1, d0 + 2}, h.days(OW, 512));
+        assertEquals(2, h.dayCount());
+    }
+
+    @Test
     void aDayShowsTheOldestSnapshotStampedOnOrAfterIt(@TempDir Path dir) throws Exception {
         S s = new S();
         TileHistory h = new TileHistory(dir, s);

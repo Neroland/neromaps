@@ -49,7 +49,7 @@ digits), with or without the `#`.
 | `/neromaps perf dump` | Everyone | Print the counters to chat |
 | `/neromaps policy` | Operators | Show the server's map policy |
 | `/neromaps reload` | Operators | Reload `config/neromaps.properties` and send the policy to everyone |
-| `/neromaps timelapse status` | Operators | How many [time-lapse](Time-Lapse) snapshots the world keeps, their size against the cap, and whether the policy is on |
+| `/neromaps timelapse status` | Operators | How many [time-lapse](Time-Lapse) snapshots the world keeps, their size against the cap, whether the policy is on, whether capture is capturing, paused or idle and why, how many earlier days are recorded, the snapshot interval and how many chunks wait for capture (numbers only) |
 | `/neromaps timelapse clear` | Operators | Delete every time-lapse snapshot of this world |
 | `/neromaps gallery` | Operators in creative | Build a labelled showroom of every block and item beside you ([Gallery](Gallery)) |
 | `/neromaps gallery clear` | Operators in creative | Remove the gallery (stand where you built it) |

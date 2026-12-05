@@ -74,8 +74,10 @@ put in telemetry. Operators can turn pings off for everyone (`pings`).
 
 ### Server terrain tiles
 
-When something needs server-side terrain (shared maps, wall maps, map tables and the NeroLink app), the server copies
-the surface of chunks that are **already loaded** into tiles under `<world>/data/neromaps/tiles/`. Tiles hold
+When something needs server-side terrain (shared maps, wall maps, map tables, the NeroLink app, and time-lapse while a
+player is online), the server copies the surface of chunks that are **already loaded** into tiles under
+`<world>/data/neromaps/tiles/`. For time-lapse it also queues the loaded chunks around players once per server session;
+that queue is a set of chunk numbers in memory with no player attached, and it is gone when the server stops. Tiles hold
 terrain only (heights, surface blocks, biomes, water depth): no entities, no block contents, no sign text, no
 player. They are not player data, are capped at `serverTileDiskMb` (default 2 GB, least recently read go first) and
 can be deleted at any time; they are recaptured as needed. The server never loads or generates a chunk to map it.

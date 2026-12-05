@@ -39,7 +39,17 @@ public final class HistoryRules {
      * tile whose header cannot be read is never kept.
      */
     public static boolean keep(byte @Nullable [] previous, byte[] next, int newestDay, int today, int intervalDays) {
-        if (previous == null || !due(newestDay, today, intervalDays)) {
+        return keep(previous, next, newestDay, today, intervalDays, false);
+    }
+
+    /**
+     * {@link #keep(byte[], byte[], int, int, int)}, and also never when {@code previousWrittenToday}: the stored look
+     * was itself written today, so it shows today and not an earlier day (a tile's first capture filling in as players
+     * explore, or a second change on the same day). Only a look that lasted into a new day becomes a snapshot.
+     */
+    public static boolean keep(byte @Nullable [] previous, byte[] next, int newestDay, int today, int intervalDays,
+            boolean previousWrittenToday) {
+        if (previous == null || previousWrittenToday || !due(newestDay, today, intervalDays)) {
             return false;
         }
         try {

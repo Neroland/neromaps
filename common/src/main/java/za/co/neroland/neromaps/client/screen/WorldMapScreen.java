@@ -226,7 +226,10 @@ public final class WorldMapScreen extends Screen {
         return historyAllowed() && ClientState.INSTANCE.history().showing(ClientMap.dimensionId());
     }
 
-    /** Asks for the snapshot days once per screen, and adds the time slider when the server reported any. */
+    /**
+     * Asks for the snapshot days once per screen, and adds the time slider when the server reported any; until then
+     * (or with none recorded yet) a plain note sits where the slider would be.
+     */
     private void timeSlider() {
         lastHistoryVersion = ClientState.INSTANCE.history().version(); // the slider below matches this version
         if (!historyAllowed()) {
@@ -239,14 +242,21 @@ public final class WorldMapScreen extends Screen {
                     new za.co.neroland.neromaps.network.Payloads.HistoryDatesRequest(ClientMap.dimensionId()));
         }
         int[] days = h.dates(ClientMap.dimensionId());
-        if (days == null || days.length == 0) {
-            return;
-        }
         // the slider sits above the cursor readout, left of an open side panel, never over the toolbar
         int right = panel != Panel.NONE ? panelX() - 8 : width - 4;
         int w = Math.max(80, Math.min(260, right - 8));
         int x = Math.max(4, 4 + (right - 4 - w) / 2);
         int y = height - 44; // above the cursor readout's plate
+        if (days == null || days.length == 0) {
+            // nothing to slide through yet: a read-out, not a control, drawn as plain text where the slider goes
+            Component note = Component.translatable("gui.neromaps.timelapse.none_yet");
+            int nw = Math.min(right - 8, font.width(note) + 12);
+            Button none = addWidget(Button.builder(note, b -> { })
+                    .bounds(Math.max(4, 4 + (right - 4 - nw) / 2), y, nw, 20).build());
+            none.active = false;
+            controls.plain(none);
+            return;
+        }
         int steps = days.length; // positions 0 .. steps - 1 are the days, steps is "Now"
         int selected = steps;
         if (h.day() != za.co.neroland.neromaps.client.ClientHistory.LIVE) {

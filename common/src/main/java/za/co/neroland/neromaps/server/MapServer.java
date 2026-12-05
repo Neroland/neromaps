@@ -274,6 +274,8 @@ public final class MapServer {
                     if (state.markExplored(p.getUUID(), dim, cx + dx, cz + dz, maxRegions)) {
                         CaptureService.explored(level, cx + dx, cz + dz);
                         revealed = true;
+                    } else {
+                        CaptureService.nearPlayer(level, cx + dx, cz + dz); // time-lapse baseline, once a session
                     }
                 }
             }

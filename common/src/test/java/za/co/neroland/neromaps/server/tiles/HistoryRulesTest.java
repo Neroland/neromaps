@@ -56,6 +56,17 @@ class HistoryRulesTest {
     }
 
     @Test
+    void aLookWrittenTodayIsNeverKeptAsAnEarlierDay() {
+        byte[] a = TileCodec.encode(Fixtures.plains());
+        byte[] b = TileCodec.encode(changed(Fixtures.plains(), 40, 40));
+        assertFalse(HistoryRules.keep(a, b, HistoryRules.NONE, 100, 1, true),
+                "a tile filling in on its first day keeps nothing");
+        assertTrue(HistoryRules.keep(a, b, HistoryRules.NONE, 100, 1, false), "a look that lasted into today");
+        assertTrue(HistoryRules.keep(a, b, 99, 100, 1, false), "daily: yesterday's snapshot does not block today's");
+        assertFalse(HistoryRules.keep(a, b, 100, 100, 1, false), "one snapshot per tile per day");
+    }
+
+    @Test
     void aDayIsShownByTheOldestSnapshotOnOrAfterIt() {
         int[] days = {10, 17, 24};
         assertEquals(0, HistoryRules.asOf(days, 3));

@@ -36,7 +36,7 @@ import za.co.neroland.neromaps.tile.TileLod;
  * {@code <root>/<dimension ns>/<dimension path>/<epoch day>/<tx>.<tz>.nmt} in the tile codec format. When the capture
  * path replaces a stored tile with different content and the tile's newest snapshot is at least
  * {@code timelapseIntervalDays} old (or there is none), the replaced bytes are kept, stamped with today's UTC day
- * ({@link HistoryRules}). History is world data only: terrain, a date, no owner, nothing about any player.
+ * ({@link HistoryRules}), unless they were themselves written today ({@link #written}, memory only). History is world data only: terrain, a date, no owner, nothing about any player.
  *
  * <p>An index ({@code index.nmi}, checksummed) lists every snapshot with its size. It is trusted only while it is on
  * disk: the first change after loading deletes it, and {@link #saveIndex} writes it again (periodically and when the
@@ -86,6 +86,10 @@ public final class TileHistory {
     private volatile int statCorrupt;
     private volatile int statEvicted;
     private volatile int statErrors;
+    private volatile int statDays;
+    /** LOD-0 tiles of each dimension key whose live file was written today (memory only; cleared when the day turns). */
+    private final Map<String, java.util.Set<Long>> writtenToday = new HashMap<>();
+    private int writtenDay = HistoryRules.NONE;
 
     public TileHistory(Path root, Settings settings) {
         this.root = root;
@@ -319,6 +323,11 @@ public final class TileHistory {
     private void publish() {
         statBytes = total;
         statCount = count;
+        java.util.Set<Integer> all = new java.util.HashSet<>();
+        for (TreeMap<Integer, Integer> d : days.values()) {
+            all.addAll(d.keySet());
+        }
+        statDays = all.size();
     }
 
     // --- capture -----------------------------------------------------------------------------------------------
@@ -348,7 +357,8 @@ public final class TileHistory {
             return;
         }
         int today = settings.today();
-        if (previous == null || !HistoryRules.keep(previous, next, newest(dimension, tx, tz), today, settings.intervalDays())) {
+        if (previous == null || !HistoryRules.keep(previous, next, newest(dimension, tx, tz), today,
+                settings.intervalDays(), writtenToday(dimension, tx, tz, today))) {
             return;
         }
         String key = dimensionKey(dimension);
@@ -364,6 +374,32 @@ public final class TileHistory {
         publish();
     }
 
+    /**
+     * The capture path wrote LOD-0 tile {@code (tx, tz)} (after {@link #captured}, whether or not anything was kept).
+     * Remembered for today only, in memory: a later change today then keeps nothing, because the stored look is
+     * already today's and not an earlier day's (the first capture of a tile and a tile filling in as players explore
+     * never become a snapshot of "today").
+     */
+    public void written(String dimension, int tx, int tz) {
+        int today = settings.today();
+        rollDay(today);
+        writtenToday.computeIfAbsent(dimensionKey(dimension), k -> new java.util.HashSet<>())
+                .add(TileKey.tile(0, tx, tz));
+    }
+
+    private boolean writtenToday(String dimension, int tx, int tz, int today) {
+        rollDay(today);
+        java.util.Set<Long> w = writtenToday.get(dimensionKey(dimension));
+        return w != null && w.contains(TileKey.tile(0, tx, tz));
+    }
+
+    private void rollDay(int today) {
+        if (today != writtenDay) {
+            writtenDay = today;
+            writtenToday.clear();
+        }
+    }
+
     /** A sink for one dimension's {@link ServerTileStore}. */
     public ServerTileStore.HistorySink sink(String dimension) {
         return new ServerTileStore.HistorySink() {
@@ -375,6 +411,11 @@ public final class TileHistory {
             @Override
             public void captured(int tx, int tz, byte @Nullable [] previous, byte[] next) {
                 TileHistory.this.captured(dimension, tx, tz, previous, next);
+            }
+
+            @Override
+            public void written(int tx, int tz) {
+                TileHistory.this.written(dimension, tx, tz);
             }
         };
     }
@@ -526,6 +567,11 @@ public final class TileHistory {
     /** Snapshots held (any thread; as last published by the worker). */
     public int snapshotCount() {
         return statCount;
+    }
+
+    /** Distinct days with at least one snapshot, all dimensions together (any thread). */
+    public int dayCount() {
+        return statDays;
     }
 
     /** Bytes held (any thread). */

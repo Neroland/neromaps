@@ -28,7 +28,10 @@ import za.co.neroland.neromaps.scan.ColumnScanner;
 /**
  * Server terrain capture. Block changes and newly explored chunks only add a dirty mark (always on,
  * cheap). Capture itself runs only while the {@code serverCapture} policy is on <em>and</em> something needs server
- * tiles: a tile request within {@code captureDemandMinutes}, or a loaded wall map. Then, at the end of each tick, it
+ * tiles ({@link CaptureDemand}): a tile request within {@code captureDemandMinutes}, a loaded wall map, or time-lapse
+ * while someone is online ({@code timelapse} and {@code timelapseCapture} on). For time-lapse the loaded chunks around
+ * each player are also marked once per server session, so explored terrain gets a baseline that later changes are
+ * compared with. Then, at the end of each tick, it
  * snapshots dirty chunks that are already loaded until {@code captureBudgetMicros} is spent (a quarter of it while the
  * server is behind, nothing below {@code captureMinTps}); one worker thread scans, encodes, rebuilds the LOD pyramid
  * and writes atomically under {@code <world>/data/neromaps/tiles}. No chunk is ever loaded, generated, ticketed or
@@ -47,6 +50,10 @@ public final class CaptureService {
 
     private static @Nullable MinecraftServer server;
     private static final Map<String, DirtyMarks> MARKS = new HashMap<>();
+    /** Chunks already marked once this session for a first (baseline) capture, per dimension; memory only. */
+    private static final Map<String, it.unimi.dsi.fastutil.longs.LongOpenHashSet> BASELINE = new HashMap<>();
+    private static volatile CaptureDemand.Reason reason = CaptureDemand.Reason.NO_DEMAND;
+    private static volatile boolean paused;
     private static final ConcurrentLinkedQueue<Object[]> RECAPTURE = new ConcurrentLinkedQueue<>();
     private static volatile double lastMspt;
     private static @Nullable ThreadPoolExecutor worker;
@@ -86,8 +93,42 @@ public final class CaptureService {
 
     /** A chunk was explored for the first time by someone: capture it when capture next runs. */
     public static void explored(ServerLevel level, int chunkX, int chunkZ) {
-        marks(dimension(level)).mark(chunkX, chunkZ);
+        String dim = dimension(level);
+        marks(dim).mark(chunkX, chunkZ);
+        if (baselineWanted()) {
+            baselineSeen(dim).add(DirtyMarks.key(chunkX, chunkZ)); // already queued: no second baseline mark
+        }
         PERF.marks.incrementAndGet();
+    }
+
+    /**
+     * A chunk in a player's explore radius (server thread, from the once-a-second exploration step when the player
+     * entered a new chunk). For time-lapse, marks it the first time this server session, so terrain explored before
+     * capture ever ran gets a baseline. Capture reads it only if it is still loaded when its turn comes.
+     */
+    public static void nearPlayer(ServerLevel level, int chunkX, int chunkZ) {
+        if (!baselineWanted()) {
+            return;
+        }
+        String dim = dimension(level);
+        if (baselineSeen(dim).add(DirtyMarks.key(chunkX, chunkZ))) {
+            marks(dim).mark(chunkX, chunkZ);
+            PERF.marks.incrementAndGet();
+        }
+    }
+
+    private static boolean baselineWanted() {
+        return CaptureDemand.baseline(NeroMapsConfig.serverCapture(), NeroMapsConfig.timelapse(),
+                NeroMapsConfig.timelapseCapture());
+    }
+
+    private static it.unimi.dsi.fastutil.longs.LongOpenHashSet baselineSeen(String dim) {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet seen =
+                BASELINE.computeIfAbsent(dim, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet());
+        if (seen.size() >= DirtyMarks.MAX) {
+            seen.clear(); // bounded: a forgotten chunk is captured once more, and an unchanged one writes nothing
+        }
+        return seen;
     }
 
     // --- demand -----------------------------------------------------------------------------------------------
@@ -102,8 +143,19 @@ public final class CaptureService {
         wallMaps = Math.max(0, count);
     }
 
+    /** A recent tile request or a loaded wall map (the reasons other than time-lapse). */
     public static boolean demanded() {
         return wallMaps > 0 || System.nanoTime() - demandUntil < 0;
+    }
+
+    /** Why capture ran or rested on the last tick. */
+    public static CaptureDemand.Reason reason() {
+        return reason;
+    }
+
+    /** True when capture is wanted but the server runs below {@code captureMinTps} (last tick). */
+    public static boolean paused() {
+        return paused;
     }
 
     // --- tick -------------------------------------------------------------------------------------------------
@@ -119,7 +171,12 @@ public final class CaptureService {
             marks((String) rc[0]).mark(DirtyMarks.x((Long) rc[1]), DirtyMarks.z((Long) rc[1]));
         }
         PERF.ticks.incrementAndGet();
-        if (!NeroMapsConfig.serverCapture() || !demanded()) {
+        CaptureDemand.Reason why = CaptureDemand.reason(NeroMapsConfig.serverCapture(), NeroMapsConfig.timelapse(),
+                NeroMapsConfig.timelapseCapture(), s.getPlayerList().getPlayers().size(), wallMaps,
+                System.nanoTime() - demandUntil < 0);
+        reason = why;
+        if (!why.capturing()) {
+            paused = false;
             PERF.idle = true;
             PERF.idleTicks.incrementAndGet();
             return;
@@ -133,6 +190,7 @@ public final class CaptureService {
         *///?}
         lastMspt = mspt;
         long budget = CaptureBudget.nanos(NeroMapsConfig.captureBudgetMicros(), mspt, NeroMapsConfig.captureMinTps());
+        paused = budget <= 0;
         if (ticks % 200 == 0) {
             for (DirtyMarks m : MARKS.values()) {
                 m.retryParked(4096);
@@ -383,6 +441,9 @@ public final class CaptureService {
         }
         STORES.clear();
         MARKS.clear();
+        BASELINE.clear();
+        reason = CaptureDemand.Reason.NO_DEMAND;
+        paused = false;
         RECAPTURE.clear();
         disk = null;
         server = null;
@@ -406,7 +467,7 @@ public final class CaptureService {
     public static List<String> perfLines() {
         List<String> l = new ArrayList<>(PERF.lines());
         l.add(String.format("dirty chunks %d, server tick %.1f ms (tps %.1f), demand %s", dirtyCount(), lastMspt,
-                1000.0 / Math.max(50.0, lastMspt), demanded() ? "yes" : "no"));
+                1000.0 / Math.max(50.0, lastMspt), reason.key()));
         TileHistory h = history;
         if (h != null) {
             int[] c = h.counters();

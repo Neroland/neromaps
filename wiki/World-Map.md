@@ -31,7 +31,8 @@ The **Ink** panel lets you draw lines, areas and notes on sheets of your own. Se
 ## Time-lapse
 
 On a server that keeps time-lapse history, a slider at the bottom of the map goes back through the days on
-which the land was recorded; its right end is **Now**. See [Time-Lapse](Time-Lapse).
+which the land was recorded; its right end is **Now**. Before any earlier day is recorded, the same place reads
+"Time-lapse: no earlier days recorded yet". See [Time-Lapse](Time-Lapse).
 
 ## Layers
 

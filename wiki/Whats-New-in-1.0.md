@@ -42,3 +42,12 @@ client and server must run matching NeroMaps versions.
 New in your record: your map ink sheets and, per measured field, which chunks you measured (no values, no times).
 Both are in `/neromaps export`, erased with `/neroland data eraseme` and by the server's retention sweep. Ranges,
 the system chart, alerts, pings and cards are never stored. See [Sharing and Privacy](Sharing-and-Privacy).
+
+## 1.0.1
+
+- [Time-lapse](Time-Lapse) records history on its own, in singleplayer and on servers without the companion app or a
+  wall map: while a player is online, the server maps the terrain around players and keeps one snapshot a day of each
+  tile that changes. Until an earlier day exists, the world map says so where the slider goes. Server setting
+  `timelapseCapture` ([Config](Config)) turns the extra capture off.
+- `timelapseIntervalDays` defaults to 1.
+- Needs Neroland Core 1.28.0 or newer.
