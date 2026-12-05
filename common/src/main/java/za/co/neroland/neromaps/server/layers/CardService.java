@@ -1,9 +1,9 @@
 package za.co.neroland.neromaps.server.layers;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import com.google.gson.JsonObject;
@@ -55,14 +55,14 @@ public final class CardService {
     }
 
     /** True when the module declares the card's section (a card never asks a module for a section it does not list). */
-    public static boolean sectionDeclared(@Nullable Set<String> sections, @Nullable MapCard card) {
+    public static boolean sectionDeclared(@Nullable Collection<String> sections, @Nullable MapCard card) {
         return card != null && sections != null && sections.contains(card.section());
     }
 
     /**
      * True only when the card the viewer was sent lists {@code actionId} <b>and</b> the module's handler declares it.
      */
-    public static boolean actionDeclared(@Nullable Set<String> actionIds, @Nullable MapCard card, String actionId) {
+    public static boolean actionDeclared(@Nullable Collection<String> actionIds, @Nullable MapCard card, String actionId) {
         return allows(card, actionId) && actionIds != null && actionIds.contains(actionId);
     }
 

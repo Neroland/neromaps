@@ -136,7 +136,7 @@ public record ChartData(boolean readable, String dimension, int originX, int ori
         public <T> DataResult<Pair<ChartData, T>> decode(DynamicOps<T> ops, T input) {
             ChartData d;
             try {
-                d = parse(new Dynamic<>(ops, input));
+                d = ChartData.parse(new Dynamic<>(ops, input));
             } catch (RuntimeException e) {
                 d = UNREADABLE; // hostile data never crashes a load
             }

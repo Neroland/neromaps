@@ -51,7 +51,7 @@ public record ChartFragment(boolean readable, String set, int index, int count, 
         public <T> DataResult<Pair<ChartFragment, T>> decode(DynamicOps<T> ops, T input) {
             ChartFragment f;
             try {
-                f = parse(new Dynamic<>(ops, input));
+                f = ChartFragment.parse(new Dynamic<>(ops, input));
             } catch (RuntimeException e) {
                 f = UNREADABLE;
             }
