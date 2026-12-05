@@ -1086,12 +1086,12 @@ public final class WorldMapScreen extends Screen {
                 edit.active = allowed;
             } else if (shared != null) {
                 String key = shared.key();
-                boolean shown = !in.sharedHidden(key);
-                hint(toggled(button(Button.builder(Component.translatable(shown
+                boolean visible = !in.sharedHidden(key);
+                hint(toggled(button(Button.builder(Component.translatable(visible
                         ? "gui.neromaps.layers.world_on" : "gui.neromaps.layers.world_off"), b -> {
                             in.toggleSharedHidden(key);
                             rebuildWidgets();
-                        }).bounds(x + PANEL_W - 38, y, 36, 20).build()), shown),
+                        }).bounds(x + PANEL_W - 38, y, 36, 20).build()), visible),
                         Component.translatable("gui.neromaps.ink.shared_hide.tooltip"));
             }
             y += ROW;
