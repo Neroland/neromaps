@@ -23,9 +23,11 @@ import za.co.neroland.neromaps.store.InkSheet;
 
 /**
  * The world map's ink: draws every visible sheet of the viewed dimension and runs the Pen, Zone, Note and Eraser
- * tools on the selected own sheet. A finished stroke is simplified here and sent as one {@code InkAdd}; the server
- * validates it and sends the whole sheet back, which is what gets drawn. Drawing reuses preallocated buffers, so a
- * frame allocates nothing. Client only.
+ * tools on the selected own sheet (the Eraser removes everything it is dragged over; a right click removes the item
+ * under the pointer; Undo removes the last item). A finished stroke is simplified here and sent as one
+ * {@code InkAdd}; every removal is one {@code InkEdit}, one in flight at a time. The server validates each and sends
+ * the whole sheet back, which is what gets drawn. Drawing reuses preallocated buffers, so a frame allocates nothing.
+ * Client only.
  */
 final class InkTools {
 
@@ -45,6 +47,9 @@ final class InkTools {
     /** Line clipping scratch. */
     private final double[] clipP = new double[4];
     private final double[] clipQ = new double[4];
+    /** Where the dragged eraser has been; worked off one removal at a time ({@link #pump}). */
+    private final za.co.neroland.neromaps.engine.EraseTrail trail = new za.co.neroland.neromaps.engine.EraseTrail();
+    private boolean erasing;
 
     private static ClientInk ink() {
         return ClientState.INSTANCE.ink();
@@ -70,6 +75,8 @@ final class InkTools {
         penDown = false;
         rawCount = 0;
         zoneCount = 0;
+        erasing = false;
+        trail.clear();
     }
 
     boolean zoneInProgress() {
@@ -119,11 +126,9 @@ final class InkTools {
             case NOTE -> ClientMap.setScreen(Minecraft.getInstance(),
                     new InkNoteScreen(sheet.id(), 0xFF000000 | in.colour, bx, bz, parent));
             case ERASER -> {
-                int i = InkGeometry.hitIndex(sheet.items(), wx, wz, ERASER_PX / Math.max(1e-3, ppb));
-                if (i >= 0) {
-                    Services.NETWORK.sendToServer(new Payloads.InkEdit(Payloads.InkEdit.REMOVE_ITEM, sheet.id(), "",
-                            "", 0, true, i, sheet.items().get(i).contentHash()));
-                }
+                erasing = true;
+                trail.add(wx, wz, ERASER_PX / Math.max(1e-3, ppb));
+                pump(dim);
             }
             default -> {
                 return false;
@@ -132,15 +137,93 @@ final class InkTools {
         return true;
     }
 
-    /** The left button moved while held. */
-    void dragTo(double wx, double wz) {
+    /** The left button moved while held: the pen adds points, the eraser removes every item it passes over. */
+    void dragTo(String dim, double wx, double wz, float ppb) {
         if (penDown) {
             addRaw(InkLimits.clampCoord((int) Math.floor(wx)), InkLimits.clampCoord((int) Math.floor(wz)));
+        } else if (erasing && ink().tool == ClientInk.Tool.ERASER) {
+            trail.add(wx, wz, ERASER_PX / Math.max(1e-3, ppb));
+            pump(dim);
         }
     }
 
-    /** The left button came up: a pen stroke ends and is sent. */
+    /**
+     * Sends the next removal the eraser's trail calls for, when the last one has come back (one in flight, paced under
+     * the server's edit limit). Called on input and once a frame, so a drag finishes after the button is up.
+     */
+    void pump(String dim) {
+        if (trail.size() == 0) {
+            return;
+        }
+        InkSheet sheet = target(dim);
+        if (sheet == null || !allowed()) {
+            trail.clear();
+            return;
+        }
+        ClientInk in = ink();
+        long now = System.currentTimeMillis();
+        if (!in.mayEdit(now)) {
+            return;
+        }
+        List<InkItem> items = sheet.items();
+        int i = trail.next(items);
+        if (i >= 0) {
+            remove(sheet, i);
+            in.edited(now);
+        }
+    }
+
+    /** Sends the removal of item {@code i} of {@code sheet} (the server checks its hash: a stale index is refused). */
+    private static void remove(InkSheet sheet, int i) {
+        List<InkItem> items = sheet.items();
+        if (i < 0 || i >= items.size()) {
+            return;
+        }
+        Services.NETWORK.sendToServer(new Payloads.InkEdit(Payloads.InkEdit.REMOVE_ITEM, sheet.id(), "", "", 0, true,
+                i, items.get(i).contentHash()));
+    }
+
+    /**
+     * A right click on the map while an ink tool is active: removes the topmost item of the selected sheet under the
+     * pointer. Returns true when there was one (otherwise the right button pans).
+     */
+    boolean removeAt(String dim, double wx, double wz, float ppb) {
+        InkSheet sheet = target(dim);
+        if (!active() || sheet == null) {
+            return false;
+        }
+        int i = InkGeometry.hitIndex(sheet.items(), wx, wz, ERASER_PX / Math.max(1e-3, ppb));
+        if (i < 0) {
+            return false;
+        }
+        ClientInk in = ink();
+        long now = System.currentTimeMillis();
+        if (in.mayEdit(now)) {
+            remove(sheet, i);
+            in.edited(now);
+        }
+        return true;
+    }
+
+    /** Undo: removes the last item added to the selected sheet. Returns true when there was one to remove. */
+    static boolean undo() {
+        ClientInk in = ink();
+        InkSheet sheet = in.selectedSheet();
+        int i = ClientInk.lastIndex(sheet);
+        if (sheet == null || i < 0 || !allowed()) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        if (in.mayEdit(now)) {
+            remove(sheet, i);
+            in.edited(now);
+        }
+        return true;
+    }
+
+    /** The left button came up: a pen stroke ends and is sent; the eraser's trail is still worked off. */
     void release(String dim, float ppb) {
+        erasing = false;
         if (!penDown) {
             return;
         }
@@ -196,6 +279,7 @@ final class InkTools {
     /** Every visible sheet of {@code dim}, then the stroke or zone in progress. */
     void draw(GuiGraphicsExtractor g, Font font, String dim, double left, double top, float ppb, int width,
             int height, int mouseX, int mouseY) {
+        pump(dim);
         List<InkSheet> sheets = ink().visible(dim);
         for (int s = 0; s < sheets.size(); s++) {
             List<InkItem> items = sheets.get(s).items();
@@ -238,6 +322,9 @@ final class InkTools {
     private void item(GuiGraphicsExtractor g, Font font, InkItem it, double left, double top, float ppb, int width,
             int height) {
         int n = it.pointCount();
+        if (n <= 0) {
+            return; // never sent by the server; guarded so one bad item cannot break the map's frame
+        }
         int argb = 0xFF000000 | it.colour();
         // cull by bounds first
         double x0 = (it.minX() - left) * ppb;
@@ -255,6 +342,9 @@ final class InkTools {
                 }
             }
             case ZONE -> {
+                if (n < 3) {
+                    return;
+                }
                 fillZone(g, it, left, top, ppb, (argb & 0xFFFFFF) | (InkLimits.ZONE_FILL_ALPHA << 24), height);
                 for (int i = 0; i < n; i++) {
                     int j = (i + 1) % n;

@@ -32,7 +32,7 @@ public final class MinimapLayout {
      * the frame itself; 0 for the other borders.
      */
     public int outset;
-    /** Readout block (under the map). */
+    /** Readout block (under the map, clear of the frame and its {@link #outset}). */
     public int readoutX;
     public int readoutY;
     public int readoutLines;
@@ -94,7 +94,8 @@ public final class MinimapLayout {
         left = x + outset + frame;
         top = y + outset + frame;
         readoutX = left;
-        readoutY = top + size + frame + READOUT_GAP;
+        // under the whole outer extent: the frame and its decoration (the Neroland frame's glow and docking clamps)
+        readoutY = top + size + frame + outset + READOUT_GAP;
     }
 
     private static int clamp(int v, int lo, int hi) {

@@ -17,7 +17,7 @@ Floors are counted bottom up. The minimap leaves indoor mode once you have been 
 2 seconds, so walking through a doorway or a gap between rooms does not make it flicker. The switch fades over a
 quarter of a second; with **Map animations** off (or **Reduce motion** on) it switches at once.
 
-Turn it off with **Floor plans** (Auto or Off) on the settings screen's **Instruments & Floors** tab. Off: the minimap
+Turn it off with **Floor plans** (Auto or Off) on the settings screen's **Instruments** tab. Off: the minimap
 never changes; the world map's floor selector still works.
 
 ## On the world map

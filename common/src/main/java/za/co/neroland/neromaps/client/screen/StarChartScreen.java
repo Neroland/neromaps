@@ -84,14 +84,19 @@ public final class StarChartScreen extends Screen {
         za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(new Payloads.SystemRequest(seq));
     }
 
+    /** The screen's one button, drawn in the Neroland look. */
+    private final za.co.neroland.neromaps.client.NeroChrome.Controls controls =
+            new za.co.neroland.neromaps.client.NeroChrome.Controls();
+
     @Override
     protected void init() {
         mapped = WorldMapScreen.mappedDimensions();
         request(1_000L);
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.starchart.world_map"),
+        controls.clear();
+        controls.add(addWidget(Button.builder(Component.translatable("gui.neromaps.starchart.world_map"),
                 b -> ClientMap.setScreen(Minecraft.getInstance(), new WorldMapScreen()))
                 .bounds(4, 4, Math.max(80, font.width(Component.translatable("gui.neromaps.starchart.world_map")) + 12),
-                        20).build());
+                        20).build()));
     }
 
     @Override
@@ -290,6 +295,7 @@ public final class StarChartScreen extends Screen {
     }
 
     private void drawOverlay(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        controls.draw(g, font, mouseX, mouseY);
         String hint = Component.translatable("gui.neromaps.starchart.hint").getString();
         g.fill(2, height - 14, 8 + font.width(hint), height - 2, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
         g.text(font, hint, 5, height - 12, MapPalette.TEXT_SECONDARY);

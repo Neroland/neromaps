@@ -34,7 +34,7 @@ All notable changes to NeroMaps are documented here. The format follows
   point is further than the whole reach. The world map shows the ring, every safe point and a legend. The state is
   also written in the readout, never shown by colour alone.
 - Settings **Lines on minimap**, **Map animations**, **Lifeline ring** and **Safe point arrow** (all on by default)
-  on a new **Lines, Lifeline & Alerts** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
+  on a new **Lines & Alerts** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
   every pulse. The range toggles are locked, with the reason, when the server's `ranges` policy is off.
 - Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
   `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
@@ -115,7 +115,7 @@ All notable changes to NeroMaps are documented here. The format follows
   with **Map animations** off). Nothing about it is stored.
 - World map floor selector: over such a building, pick one floor or **All floors** (every room as an outline). It
   starts on your own floor when you are inside that building.
-- Setting **Floor plans** (`floorPlans`, Auto or Off) on a new **Instruments & Floors** settings tab, which also holds
+- Setting **Floor plans** (`floorPlans`, Auto or Off) on a new **Instruments** settings tab, which also holds
   the field settings.
 - Planet Globe: a desk globe (light level 7) that shows a world as a slowly turning sphere, drawn from the same map
   feed as a Wall Map and under the same rules, so each viewer sees only the ground they may already see; the rest is a
@@ -167,6 +167,16 @@ All notable changes to NeroMaps are documented here. The format follows
   need matching NeroMaps versions there.
 - The 1.0 serverbound payloads (desk chart mark, ink edits, additions and prints, time-lapse, fields, the system chart,
   cards, pings and wall tiles) are refused from a client that has not announced protocol 2.
+- Map buttons wear the Neroland style on the world map, the Star Chart, the settings screen, the ink, waypoint and
+  signpost screens and the Cartography Desk: a dark plate with a starsteel edge; teal when on, with a bar on the left;
+  amber when a click needs confirming; lighter under the pointer, with a white outline when focused; flat and dim when
+  disabled. Text that cannot be clicked (the page number, the waypoint count) is drawn as plain text, and text fields
+  and sliders sit on a plate. The world-map toggles read **Map** and **Mini** when off.
+- The minimap's default size is 128 GUI pixels (was 96), as is the Explorer preset's. A size already saved is kept.
+- Map ink: the eraser removes everything it is dragged over; a right click removes an item whatever ink tool is
+  active; the Ink panel has **Undo**, **Clear sheet** and **Delete sheet**, and clearing or deleting a sheet asks for
+  a second click within three seconds (the button turns amber and reads **Confirm?**). Every removal still goes
+  through the server's existing ink edits, with no new message.
 
 ### Fixed
 
@@ -174,6 +184,21 @@ All notable changes to NeroMaps are documented here. The format follows
   spill into another such record before the next save.
 - Map textures made for different screens and blocks no longer share names, so one could not replace another in the
   texture manager.
+- World map layout: the toolbar and the "NEROMAPS" title share a dark top bar and the map starts below it; the side
+  panel fits inside the screen with a margin, its plate is drawn under its controls (they no longer look disabled),
+  and the Layers, Waypoints, Ink and Alerts buttons form the panel's tab strip with the open one lit. On toggles, the
+  picked field, the ink tool and the sheet in use are lit in the Neroland core colour. Long layer names end in an
+  ellipsis and show in full on hover; panel hints show inside the panel. The cursor readout sits on a plate inside the
+  frame.
+- Settings screen: the tab column is as wide as its labels (two tabs are now **Lines & Alerts** and **Instruments**),
+  help notes wrap to the controls column, and the minimap's readouts start below the whole frame (glow and docking
+  clamps included), on the HUD and in the live preview.
+- The minimap no longer blinks squares of fog over terrain it had drawn: a slot keeps its terrain until a newer tile
+  arrives, changing the cave slice keeps the tiles of the area on show, and a slot is redrawn when any of its four
+  neighbours changes (the fog edge reads all four).
+- The world map no longer turns black after deleting an ink sheet (or after any screen opened from it closes) while
+  another dimension is on show: the view reopens the dimension it showed. An ink item with too few points is skipped
+  instead of drawn.
 
 ## [0.4.3] - 2026-12-03
 

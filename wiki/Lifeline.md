@@ -37,7 +37,7 @@ map shows your own dimension.
 
 ## Settings
 
-On the settings screen's **Lines, Lifeline & Alerts** tab:
+On the settings screen's **Lines & Alerts** tab:
 
 | Setting | Key | Default | What it does |
 |---|---|---|---|

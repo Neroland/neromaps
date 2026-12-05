@@ -11,7 +11,6 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -19,9 +18,11 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ClientState;
+import za.co.neroland.neromaps.client.NeroChrome;
 import za.co.neroland.neromaps.client.hud.MinimapHud;
 import za.co.neroland.neromaps.colour.MapPalette;
 import za.co.neroland.neromaps.colour.MapStyle;
+import za.co.neroland.neromaps.engine.ControlStyle;
 import za.co.neroland.neromaps.engine.MinimapFrame;
 import za.co.neroland.neromaps.policy.PolicySnapshot;
 import za.co.neroland.neromaps.settings.MapPresets;
@@ -30,8 +31,8 @@ import za.co.neroland.neromaps.settings.MinimapSettings;
 /**
  * The NeroMaps settings screen: tabs on the left, labelled controls in the middle, and a
  * live preview on the right that is the real minimap drawn with the current values. Every control has a label and a
- * tooltip; a control the server policy forbids stays visible, cannot be changed, and its tooltip says which policy
- * locked it. Changes apply at once to the preview and are written when the screen closes; "Reset tab" restores the
+ * hint (shown by the pointer); buttons are drawn in the Neroland look ({@link NeroChrome.Controls}); a control the
+ * server policy forbids stays visible, cannot be changed, and its hint says which policy locked it. Changes apply at once to the preview and are written when the screen closes; "Reset tab" restores the
  * values the screen opened with. The Presets tab applies the five built-in presets and the player's own, saves,
  * renames and deletes them, and exports or imports a preset as JSON text through the clipboard. Layers and sharing
  * live in the world map's side panel. Client only; nothing here is player data on the server.
@@ -57,6 +58,8 @@ public final class MapSettingsScreen extends Screen {
     private int row;
     private @Nullable Component status;
     private @Nullable EditBox presetName;
+    /** Every button of this layout, drawn in the Neroland look; fields and sliders get a plate. */
+    private final NeroChrome.Controls controls = new NeroChrome.Controls();
 
     public MapSettingsScreen(@Nullable Screen parent) {
         super(Component.translatable("gui.neromaps.settings.title"));
@@ -74,22 +77,30 @@ public final class MapSettingsScreen extends Screen {
         left = (width - panelW) / 2;
         top = 24;
         boolean narrow = panelW < 460;
-        int tabW = narrow ? 70 : 96;
+        // the tab column is as wide as its longest label needs (within bounds), so no tab label is clipped
+        int widest = 0;
+        for (Tab t : Tab.values()) {
+            widest = Math.max(widest, font.width(Component.translatable(
+                    "gui.neromaps.settings.tab." + t.name().toLowerCase(java.util.Locale.ROOT))));
+        }
+        int tabW = narrow ? Math.max(70, Math.min(widest + 10, 90)) : Math.max(96, Math.min(widest + 10, 120));
         controlsX = left + tabW + 6;
         int previewW = s().size + WELL_PAD * 2 + 12;
         controlsW = Math.max(150, Math.min(220, panelW - tabW - 12 - previewW));
         previewX = controlsX + controlsW + 12;
         previewY = top + 4;
+        controls.clear();
         int ty = top;
         for (Tab t : Tab.values()) {
             String key = "gui.neromaps.settings.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
-            Button b = addRenderableWidget(Button.builder(Component.translatable(key), x -> {
+            Button b = button(Button.builder(Component.translatable(key), x -> {
                 tab = t;
                 lastTab = t;
                 status = null;
                 rebuildWidgets();
-            }).bounds(left, ty, tabW, 20).tooltip(Tooltip.create(Component.translatable(key + ".tooltip"))).build());
-            b.active = t != tab;
+            }).bounds(left, ty, tabW, 20).build());
+            controls.toggle(b, t == tab); // the open tab reads as on
+            controls.hint(b, Component.translatable(key + ".tooltip"));
             ty += ROW;
         }
         row = top;
@@ -106,13 +117,13 @@ public final class MapSettingsScreen extends Screen {
             case ACCESSIBILITY -> accessibilityTab();
         }
         int fy = height - 26;
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.settings.reset_tab"), b -> {
+        controls.hint(button(Button.builder(Component.translatable("gui.neromaps.settings.reset_tab"), b -> {
             s().fromProperties(opened);
             s().changed();
             rebuildWidgets();
-        }).bounds(width / 2 - 104, fy, 100, 20)
-                .tooltip(Tooltip.create(Component.translatable("gui.neromaps.settings.reset_tab.tooltip"))).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.settings.done"), b -> onClose())
+        }).bounds(width / 2 - 104, fy, 100, 20).build()),
+                Component.translatable("gui.neromaps.settings.reset_tab.tooltip"));
+        button(Button.builder(Component.translatable("gui.neromaps.settings.done"), b -> onClose())
                 .bounds(width / 2 + 4, fy, 100, 20).build());
     }
 
@@ -128,24 +139,30 @@ public final class MapSettingsScreen extends Screen {
         s().changed();
     }
 
+    /** Adds a button the screen handles and {@link #controls} draws. */
+    private <T extends AbstractWidget> T button(T w) {
+        return controls.add(addWidget(w));
+    }
+
     private void lockable(AbstractWidget w, String tooltipKey, PolicySnapshot.@Nullable Feature lock) {
         if (lock != null && !ClientState.INSTANCE.allows(lock)) {
             w.active = false;
             w.setMessage(w.getMessage().copy().append(" ").append(Component.translatable("gui.neromaps.settings.locked")));
-            w.setTooltip(Tooltip.create(Component.translatable(lock.lockKey())));
+            controls.hint(w, Component.translatable(lock.lockKey()));
         } else {
-            w.setTooltip(Tooltip.create(Component.translatable(tooltipKey)));
+            controls.hint(w, Component.translatable(tooltipKey));
         }
     }
 
     private void toggle(String key, Supplier<Boolean> get, Consumer<Boolean> set,
             PolicySnapshot.@Nullable Feature lock) {
         Component label = Component.translatable(key);
-        Button b = addRenderableWidget(Button.builder(label.copy().append(": ").append(onOff(get.get())), x -> {
+        Button b = button(Button.builder(label.copy().append(": ").append(onOff(get.get())), x -> {
             set.accept(!get.get());
             touched();
             x.setMessage(label.copy().append(": ").append(onOff(get.get())));
         }).bounds(controlsX, row, controlsW, 20).build());
+        controls.live(b, () -> get.get() ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
         lockable(b, key + ".tooltip", lock);
         row += ROW;
     }
@@ -153,13 +170,13 @@ public final class MapSettingsScreen extends Screen {
     private <E extends Enum<E>> void cycle(String key, E[] values, Supplier<E> get, Consumer<E> set) {
         Component label = Component.translatable(key);
         String stem = key + ".";
-        Button b = addRenderableWidget(Button.builder(label.copy().append(": ")
+        Button b = button(Button.builder(label.copy().append(": ")
                 .append(Component.translatable(stem + get.get().name().toLowerCase(java.util.Locale.ROOT))), x -> {
                     set.accept(values[(get.get().ordinal() + 1) % values.length]);
                     touched();
                     rebuildWidgets();
                 }).bounds(controlsX, row, controlsW, 20).build());
-        b.setTooltip(Tooltip.create(Component.translatable(key + ".tooltip")));
+        controls.hint(b, Component.translatable(key + ".tooltip"));
         row += ROW;
     }
 
@@ -188,8 +205,7 @@ public final class MapSettingsScreen extends Screen {
                 touched();
             }
         };
-        b.setTooltip(Tooltip.create(Component.translatable(key + ".tooltip")));
-        addRenderableWidget(b);
+        controls.hint(controls.field(addRenderableWidget(b)), Component.translatable(key + ".tooltip"));
         row += ROW;
     }
 
@@ -261,10 +277,12 @@ public final class MapSettingsScreen extends Screen {
         toggle(p + "ink_on_minimap", () -> s().showInkOnMinimap, v -> s().showInkOnMinimap = v,
                 PolicySnapshot.Feature.MAP_INK);
         int limit = ClientState.INSTANCE.policy().waypointLimit();
-        Button count = addRenderableWidget(Button.builder(Component.translatable(p + "limit",
+        // a read-out, not a control: drawn as plain text
+        Button count = addWidget(Button.builder(Component.translatable(p + "limit",
                 ClientState.INSTANCE.own().size(), limit), b -> { }).bounds(controlsX, row, controlsW, 20).build());
         count.active = false;
-        count.setTooltip(Tooltip.create(Component.translatable("gui.neromaps.locked.waypoint_limit", limit)));
+        controls.plain(count);
+        controls.hint(count, Component.translatable("gui.neromaps.locked.waypoint_limit", limit));
         row += ROW;
     }
 
@@ -314,18 +332,19 @@ public final class MapSettingsScreen extends Screen {
                 label = label.copy().append(" *");
             }
             int w = builtIn ? half : half - 22;
-            addRenderableWidget(Button.builder(label, b -> {
+            Button apply = button(Button.builder(label, b -> {
                 ClientMap.PRESETS.apply(name, s());
                 rebuildWidgets();
-            }).bounds(x, row, w, 20).tooltip(Tooltip.create(builtIn ? Component.translatable(p + name + ".tooltip")
-                    : Component.translatable(p + "user.tooltip"))).build());
+            }).bounds(x, row, w, 20).build());
+            controls.toggle(apply, name.equals(s().preset));
+            controls.hint(apply, builtIn ? Component.translatable(p + name + ".tooltip")
+                    : Component.translatable(p + "user.tooltip"));
             if (!builtIn) {
-                addRenderableWidget(Button.builder(Component.literal("x"), b -> {
+                controls.hint(button(Button.builder(Component.literal("x"), b -> {
                     ClientMap.PRESETS.delete(name);
                     ClientMap.savePresets();
                     rebuildWidgets();
-                }).bounds(x + w + 2, row, 20, 20).tooltip(Tooltip.create(Component.translatable(p + "delete")))
-                        .build());
+                }).bounds(x + w + 2, row, 20, 20).build()), Component.translatable(p + "delete"));
             }
             if (i % 2 == 1) {
                 row += ROW;
@@ -338,9 +357,8 @@ public final class MapSettingsScreen extends Screen {
         row += 4;
         presetName = new EditBox(font, controlsX, row, half + 30, 20, Component.translatable(p + "name"));
         presetName.setMaxLength(MapPresets.MAX_NAME);
-        presetName.setTooltip(Tooltip.create(Component.translatable(p + "name.tooltip")));
-        addRenderableWidget(presetName);
-        addRenderableWidget(Button.builder(Component.translatable(p + "save_as"), b -> {
+        controls.hint(controls.field(addRenderableWidget(presetName)), Component.translatable(p + "name.tooltip"));
+        controls.hint(button(Button.builder(Component.translatable(p + "save_as"), b -> {
             EditBox box = presetName;
             String n = box == null ? "" : box.getValue();
             if (!ClientMap.PRESETS.saveAs(n, s())) {
@@ -350,11 +368,11 @@ public final class MapSettingsScreen extends Screen {
             ClientMap.savePresets();
             status = null;
             rebuildWidgets();
-        }).bounds(controlsX + half + 34, row, controlsW - half - 34, 20)
-                .tooltip(Tooltip.create(Component.translatable(p + "save_as.tooltip"))).build());
+        }).bounds(controlsX + half + 34, row, controlsW - half - 34, 20).build()),
+                Component.translatable(p + "save_as.tooltip"));
         row += ROW;
         String current = s().preset;
-        Button rename = addRenderableWidget(Button.builder(Component.translatable(p + "rename"), b -> {
+        Button rename = button(Button.builder(Component.translatable(p + "rename"), b -> {
             EditBox box = presetName;
             if (box != null && ClientMap.PRESETS.rename(current, box.getValue())) {
                 ClientMap.savePresets();
@@ -363,17 +381,16 @@ public final class MapSettingsScreen extends Screen {
             } else {
                 status = Component.translatable(p + "save_failed");
             }
-        }).bounds(controlsX, row, controlsW, 20).tooltip(Tooltip.create(Component.translatable(p + "rename.tooltip")))
-                .build());
+        }).bounds(controlsX, row, controlsW, 20).build());
+        controls.hint(rename, Component.translatable(p + "rename.tooltip"));
         rename.active = !current.isEmpty() && !ClientMap.PRESETS.isBuiltIn(current)
                 && ClientMap.PRESETS.names().contains(current);
         row += ROW;
-        addRenderableWidget(Button.builder(Component.translatable(p + "export"), b -> {
+        controls.hint(button(Button.builder(Component.translatable(p + "export"), b -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(MapPresets.export(s()));
             status = Component.translatable(p + "exported");
-        }).bounds(controlsX, row, half, 20).tooltip(Tooltip.create(Component.translatable(p + "export.tooltip")))
-                .build());
-        addRenderableWidget(Button.builder(Component.translatable(p + "import"), b -> {
+        }).bounds(controlsX, row, half, 20).build()), Component.translatable(p + "export.tooltip"));
+        controls.hint(button(Button.builder(Component.translatable(p + "import"), b -> {
             MinimapSettings copy = new MinimapSettings();
             copy.fromProperties(s().toProperties());
             String error = MapPresets.importInto(Minecraft.getInstance().keyboardHandler.getClipboard(), copy);
@@ -386,8 +403,7 @@ public final class MapSettingsScreen extends Screen {
             s().changed();
             status = Component.translatable(p + "imported");
             rebuildWidgets();
-        }).bounds(controlsX + half + 4, row, half, 20)
-                .tooltip(Tooltip.create(Component.translatable(p + "import.tooltip"))).build());
+        }).bounds(controlsX + half + 4, row, half, 20).build()), Component.translatable(p + "import.tooltip"));
         row += ROW;
         notes.add(new Note(controlsX, row + 2, Component.translatable(p + "cycle_hint")));
     }
@@ -405,16 +421,18 @@ public final class MapSettingsScreen extends Screen {
 
     // --- drawing -------------------------------------------------------------------------------------------------
 
-    private void drawExtras(GuiGraphicsExtractor g) {
+    private void drawExtras(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        controls.drawFieldPlates(g);
+        controls.draw(g, font, mouseX, mouseY);
         g.text(font, title.getString(), left, 8, MapPalette.TEXT);
         // the preview well: the real minimap, with every value as set right now
         // The well holds the whole minimap as the HUD draws it: frame, north tab and the readout block under it, so
         // the caption below never shares space with the readouts however many are switched on.
         int size = s().size;
-        int fw = MinimapFrame.frameWidth(s().border, s().highContrast || s().style == MapStyle.HIGH_CONTRAST);
+        boolean hc = s().highContrast || s().style == MapStyle.HIGH_CONTRAST;
+        int fw = MinimapFrame.frameWidth(s().border, hc);
         int well = size + WELL_PAD * 2;
-        int wellH = well + (s().enabled ? fw + za.co.neroland.neromaps.engine.MinimapLayout.readoutHeight(
-                za.co.neroland.neromaps.client.Readouts.count) : 0);
+        int wellH = previewHeight();
         g.fill(previewX - 1, previewY - 1, previewX + well + 1, previewY + wellH + 1, MapPalette.PANEL_EDGE);
         g.fill(previewX, previewY, previewX + well, previewY + wellH, MapPalette.PANEL);
         if (s().enabled) {
@@ -423,14 +441,50 @@ public final class MapSettingsScreen extends Screen {
             g.text(font, Component.translatable("gui.neromaps.settings.preview_off").getString(), previewX + 6,
                     previewY + well / 2, MapPalette.TEXT_SECONDARY);
         }
-        g.text(font, Component.translatable("gui.neromaps.settings.preview").getString(), previewX,
-                previewY + wellH + 5, MapPalette.TEXT_SECONDARY);
+        // the caption under the well, or above it when the well reaches down to the Reset / Done row
+        int captionY = previewY + wellH + 5;
+        if (captionY + 9 > height - 30) {
+            captionY = previewY - 11;
+        }
+        g.text(font, Component.translatable("gui.neromaps.settings.preview").getString(), previewX, captionY,
+                MapPalette.TEXT_SECONDARY);
+        // notes wrap to the controls column, so none runs under the preview
         for (Note n : notes) {
-            g.text(font, n.text().getString(), n.x(), n.y(), MapPalette.TEXT_SECONDARY);
+            int ny = n.y();
+            String rest = n.text().getString().trim();
+            for (int lines = 0; !rest.isEmpty() && lines < 6; lines++) {
+                String part = font.plainSubstrByWidth(rest, controlsW);
+                if (part.isEmpty()) {
+                    part = rest.substring(0, 1);
+                }
+                int space = part.lastIndexOf(' ');
+                if (part.length() < rest.length() && space > 0) {
+                    part = part.substring(0, space);
+                }
+                g.text(font, part, n.x(), ny, MapPalette.TEXT_SECONDARY);
+                rest = rest.substring(part.length()).trim();
+                ny += 10;
+            }
         }
         if (status != null) {
             g.text(font, status.getString(), controlsX, height - 40, MapPalette.M_YELLOW);
         }
+        controls.drawHint(g, font, mouseX, mouseY, width, height);
+    }
+
+    /**
+     * Height of the preview well: the map with its padding, then (with the minimap on) the frame, its outer decoration
+     * and the readout block, which the HUD places under the frame's whole outer extent.
+     */
+    private int previewHeight() {
+        int well = s().size + WELL_PAD * 2;
+        if (!s().enabled) {
+            return well;
+        }
+        boolean hc = s().highContrast || s().style == MapStyle.HIGH_CONTRAST;
+        return well + MinimapFrame.frameWidth(s().border, hc) + MinimapFrame.frameOutset(s().border, hc)
+                + za.co.neroland.neromaps.engine.MinimapLayout.readoutHeight(
+                        za.co.neroland.neromaps.client.Readouts.count);
     }
 
     @Override
@@ -448,13 +502,13 @@ public final class MapSettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        drawExtras(g);
+        drawExtras(g, mouseX, mouseY);
     }
     //?} else {
     /*@Override
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        drawExtras(g);
+        drawExtras(g, mouseX, mouseY);
     }
     *///?}
 }

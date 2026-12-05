@@ -1,7 +1,7 @@
 # Customising
 
 Open **NeroMaps settings** with its key (unbound by default; set it in Controls) or the **Settings** button on the
-world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines, Lifeline & Alerts, Instruments & Floors, Presets and
+world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines & Alerts, Instruments, Presets and
 Accessibility. The preview on the
 right is the real minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
 puts back the values the screen opened with. The border and the [Neroland frame](Neroland-Frame)'s glow and reactions
@@ -18,7 +18,7 @@ share` commands (see [Sharing and Privacy](Sharing-and-Privacy)). There is no ra
 | Preset | Look |
 |---|---|
 | Compact | Round 64, turns with you, no readouts |
-| Explorer (default) | Square 96, north up, coordinates and biome |
+| Explorer (default) | Square 128, north up, coordinates and biome |
 | Builder | Square 128, flat colours, grid and chunk borders, coordinates, facing and light |
 | Cinematic | Round 96, 70 % opacity, thin border, no readouts or beams |
 | Off | No minimap; the world map still works |
@@ -49,7 +49,7 @@ Settings live in `config/neromaps-client.properties`:
 | `anchor` | `TOP_RIGHT`, `TOP_LEFT`, `BOTTOM_RIGHT`, `BOTTOM_LEFT`, `FREE` | `TOP_RIGHT` | Where the minimap sits |
 | `freeX`, `freeY` | 0.0 to 1.0 | 0.5 | Position when `anchor=FREE`, as a fraction of the screen |
 | `margin` | 0 to 64 | 4 | Safe-area margin in GUI pixels |
-| `size` | 48 to 192 | 96 | Minimap size in GUI pixels |
+| `size` | 48 to 192 | 128 | Minimap size in GUI pixels |
 | `zoom` | 0.25 to 8 | 1 | GUI pixels per block |
 | `opacity` | 0.2 to 1.0 | 1.0 | Map opacity |
 | `border` | `NEROLAND`, `NERO` (Classic), `MINIMAL`, `NONE` | `NEROLAND` | Frame style ([Neroland Frame](Neroland-Frame)) |
@@ -81,7 +81,7 @@ Settings live in `config/neromaps-client.properties`:
 | `alertSound` | true / false | true | A soft chime for a new alert or ping, at most every 5 seconds |
 | `fieldOpacity` | 0.1 to 1 | 0.6 | How strongly the picked [field](Instrument-Maps) covers the terrain (the **Field opacity** slider) |
 | `fieldOnMinimap` | true / false | false | The picked field on the minimap too |
-| `floorPlans` | `AUTO`, `OFF` | `AUTO` | [Floor plans](Floor-Plans) on the minimap inside a building mapped floor by floor (the **Floor plans** button on the Instruments & Floors tab) |
+| `floorPlans` | `AUTO`, `OFF` | `AUTO` | [Floor plans](Floor-Plans) on the minimap inside a building mapped floor by floor (the **Floor plans** button on the Instruments tab) |
 | `selectedField` | a field id | empty | The field picked in the world map's Layers panel (empty: none). Not part of presets |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | layer ids | empty | Your per-layer choices from the world map's Layers panel (overrides of each layer's default) |
 | `preset` | a preset name | `explorer` | The preset last applied |

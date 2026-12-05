@@ -86,6 +86,48 @@ public final class ClientInk {
         return own.isEmpty() && shared.isEmpty();
     }
 
+    // --- edit pacing ------------------------------------------------------------------------------------------------
+
+    /**
+     * Least time between two removals sent while the eraser is dragged, milliseconds: just over the server's edit
+     * refill (one every 250 ms), so a steady drag is never refused.
+     */
+    public static final long EDIT_SPACING_MS = 260L;
+    /** How long a removal waits for its sheet to come back before the next may go anyway, milliseconds. */
+    public static final long EDIT_WAIT_MS = 1000L;
+
+    private long lastEditAt = Long.MIN_VALUE;
+    private int lastEditVersion = -1;
+
+    /**
+     * Whether another removal may be sent at {@code now} (ms): one at a time, each after the server answered the last
+     * (the sheet came back, so indexes are fresh) or {@link #EDIT_WAIT_MS} passed, and never closer than
+     * {@link #EDIT_SPACING_MS}.
+     */
+    public boolean mayEdit(long now) {
+        if (lastEditAt == Long.MIN_VALUE) {
+            return true;
+        }
+        long since = now - lastEditAt;
+        if (since < EDIT_SPACING_MS && since >= 0) {
+            return false;
+        }
+        return version != lastEditVersion || since >= EDIT_WAIT_MS || since < 0;
+    }
+
+    /** A removal was sent at {@code now} (ms). */
+    public void edited(long now) {
+        lastEditAt = now;
+        lastEditVersion = version;
+    }
+
+    /**
+     * The index of the last item of {@code sheet} (the one Undo removes), or -1 when it has none.
+     */
+    public static int lastIndex(@Nullable InkSheet sheet) {
+        return sheet == null ? -1 : sheet.items().size() - 1;
+    }
+
     // --- sink ------------------------------------------------------------------------------------------------------
 
     /** Forgets everything (disconnect). */
@@ -96,6 +138,7 @@ public final class ClientInk {
         tool = Tool.NONE;
         selected = 0;
         createPending = false;
+        lastEditAt = Long.MIN_VALUE;
         version++;
     }
 
@@ -193,6 +236,9 @@ public final class ClientInk {
                     continue;
                 }
                 int pts = it.pointCount();
+                if (pts < 2) {
+                    continue; // nothing to join (never sent by the server; guarded so a bad sheet cannot throw)
+                }
                 int count = it.kind() == InkItem.Kind.ZONE ? pts : pts - 1;
                 int argb = 0xFF000000 | it.colour();
                 float w = it.kind() == InkItem.Kind.ZONE ? 1f : it.width();

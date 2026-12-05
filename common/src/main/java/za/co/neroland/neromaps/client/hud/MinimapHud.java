@@ -185,7 +185,8 @@ public final class MinimapHud {
         if (pcx != lastChunkX || pcz != lastChunkZ || rasterVersion != lastRasterVersion || tick != lastTick) {
             REVISIONS.store = store;
             REVISIONS.cave = cave;
-            clip.retarget(pcx, pcz, REVISIONS, rasterVersion);
+            // the source (surface or cave slice) is part of what a slot shows: switching it redraws every slot
+            clip.retarget(pcx, pcz, REVISIONS, rasterVersion, cave ? 1 : 0);
             lastChunkX = pcx;
             lastChunkZ = pcz;
             lastRasterVersion = rasterVersion;
@@ -550,7 +551,10 @@ public final class MinimapHud {
         return true;
     }
 
-    /** Clipmap revisions: data revision per chunk (and its north/west neighbours) from the live store or cave slice. */
+    /**
+     * Clipmap revisions: data revision per chunk and its four neighbours (they feed its edge hillshade and fog dither)
+     * from the live store or cave slice; negative while the chunk's own data is not in memory.
+     */
     private static final class Revisions implements Clipmap.Revisions {
         @Nullable MapStore store;
         boolean cave;
@@ -561,9 +565,14 @@ public final class MinimapHud {
             if (s == null) {
                 return -1;
             }
-            // the north and west neighbours feed this chunk's edge hillshade, so their arrival refreshes it too
-            return s.revision(chunkX, chunkZ, cave) * 31 + s.revision(chunkX, chunkZ - 1, cave) * 7
-                    + s.revision(chunkX - 1, chunkZ, cave);
+            int own = s.revision(chunkX, chunkZ, cave);
+            if (own < 0) {
+                return -1;
+            }
+            // the neighbours feed this chunk's edge (hillshade north and west, the fog dither on every side), so their
+            // arrival refreshes it too
+            return Clipmap.combine(own, s.revision(chunkX, chunkZ - 1, cave), s.revision(chunkX - 1, chunkZ, cave),
+                    s.revision(chunkX + 1, chunkZ, cave), s.revision(chunkX, chunkZ + 1, cave));
         }
     }
 

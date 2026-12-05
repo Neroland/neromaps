@@ -1,8 +1,0 @@
--proc:none
--d
-/tmp/jc
---release
-21
--Xmaxerrs
-1
-common/src/main/java/za/co/neroland/neromaps/block/WallMapBlock.java

@@ -26,6 +26,7 @@ import za.co.neroland.neromaps.client.texture.MapTexture;
 import za.co.neroland.neromaps.client.texture.WorldMapTextures;
 import za.co.neroland.neromaps.colour.MapPalette;
 import za.co.neroland.neromaps.colour.RasterOptions;
+import za.co.neroland.neromaps.engine.ControlStyle;
 import za.co.neroland.neromaps.engine.MapStore;
 import za.co.neroland.neromaps.perf.PerfCounters;
 import za.co.neroland.neromaps.settings.MinimapSettings;
@@ -111,23 +112,26 @@ public final class WorldMapScreen extends Screen {
             textures = new WorldMapTextures(budgetTextures);
         }
         listDimensions();
-        // The toolbar flows: the Layers / Waypoints column keeps the right edge, and the left group takes the width
-        // its labels need and wraps onto further rows when the window is narrow in GUI pixels (a high GUI scale, a
-        // small window, a long translation), so no two buttons ever share space.
+        controls.clear();
+        panelHints.clear();
+        clearButton = null;
+        deleteButton = null;
+        // The top bar: the panel tabs keep the right edge (as wide as the side panel, so they read as its tab strip),
+        // and the left group takes the width its labels need and wraps onto further rows when the window is narrow in
+        // GUI pixels (a high GUI scale, a small window, a long translation), so no two buttons ever share space.
         Component layersLabel = Component.translatable("gui.neromaps.worldmap.layers");
         Component waypointsLabel = Component.translatable("gui.neromaps.worldmap.waypoints.header");
         Component inkLabel = Component.translatable("gui.neromaps.worldmap.ink");
         Component settingsLabel = Component.translatable("gui.neromaps.worldmap.settings");
         Component alertsLabel = Component.translatable("gui.neromaps.worldmap.alerts");
         boolean alertsButton = alertsOffered();
-        int rightW = Math.min(RIGHT_W, Math.max(60, Math.max(Math.max(font.width(inkLabel),
-                alertsButton ? font.width(alertsLabel) : 0),
-                Math.max(font.width(layersLabel), font.width(waypointsLabel))) + 12));
-        rightW = Math.min(rightW, Math.max(60, width / 3));
-        int rightX = width - rightW - 4;
+        if (!alertsButton && panel == Panel.ALERTS) {
+            panel = Panel.NONE;
+        }
+        int tabsBottom = tabs(layersLabel, waypointsLabel, inkLabel, alertsButton ? alertsLabel : null);
         flowX = 4;
         flowY = 4;
-        flowLimit = rightX - 4;
+        flowLimit = panelX() - 4 - 4;
         int dimW = 90;
         for (int i = 0; i < Math.max(1, dimensions.size()); i++) {
             dimW = Math.max(dimW, font.width(dimLabel(i)) + 12);
@@ -139,67 +143,49 @@ public final class WorldMapScreen extends Screen {
                 font.width(Component.translatable("gui.neromaps.worldmap.measure.off"))) + 12;
         int settingsW = font.width(settingsLabel) + 12;
         int w = flow(dimW);
-        dimButton = addRenderableWidget(Button.builder(dimLabel(), b -> cycleDimension())
+        dimButton = button(Button.builder(dimLabel(), b -> cycleDimension())
                 .bounds(flowX - w - 4, flowY, w, 20).build());
         w = flow(followW);
-        followButton = addRenderableWidget(Button.builder(followLabel(), b -> {
+        followButton = controls.live(button(Button.builder(followLabel(), b -> {
             follow = !follow;
             b.setMessage(followLabel());
-        }).bounds(flowX - w - 4, flowY, w, 20).build());
+        }).bounds(flowX - w - 4, flowY, w, 20).build()), () -> follow ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
         w = flow(measureW);
-        measureButton = addRenderableWidget(Button.builder(measureLabel(), b -> {
+        measureButton = controls.live(button(Button.builder(measureLabel(), b -> {
             measuring = !measuring;
             measureAx = Double.NaN;
             measureBx = Double.NaN;
             b.setMessage(measureLabel());
-        }).bounds(flowX - w - 4, flowY, w, 20).build());
+        }).bounds(flowX - w - 4, flowY, w, 20).build()),
+                () -> measuring ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
         w = flow(settingsW);
-        addRenderableWidget(Button.builder(settingsLabel, b ->
+        controls.hint(button(Button.builder(settingsLabel, b ->
                 ClientMap.setScreen(Minecraft.getInstance(),
                         new za.co.neroland.neromaps.client.screen.MapSettingsScreen(this)))
-                .bounds(flowX - w - 4, flowY, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                        Component.translatable("gui.neromaps.worldmap.settings.tooltip"))).build());
+                .bounds(flowX - w - 4, flowY, w, 20).build()),
+                Component.translatable("gui.neromaps.worldmap.settings.tooltip"));
         StarChartScreen.request(StarChartScreen.REFRESH_MILLIS); // learns whether this server has a chart at all
         boolean chartLocked = StarChartScreen.locked();
         chartShown = StarChartScreen.offered() || chartLocked;
         if (chartShown) {
             Component chartLabel = Component.translatable("gui.neromaps.worldmap.star_chart");
             w = flow(font.width(chartLabel) + 12);
-            Button chart = addRenderableWidget(Button.builder(chartLabel, b -> openStarChart())
-                    .bounds(flowX - w - 4, flowY, w, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                            Component.translatable(chartLocked
-                                    ? za.co.neroland.neromaps.policy.PolicySnapshot.Feature.SYSTEM_CHART.lockKey()
-                                    : "gui.neromaps.worldmap.star_chart.tooltip"))).build());
+            Button chart = controls.hint(button(Button.builder(chartLabel, b -> openStarChart())
+                    .bounds(flowX - w - 4, flowY, w, 20).build()), Component.translatable(chartLocked
+                            ? za.co.neroland.neromaps.policy.PolicySnapshot.Feature.SYSTEM_CHART.lockKey()
+                            : "gui.neromaps.worldmap.star_chart.tooltip"));
             chart.active = !chartLocked;
         }
-        badgeY = flowY + 24;
-        addRenderableWidget(Button.builder(layersLabel, b -> {
-            panel = panel == Panel.LAYERS ? Panel.NONE : Panel.LAYERS;
-            page = 0;
-            rebuildWidgets();
-        }).bounds(rightX, 4, rightW, 20).build());
-        addRenderableWidget(Button.builder(waypointsLabel, b -> {
-            panel = panel == Panel.WAYPOINTS ? Panel.NONE : Panel.WAYPOINTS;
-            page = 0;
-            rebuildWidgets();
-        }).bounds(rightX, 28, rightW, 20).build());
-        addRenderableWidget(Button.builder(inkLabel, b -> {
-            panel = panel == Panel.INK ? Panel.NONE : Panel.INK;
-            page = 0;
-            rebuildWidgets();
-        }).bounds(rightX, 52, rightW, 20).build());
-        if (alertsButton) {
-            addRenderableWidget(Button.builder(alertsLabel, b -> {
-                panel = panel == Panel.ALERTS ? Panel.NONE : Panel.ALERTS;
-                page = 0;
-                rebuildWidgets();
-            }).bounds(rightX, 76, rightW, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                    Component.translatable("gui.neromaps.worldmap.alerts.tooltip"))).build());
-        } else if (panel == Panel.ALERTS) {
-            panel = Panel.NONE;
-        }
-        // the side panel starts under whichever is taller: the right column or the wrapped left group
-        panelTop = Math.max(alertsButton ? 100 : 76, flowY + 24);
+        // the title plate takes what is left of the last toolbar row (trimmed or dropped at draw time)
+        titleX = flowX;
+        titleY = flowY + (20 - za.co.neroland.neromaps.client.NeroChrome.TITLE_H) / 2;
+        titleLimit = flowLimit;
+        // the dark top bar holds every toolbar row and the tab rows; the map starts under it
+        topH = Math.max(flowY + 24, tabsBottom + 4);
+        badgeY = topH + 6;
+        // the side panel's plate hangs straight off the tab strip; its content starts just inside
+        panelPlateTop = tabsBottom;
+        panelTop = tabsBottom + 6;
         if (panel == Panel.ALERTS) {
             panelRows = alertRows();
         } else if (panel == Panel.LAYERS) {
@@ -213,8 +199,8 @@ public final class WorldMapScreen extends Screen {
         }
         timeSlider();
         if (card.isOpen()) {
-            card.layout(mapRight(), height - 16);
-            card.buttons(b -> addRenderableWidget(b), font);
+            card.layout(topH, mapRight(), height - 16);
+            card.buttons(b -> button(b), font);
         }
     }
 
@@ -260,7 +246,7 @@ public final class WorldMapScreen extends Screen {
         int right = panel != Panel.NONE ? panelX() - 8 : width - 4;
         int w = Math.max(80, Math.min(260, right - 8));
         int x = Math.max(4, 4 + (right - 4 - w) / 2);
-        int y = height - 40;
+        int y = height - 44; // above the cursor readout's plate
         int steps = days.length; // positions 0 .. steps - 1 are the days, steps is "Now"
         int selected = steps;
         if (h.day() != za.co.neroland.neromaps.client.ClientHistory.LIVE) {
@@ -288,9 +274,8 @@ public final class WorldMapScreen extends Screen {
                         selectHistory(days, index());
                     }
                 };
-        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                Component.translatable("gui.neromaps.timelapse.tooltip")));
-        addRenderableWidget(b);
+        controls.hint(controls.field(addRenderableWidget(b)),
+                Component.translatable("gui.neromaps.timelapse.tooltip"));
     }
 
     private static Component historyLabel(int[] days, int index) {
@@ -367,22 +352,113 @@ public final class WorldMapScreen extends Screen {
         int right = panel != Panel.NONE ? panelX() - 8 : width - 4;
         int tw = font.width(text);
         int x = Math.max(4, 4 + (right - 4 - tw) / 2);
-        int y = height - 54;
+        int y = height - 58;
         g.fill(x - 4, y - 2, x + tw + 4, y + 10, (MapPalette.PANEL & 0xFFFFFF) | 0xE0000000);
         g.text(font, text, x, y, MapPalette.MAP_ACCENT_BRIGHT);
     }
 
     // --- toolbar flow ------------------------------------------------------------------------------------------
 
-    /** Widest the Layers / Waypoints column gets. */
-    private static final int RIGHT_W = 94;
     private int flowX;
     private int flowY;
     private int flowLimit;
-    /** Top of the side panel's content, below the toolbar however many rows it took. */
-    private int panelTop = 52;
-    /** Row of the dimension badges, under the last toolbar row of the left group. */
-    private int badgeY = 28;
+    /** Top of the side panel's content, just inside its plate. */
+    private int panelTop = 30;
+    /** Top of the side panel's plate: the bottom of the tab strip. */
+    private int panelPlateTop = 24;
+    /** Height of the dark top bar (toolbar and tab rows); the map area starts below it. */
+    private int topH = 28;
+    /** Row of the dimension badges, just inside the map area. */
+    private int badgeY = 34;
+    /** Where the title plate may go in the top bar: its left edge, its top, and the right edge it must stay left of. */
+    private int titleX = 4;
+    private int titleY = 7;
+    private int titleLimit;
+    /** Gap between two tabs of the strip. */
+    private static final int TAB_GAP = 2;
+    /** Each tab button with the panel it opens (drawn lit when that panel is open). */
+    private final List<Button> tabButtons = new ArrayList<>();
+    private final List<Panel> tabPanels = new ArrayList<>();
+    /** Every toolbar, tab and panel button of this layout, drawn in the Neroland look (one system for all screens). */
+    private final za.co.neroland.neromaps.client.NeroChrome.Controls controls =
+            new za.co.neroland.neromaps.client.NeroChrome.Controls();
+
+    /** A hint for a rectangle of the side panel, shown inside the panel while the pointer is over it. */
+    private record PanelHint(int x, int y, int w, int h, Component text) {
+    }
+
+    private final List<PanelHint> panelHints = new ArrayList<>();
+
+    /** Shows {@code text} inside the side panel while the pointer is over {@code w} (in place of a vanilla tooltip). */
+    private void hint(net.minecraft.client.gui.components.AbstractWidget w, Component text) {
+        panelHints.add(new PanelHint(w.getX(), w.getY(), w.getWidth(), w.getHeight(), text));
+    }
+
+    /** Adds a button the screen handles but does not draw, registered with {@link #controls} (which draws it). */
+    private <T extends net.minecraft.client.gui.components.AbstractWidget> T button(T w) {
+        return controls.add(addWidget(w));
+    }
+
+    /** Marks {@code w} as a toggle or choice that is on (or off) on this layout, and returns it. */
+    private <T extends net.minecraft.client.gui.components.AbstractWidget> T toggled(T w, boolean on) {
+        return controls.toggle(w, on);
+    }
+
+
+    /**
+     * Lays out the panel tabs as one strip across the side panel's outer width at the top right (two rows when the
+     * labels do not fit one), and returns the strip's bottom edge.
+     */
+    private int tabs(Component layers, Component waypoints, Component ink, @Nullable Component alerts) {
+        tabButtons.clear();
+        tabPanels.clear();
+        List<Component> labels = new ArrayList<>(List.of(layers, waypoints, ink));
+        List<Panel> panels = new ArrayList<>(List.of(Panel.LAYERS, Panel.WAYPOINTS, Panel.INK));
+        if (alerts != null) {
+            labels.add(alerts);
+            panels.add(Panel.ALERTS);
+        }
+        int x0 = panelPlateX();
+        int total = panelPlateRight() - x0;
+        int n = labels.size();
+        int need = TAB_GAP * (n - 1);
+        for (Component c : labels) {
+            need += font.width(c) + 10;
+        }
+        int perRow = need <= total ? n : (n + 1) / 2;
+        int y = 4;
+        for (int start = 0; start < n; start += perRow) {
+            int end = Math.min(n, start + perRow);
+            int[] widths = new int[end - start];
+            int sum = 0;
+            for (int i = start; i < end; i++) {
+                widths[i - start] = font.width(labels.get(i)) + 10;
+                sum += widths[i - start];
+            }
+            int free = total - TAB_GAP * (end - start - 1);
+            // share out what is left (or what is missing) evenly, the last tab taking the remainder
+            int extra = (free - sum) / (end - start);
+            int x = x0;
+            for (int i = start; i < end; i++) {
+                int w = i == end - 1 ? x0 + total - x : Math.max(16, widths[i - start] + extra);
+                Panel p = panels.get(i);
+                Button b = Button.builder(panel == p ? labels.get(i) : labels.get(i), btn -> {
+                    panel = panel == p ? Panel.NONE : p;
+                    page = 0;
+                    rebuildWidgets();
+                }).bounds(x, y, w, 20).build();
+                toggled(button(b), panel == p);
+                if (p == Panel.ALERTS) {
+                    controls.hint(b, Component.translatable("gui.neromaps.worldmap.alerts.tooltip"));
+                }
+                tabButtons.add(b);
+                tabPanels.add(p);
+                x += w + TAB_GAP;
+            }
+            y += 24;
+        }
+        return y - 4;
+    }
 
     /**
      * Reserves the next toolbar slot of the wanted width, wrapping to a new row when it would cross the right
@@ -413,12 +489,56 @@ public final class WorldMapScreen extends Screen {
     /** Map ink drawing and tools (allocation-free per frame). */
     private final InkTools inkTools = new InkTools();
 
+    /** Padding between the side panel's plate edge and its content. */
+    private static final int PANEL_PAD = 4;
+    /** Gap between the side panel's plate and the screen's right edge. */
+    private static final int PANEL_MARGIN = 4;
+
+    /** The left edge of the side panel's content. */
     private int panelX() {
-        return width - PANEL_W - 4;
+        return width - PANEL_MARGIN - PANEL_PAD - PANEL_W;
+    }
+
+    /** The left edge of the side panel's plate (and of its tab strip): where the map frame ends. */
+    private int panelPlateX() {
+        return panelX() - PANEL_PAD;
+    }
+
+    /** The right edge of the side panel's plate (and of its tab strip), inside the screen. */
+    private int panelPlateRight() {
+        return width - PANEL_MARGIN;
+    }
+
+    /** {@code s} as it fits in {@code w} GUI pixels: whole, or cut with an ellipsis. */
+    private String fit(String s, int w) {
+        if (font.width(s) <= w) {
+            return s;
+        }
+        String dots = "...";
+        return font.plainSubstrByWidth(s, Math.max(0, w - font.width(dots))).stripTrailing() + dots;
+    }
+
+    /** {@code s} word-wrapped to lines no wider than {@code w} GUI pixels (at most {@code max} lines). */
+    private List<String> wrap(String s, int w, int max) {
+        List<String> lines = new ArrayList<>();
+        String rest = s.trim();
+        while (!rest.isEmpty() && lines.size() < max) {
+            String part = font.plainSubstrByWidth(rest, w);
+            if (part.isEmpty()) {
+                part = rest.substring(0, 1);
+            }
+            int space = part.lastIndexOf(' ');
+            if (part.length() < rest.length() && space > 0) {
+                part = part.substring(0, space);
+            }
+            lines.add(part);
+            rest = rest.substring(part.length()).trim();
+        }
+        return lines;
     }
 
     private int rowsPerPage() {
-        return Math.max(3, (height - 28 - panelTop) / ROW - 1);
+        return Math.max(3, (height - 8 - panelTop) / ROW - 1);
     }
 
     /** Adds the paging buttons and returns the first row index of this page. */
@@ -433,19 +553,25 @@ public final class WorldMapScreen extends Screen {
         page = Math.max(0, Math.min(page, pages - 1));
         if (pages > 1) {
             int y = panelTop + rowsPerPage() * ROW;
-            addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+            button(Button.builder(Component.literal("<"), b -> {
                 page = Math.max(0, page - 1);
                 rebuildWidgets();
             }).bounds(panelX(), y, 20, 20).build());
-            addRenderableWidget(Button.builder(Component.literal((page + 1) + "/" + pages), b -> { })
+            // the page number is a read-out, not a control: drawn as plain text
+            Button pageNo = addWidget(Button.builder(Component.literal((page + 1) + "/" + pages), b -> { })
                     .bounds(panelX() + 22, y, 40, 20).build());
-            addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+            pageNo.active = false;
+            controls.plain(pageNo);
+            button(Button.builder(Component.literal(">"), b -> {
                 page = Math.min(pages - 1, page + 1);
                 rebuildWidgets();
             }).bounds(panelX() + 64, y, 20, 20).build());
         }
         return page * per;
     }
+
+    /** Where a layer row's name starts, after its two toggles and its icon. */
+    private static final int LAYER_TEXT_X = 90;
 
     private int layerRows() {
         List<za.co.neroland.neromaps.network.Payloads.LayerInfo> infos =
@@ -460,18 +586,24 @@ public final class WorldMapScreen extends Screen {
             za.co.neroland.neromaps.network.Payloads.LayerInfo info = infos.get(i);
             boolean w = s.layerOnWorld(info.id(), info.defaultVisible());
             boolean m = s.layerOnMinimap(info.id(), info.defaultOnMinimap());
-            addRenderableWidget(Button.builder(Component.translatable(w ? "gui.neromaps.layers.world_on"
+            toggled(button(Button.builder(Component.translatable(w ? "gui.neromaps.layers.world_on"
                     : "gui.neromaps.layers.world_off"), b -> {
                         s.setLayerOnWorld(info.id(), info.defaultVisible(), !w);
                         ClientMap.saveSettings();
                         rebuildWidgets();
-                    }).bounds(panelX(), y, 34, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable(m ? "gui.neromaps.layers.minimap_on"
+                    }).bounds(panelX(), y, 34, 20).build()), w);
+            toggled(button(Button.builder(Component.translatable(m ? "gui.neromaps.layers.minimap_on"
                     : "gui.neromaps.layers.minimap_off"), b -> {
                         s.setLayerOnMinimap(info.id(), info.defaultOnMinimap(), !m);
                         ClientMap.saveSettings();
                         rebuildWidgets();
-                    }).bounds(panelX() + 36, y, 34, 20).build());
+                    }).bounds(panelX() + 36, y, 34, 20).build()), m);
+            String title = Component.translatable(info.titleKey()).getString();
+            if (font.width(title) > PANEL_W - LAYER_TEXT_X) {
+                // the name is cut with an ellipsis in the row; the whole name shows on hover
+                panelHints.add(new PanelHint(panelX() + LAYER_TEXT_X, y, PANEL_W - LAYER_TEXT_X, 20,
+                        Component.literal(title)));
+            }
             y += ROW;
         }
         return Math.min(infos.size() - first, per);
@@ -546,20 +678,21 @@ public final class WorldMapScreen extends Screen {
             String nextId = nextAt < 0 ? "" : fields.get(nextAt).id();
             Component label = sel == null ? Component.translatable("gui.neromaps.fields.none")
                     : Component.literal(fieldName(sel));
-            addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.fields.cycle", label),
-                    b -> selectField(nextId)).bounds(x, y, w, 20).build());
+            toggled(button(Button.builder(Component.translatable("gui.neromaps.fields.cycle", label),
+                    b -> selectField(nextId)).bounds(x, y, w, 20).build()), sel != null);
             return 3;
         }
-        addRenderableWidget(Button.builder(Component.translatable(selId.isEmpty() ? "gui.neromaps.fields.picked"
-                : "gui.neromaps.fields.pick", Component.translatable("gui.neromaps.fields.none")),
-                b -> selectField("")).bounds(x, y, w, 20).build());
+        toggled(button(Button.builder(Component.translatable(selId.isEmpty()
+                ? "gui.neromaps.fields.picked" : "gui.neromaps.fields.pick",
+                Component.translatable("gui.neromaps.fields.none")),
+                b -> selectField("")).bounds(x, y, w, 20).build()), selId.isEmpty());
         y += ROW;
         for (za.co.neroland.neromaps.network.Payloads.FieldInfo f : fields) {
             boolean on = f.id().equals(selId);
             String fid = f.id();
-            addRenderableWidget(Button.builder(Component.translatable(on ? "gui.neromaps.fields.picked"
+            toggled(button(Button.builder(Component.translatable(on ? "gui.neromaps.fields.picked"
                     : "gui.neromaps.fields.pick", fieldName(f)), b -> selectField(fid))
-                    .bounds(x, y, w, 20).build());
+                    .bounds(x, y, w, 20).build()), on);
             y += ROW;
         }
         return fields.size() + 3; // heading, None, the fields, the "Layers" heading
@@ -774,8 +907,7 @@ public final class WorldMapScreen extends Screen {
         box.setMaxLength(32);
         box.setValue(search);
         box.setHint(Component.translatable("gui.neromaps.worldmap.search"));
-        box.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                Component.translatable("gui.neromaps.worldmap.search.tooltip")));
+        hint(box, Component.translatable("gui.neromaps.worldmap.search.tooltip"));
         box.setResponder(text -> {
             if (!text.equals(search)) {
                 search = text;
@@ -783,10 +915,10 @@ public final class WorldMapScreen extends Screen {
                 searchChanged = true;
             }
         });
-        searchBox = addRenderableWidget(box);
+        searchBox = controls.field(addRenderableWidget(box));
         y += ROW;
         if (first == 0) {
-            addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.worldmap.waypoints.new"), b -> {
+            button(Button.builder(Component.translatable("gui.neromaps.worldmap.waypoints.new"), b -> {
                 LocalPlayer p = Minecraft.getInstance().player;
                 int py = p == null ? 64 : p.getBlockY();
                 newWaypointAt((int) Math.floor(camX), py, (int) Math.floor(camZ));
@@ -799,19 +931,18 @@ public final class WorldMapScreen extends Screen {
             WpRow r = rows.get(i);
             if (r.go() != null) {
                 Runnable go = r.go();
-                addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.worldmap.go"),
-                        b -> go.run()).bounds(panelX() + PANEL_W - 114, y, 36, 20)
-                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                                Component.translatable("gui.neromaps.worldmap.go.tooltip"))).build());
+                hint(button(Button.builder(Component.translatable("gui.neromaps.worldmap.go"),
+                        b -> go.run()).bounds(panelX() + PANEL_W - 114, y, 36, 20).build()),
+                        Component.translatable("gui.neromaps.worldmap.go.tooltip"));
             }
             if (r.edit() != null) {
                 Runnable e = r.edit();
-                addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.waypoint.edit"),
+                button(Button.builder(Component.translatable("gui.neromaps.waypoint.edit"),
                         b -> e.run()).bounds(panelX() + PANEL_W - 76, y, 36, 20).build());
             }
             if (r.delete() != null) {
                 Runnable d = r.delete();
-                addRenderableWidget(Button.builder(Component.literal("x"), b -> {
+                button(Button.builder(Component.literal("x"), b -> {
                     d.run();
                 }).bounds(panelX() + PANEL_W - 38, y, 36, 20).build());
             }
@@ -833,8 +964,14 @@ public final class WorldMapScreen extends Screen {
 
     // --- ink panel ---------------------------------------------------------------------------------------------
 
-    /** Rows above the ink panel's sheet list: New sheet, the tools, the swatches and width. */
-    private static final int INK_HEADER = 3;
+    /** Rows above the ink panel's sheet list: New sheet, the tools, the swatches and width, Undo / Clear / Delete. */
+    private static final int INK_HEADER = 4;
+    /** The ink panel's two-step Clear and Delete (armed for a few seconds, for the sheet in use when armed). */
+    private final za.co.neroland.neromaps.engine.TwoStep clearConfirm = new za.co.neroland.neromaps.engine.TwoStep();
+    private final za.co.neroland.neromaps.engine.TwoStep deleteConfirm = new za.co.neroland.neromaps.engine.TwoStep();
+    private int confirmSheet;
+    private @Nullable Button clearButton;
+    private @Nullable Button deleteButton;
 
     /** One ink panel list row: an own sheet ({@code own}) or a sheet shared with this player ({@code shared}). */
     private record InkRow(za.co.neroland.neromaps.store.@Nullable InkSheet own,
@@ -842,7 +979,7 @@ public final class WorldMapScreen extends Screen {
     }
 
     private String viewedDim() {
-        return dimensions.isEmpty() ? ClientMap.dimensionId() : dimensions.get(dimension);
+        return dimension <= 0 || dimension >= dimensions.size() ? ClientMap.dimensionId() : dimensions.get(dimension);
     }
 
     private List<InkRow> inkRowList() {
@@ -864,11 +1001,11 @@ public final class WorldMapScreen extends Screen {
     private int inkRows() {
         za.co.neroland.neromaps.client.ClientInk in = ClientState.INSTANCE.ink();
         boolean allowed = InkTools.allowed();
-        net.minecraft.client.gui.components.Tooltip locked = net.minecraft.client.gui.components.Tooltip.create(
-                Component.translatable(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.MAP_INK.lockKey()));
+        Component locked =
+                Component.translatable(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.MAP_INK.lockKey());
         int x = panelX();
         int y = panelTop;
-        Button create = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.ink.new_sheet"), b -> {
+        Button create = button(Button.builder(Component.translatable("gui.neromaps.ink.new_sheet"), b -> {
             int n = in.ownSheets().size() + 1;
             String name = za.co.neroland.neromaps.text.NameFilter.clean(
                     Component.translatable("gui.neromaps.ink.default_name", n).getString());
@@ -877,43 +1014,45 @@ public final class WorldMapScreen extends Screen {
                     za.co.neroland.neromaps.network.Payloads.InkEdit.create(name, viewedDim(), in.colour));
         }).bounds(x, y, PANEL_W, 20).build());
         create.active = allowed && in.ownSheets().size() < za.co.neroland.neromaps.store.InkLimits.MAX_SHEETS;
-        create.setTooltip(allowed ? net.minecraft.client.gui.components.Tooltip.create(
-                Component.translatable("gui.neromaps.ink.new_sheet.tooltip")) : locked);
+        hint(create, allowed ? Component.translatable("gui.neromaps.ink.new_sheet.tooltip") : locked);
         y += ROW;
         for (int i = 0; i < INK_TOOLS.length; i++) {
             za.co.neroland.neromaps.client.ClientInk.Tool t = INK_TOOLS[i];
             String key = "gui.neromaps.ink.tool." + t.name().toLowerCase(java.util.Locale.ROOT);
-            Component label = in.tool == t ? Component.literal("[").append(Component.translatable(key)).append("]")
+            Component label = in.tool == t && allowed ? Component.translatable(key)
                     : Component.translatable(key);
-            Button b = addRenderableWidget(Button.builder(label, w -> {
+            Button b = button(Button.builder(label, w -> {
                 in.tool = in.tool == t ? za.co.neroland.neromaps.client.ClientInk.Tool.NONE : t;
                 inkTools.cancel();
                 rebuildWidgets();
             }).bounds(x + i * 54, y, 51, 20).build());
             b.active = allowed;
-            b.setTooltip(allowed ? net.minecraft.client.gui.components.Tooltip.create(
-                    Component.translatable(key + ".tooltip")) : locked);
+            toggled(b, in.tool == t);
+            hint(b, allowed ? Component.translatable(key + ".tooltip") : locked);
         }
         y += ROW;
         int[] palette = za.co.neroland.neromaps.client.ClientWaypoints.PALETTE;
         for (int i = 0; i < palette.length; i++) {
             int c = palette[i];
-            Button b = addRenderableWidget(Button.builder(Component.empty(), w -> {
+            Button b = button(Button.builder(Component.empty(), w -> {
                 in.colour = c;
                 rebuildWidgets();
-            }).bounds(x + i * 22, y, 20, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                    Component.translatable("gui.neromaps.colour."
-                            + za.co.neroland.neromaps.client.ClientWaypoints.PALETTE_NAMES[i]))).build());
+            }).bounds(x + i * 22, y, 20, 20).build());
+            toggled(b, c == in.colour);
+            hint(b, Component.translatable("gui.neromaps.colour."
+                    + za.co.neroland.neromaps.client.ClientWaypoints.PALETTE_NAMES[i]));
             b.active = allowed;
         }
-        Button widthButton = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.ink.width",
+        Button widthButton = button(Button.builder(Component.translatable("gui.neromaps.ink.width",
                 in.width), w -> {
                     in.width = in.width >= za.co.neroland.neromaps.store.InkLimits.MAX_WIDTH
                             ? za.co.neroland.neromaps.store.InkLimits.MIN_WIDTH : in.width + 1;
                     rebuildWidgets();
-                }).bounds(x + 156, y, PANEL_W - 156, 20).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                        Component.translatable("gui.neromaps.ink.width.tooltip"))).build());
+                }).bounds(x + 156, y, PANEL_W - 156, 20).build());
+        hint(widthButton, Component.translatable("gui.neromaps.ink.width.tooltip"));
         widthButton.active = allowed;
+        y += ROW;
+        sheetActions(in, allowed, x, y);
         y += ROW;
         List<InkRow> rows = inkRowList();
         int per = rowsPerPage() - INK_HEADER;
@@ -925,13 +1064,14 @@ public final class WorldMapScreen extends Screen {
             za.co.neroland.neromaps.client.ClientInk.Shared shared = r.shared();
             if (own != null) {
                 int id = own.id();
-                addRenderableWidget(Button.builder(Component.translatable(in.selected == id
+                boolean inUse = in.selected == id;
+                hint(toggled(button(Button.builder(Component.translatable(inUse
                         ? "gui.neromaps.ink.selected" : "gui.neromaps.ink.select"), b -> {
                             in.selected = in.selected == id ? 0 : id;
                             rebuildWidgets();
-                        }).bounds(x + PANEL_W - 114, y, 36, 20).tooltip(net.minecraft.client.gui.components.Tooltip
-                                .create(Component.translatable("gui.neromaps.ink.select.tooltip"))).build());
-                Button vis = addRenderableWidget(Button.builder(Component.translatable(own.visible()
+                        }).bounds(x + PANEL_W - 114, y, 36, 20).build()), inUse),
+                        Component.translatable("gui.neromaps.ink.select.tooltip"));
+                Button vis = button(Button.builder(Component.translatable(own.visible()
                         ? "gui.neromaps.layers.world_on" : "gui.neromaps.layers.world_off"), b ->
                         za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
                                 new za.co.neroland.neromaps.network.Payloads.InkEdit(
@@ -939,22 +1079,87 @@ public final class WorldMapScreen extends Screen {
                                         !own.visible(), 0, 0)))
                         .bounds(x + PANEL_W - 76, y, 36, 20).build());
                 vis.active = allowed;
-                Button edit = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.waypoint.edit"),
+                toggled(vis, own.visible());
+                Button edit = button(Button.builder(Component.translatable("gui.neromaps.waypoint.edit"),
                         b -> ClientMap.setScreen(Minecraft.getInstance(), new InkSheetScreen(own, this)))
                         .bounds(x + PANEL_W - 38, y, 36, 20).build());
                 edit.active = allowed;
             } else if (shared != null) {
                 String key = shared.key();
-                addRenderableWidget(Button.builder(Component.translatable(in.sharedHidden(key)
-                        ? "gui.neromaps.layers.world_off" : "gui.neromaps.layers.world_on"), b -> {
+                boolean shown = !in.sharedHidden(key);
+                hint(toggled(button(Button.builder(Component.translatable(shown
+                        ? "gui.neromaps.layers.world_on" : "gui.neromaps.layers.world_off"), b -> {
                             in.toggleSharedHidden(key);
                             rebuildWidgets();
-                        }).bounds(x + PANEL_W - 38, y, 36, 20).tooltip(net.minecraft.client.gui.components.Tooltip
-                                .create(Component.translatable("gui.neromaps.ink.shared_hide.tooltip"))).build());
+                        }).bounds(x + PANEL_W - 38, y, 36, 20).build()), shown),
+                        Component.translatable("gui.neromaps.ink.shared_hide.tooltip"));
             }
             y += ROW;
         }
         return shown;
+    }
+
+    /**
+     * The row acting on the sheet in use: Undo (its last item), Clear (every item, two-step) and Delete (the sheet,
+     * two-step). Each goes through the same validated, rate-limited edits as the sheet screen.
+     */
+    private void sheetActions(za.co.neroland.neromaps.client.ClientInk in, boolean allowed, int x, int y) {
+        za.co.neroland.neromaps.store.InkSheet sheet = in.selectedSheet();
+        int id = sheet == null ? 0 : sheet.id();
+        if (id != confirmSheet) {
+            confirmSheet = id; // a different sheet in use: nothing stays armed for it
+            clearConfirm.reset();
+            deleteConfirm.reset();
+        }
+        boolean any = sheet != null && !sheet.items().isEmpty();
+        Button undo = button(Button.builder(Component.translatable("gui.neromaps.ink.undo"), b -> {
+            clearConfirm.reset();
+            deleteConfirm.reset();
+            InkTools.undo();
+        }).bounds(x, y, 70, 20).build());
+        undo.active = allowed && any;
+        hint(undo, Component.translatable("gui.neromaps.ink.undo.tooltip"));
+        Button clear = button(Button.builder(Component.translatable("gui.neromaps.ink.clear_sheet"), b -> {
+            deleteConfirm.reset();
+            if (clearConfirm.press(System.currentTimeMillis()) && confirmSheet != 0) {
+                za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
+                        za.co.neroland.neromaps.network.Payloads.InkEdit.of(
+                                za.co.neroland.neromaps.network.Payloads.InkEdit.CLEAR, confirmSheet));
+            }
+        }).bounds(x + 72, y, 70, 20).build());
+        clear.active = allowed && any;
+        controls.live(clear, () -> clearConfirm.armed(System.currentTimeMillis()) ? ControlStyle.Kind.WARN
+                : ControlStyle.Kind.OFF);
+        hint(clear, Component.translatable("gui.neromaps.ink.clear_sheet.tooltip"));
+        clearButton = clear;
+        Button delete = button(Button.builder(Component.translatable("gui.neromaps.ink.delete_sheet"), b -> {
+            clearConfirm.reset();
+            if (deleteConfirm.press(System.currentTimeMillis()) && confirmSheet != 0) {
+                za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(
+                        za.co.neroland.neromaps.network.Payloads.InkEdit.of(
+                                za.co.neroland.neromaps.network.Payloads.InkEdit.DELETE, confirmSheet));
+            }
+        }).bounds(x + 144, y, PANEL_W - 144, 20).build());
+        delete.active = allowed && sheet != null;
+        controls.live(delete, () -> deleteConfirm.armed(System.currentTimeMillis()) ? ControlStyle.Kind.WARN
+                : ControlStyle.Kind.OFF);
+        hint(delete, Component.translatable("gui.neromaps.ink.delete_sheet.tooltip"));
+        deleteButton = delete;
+    }
+
+    /** Clear and Delete read "Confirm?" while armed and their own name again once the window runs out. */
+    private void confirmLabels() {
+        long now = System.currentTimeMillis();
+        Button c = clearButton;
+        if (c != null) {
+            c.setMessage(Component.translatable(clearConfirm.armed(now) ? "gui.neromaps.ink.confirm"
+                    : "gui.neromaps.ink.clear_sheet"));
+        }
+        Button d = deleteButton;
+        if (d != null) {
+            d.setMessage(Component.translatable(deleteConfirm.armed(now) ? "gui.neromaps.ink.confirm"
+                    : "gui.neromaps.ink.delete_sheet"));
+        }
     }
 
     private void drawInkPanel(GuiGraphicsExtractor g, int x, int y) {
@@ -968,7 +1173,7 @@ public final class WorldMapScreen extends Screen {
             }
             g.fill(sx + 4, y + 4, sx + 16, y + 16, 0xFF000000 | palette[i]);
         }
-        y += ROW;
+        y += ROW * 2; // the swatches, then Undo / Clear / Delete
         List<InkRow> rows = inkRowList();
         int per = Math.max(1, rowsPerPage() - INK_HEADER);
         int first = page * per;
@@ -994,7 +1199,7 @@ public final class WorldMapScreen extends Screen {
                 continue;
             }
             g.fill(x, y + 4, x + 10, y + 14, 0xFF000000 | colour);
-            g.text(font, font.plainSubstrByWidth(text, limit), x + 14, y + 6, MapPalette.TEXT);
+            g.text(font, fit(text, limit), x + 14, y + 6, MapPalette.TEXT);
             y += ROW;
         }
         String hint = null;
@@ -1007,17 +1212,12 @@ public final class WorldMapScreen extends Screen {
             hint = Component.translatable("gui.neromaps.ink.pick_sheet").getString();
         } else if (in.tool == za.co.neroland.neromaps.client.ClientInk.Tool.ZONE) {
             hint = Component.translatable("gui.neromaps.ink.zone_hint").getString();
+        } else if (in.tool == za.co.neroland.neromaps.client.ClientInk.Tool.ERASER) {
+            hint = Component.translatable("gui.neromaps.ink.erase_hint").getString();
         }
         if (hint != null) {
-            String rest = hint;
-            for (int lines = 0; !rest.isEmpty() && lines < 4; lines++) {
-                String part = font.plainSubstrByWidth(rest, PANEL_W);
-                int space = part.lastIndexOf(' ');
-                if (part.length() < rest.length() && space > 0) {
-                    part = part.substring(0, space);
-                }
+            for (String part : wrap(hint, PANEL_W, 4)) {
                 g.text(font, part, x, y + 6, MapPalette.TEXT_SECONDARY);
-                rest = rest.substring(part.length()).trim();
                 y += 10;
             }
         }
@@ -1038,7 +1238,7 @@ public final class WorldMapScreen extends Screen {
 
     /** The right edge of the map area: the side panel's left edge while one is open. */
     private int mapRight() {
-        return panel != Panel.NONE ? panelX() - 4 : width;
+        return panel != Panel.NONE ? panelPlateX() : width;
     }
 
     private int alertRows() {
@@ -1052,11 +1252,10 @@ public final class WorldMapScreen extends Screen {
         for (za.co.neroland.neromaps.client.ClientExtras.Alert a : alertList) {
             za.co.neroland.neromaps.network.Payloads.LocatedAlert al = a.alert();
             int index = dimensionIndex(al.dimension());
-            Button go = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.worldmap.go"),
-                    b -> goTo(index, al.x(), al.z())).bounds(panelX() + PANEL_W - 38, y, 36, 20)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(index < 0
-                            ? "gui.neromaps.worldmap.alerts.go.unmapped" : "gui.neromaps.worldmap.alerts.go.tooltip")))
-                    .build());
+            Button go = button(Button.builder(Component.translatable("gui.neromaps.worldmap.go"),
+                    b -> goTo(index, al.x(), al.z())).bounds(panelX() + PANEL_W - 38, y, 36, 20).build());
+            hint(go, Component.translatable(index < 0
+                    ? "gui.neromaps.worldmap.alerts.go.unmapped" : "gui.neromaps.worldmap.alerts.go.tooltip"));
             go.active = index >= 0;
             y += ROW;
         }
@@ -1117,7 +1316,7 @@ public final class WorldMapScreen extends Screen {
                 text = Component.translatable("gui.neromaps.worldmap.alerts.elsewhere", text,
                         dimName(al.dimension())).getString();
             }
-            g.text(font, font.plainSubstrByWidth(text, PANEL_W - 58), x + 14, y + 6, MapPalette.TEXT);
+            g.text(font, fit(text, PANEL_W - 58), x + 14, y + 6, MapPalette.TEXT);
             y += ROW;
         }
     }
@@ -1134,18 +1333,79 @@ public final class WorldMapScreen extends Screen {
         g.fill(x, y, x + w + 2, y + 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
     }
 
+    /**
+     * The side panel's plate, drawn with the map background so the panel's controls sit on top of it: the dark surface
+     * from the tab strip down to the bottom margin, a starsteel edge down both sides, a teal line along its top under
+     * the tabs and the Neroland plate's chamfered foot.
+     */
+    private void drawPanelPlate(GuiGraphicsExtractor g) {
+        if (panel == Panel.NONE) {
+            return;
+        }
+        int x0 = panelPlateX();
+        int x1 = panelPlateRight();
+        int y0 = panelPlateTop;
+        int y1 = height - PANEL_MARGIN;
+        za.co.neroland.neromaps.client.NeroChrome.plate(g, x0, y0, x1 - x0, y1 - y0, true);
+        g.fill(x0, y0, x1, y0 + 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+    }
+
+    /** Plates under the vanilla-drawn search field and time slider (drawn with the background, under them). */
+    private void drawFieldPlates(GuiGraphicsExtractor g) {
+        controls.drawFieldPlates(g);
+    }
+
+    /** The open tab's foot: a core bar joining it to the panel plate below (its ON look comes from the controls). */
+    private void drawOpenTab(GuiGraphicsExtractor g) {
+        int core = za.co.neroland.neromaps.engine.NeroPalette.CORE;
+        for (int i = 0; i < tabButtons.size(); i++) {
+            if (tabPanels.get(i) != panel) {
+                continue;
+            }
+            Button b = tabButtons.get(i);
+            // in the strip's last row it runs on into the plate; in an upper row it stops at the tab's foot
+            int foot = b.getY() + b.getHeight() >= panelPlateTop ? panelPlateTop + 1 : b.getY() + b.getHeight();
+            g.fill(b.getX(), b.getY() + b.getHeight() - 1, b.getX() + b.getWidth(), foot, core);
+        }
+    }
+
+    /** The hint for the panel control under the pointer, inside the panel, under the control (or above it). */
+    private void drawPanelHint(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        if (panel == Panel.NONE) {
+            return;
+        }
+        for (PanelHint h : panelHints) {
+            if (mouseX < h.x() || mouseX >= h.x() + h.w() || mouseY < h.y() || mouseY >= h.y() + h.h()) {
+                continue;
+            }
+            List<String> lines = wrap(h.text().getString(), PANEL_W - 8, 6);
+            if (lines.isEmpty()) {
+                return;
+            }
+            int bx0 = panelX();
+            int bx1 = panelX() + PANEL_W;
+            int bh = lines.size() * 10 + 6;
+            int by = h.y() + h.h() + 2;
+            if (by + bh > height - PANEL_MARGIN - 2) {
+                by = Math.max(panelPlateTop + 2, h.y() - 2 - bh);
+            }
+            g.fill(bx0, by, bx1, by + bh, MapPalette.PANEL | 0xFF000000);
+            g.fill(bx0, by, bx1, by + 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+            g.fill(bx0, by + bh - 1, bx1, by + bh, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+            int ty = by + 4;
+            for (String line : lines) {
+                g.text(font, line, bx0 + 4, ty, MapPalette.TEXT);
+                ty += 10;
+            }
+            return;
+        }
+    }
+
     private void drawPanel(GuiGraphicsExtractor g) {
         if (panel == Panel.NONE) {
             return;
         }
         int x = panelX();
-        g.fill(x - 4, panelTop - 4, width, height - 16, (MapPalette.PANEL & 0xFFFFFF) | 0xD0000000);
-        // the Neroland plate edge: a starsteel highlight down the panel's side, a teal line along its top, a clipped
-        // corner where they meet
-        g.fill(x - 4, panelTop - 1, x - 3, height - 16, za.co.neroland.neromaps.engine.NeroPalette.STARSTEEL);
-        g.fill(x - 1, panelTop - 4, width, panelTop - 3, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
-        g.fill(x - 2, panelTop - 3, x - 1, panelTop - 2, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
-        g.fill(x - 3, panelTop - 2, x - 2, panelTop - 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
         int y = panelTop;
         if (panel == Panel.INK) {
             drawInkPanel(g, x, y);
@@ -1178,7 +1438,8 @@ public final class WorldMapScreen extends Screen {
                 za.co.neroland.neromaps.network.Payloads.LayerInfo info = infos.get(i);
                 int[] uv = atlas().uv(info.icon());
                 icon(g, x + 74, y + 4, 12, uv);
-                g.text(font, Component.translatable(info.titleKey()).getString(), x + 90, y + 6, MapPalette.TEXT);
+                g.text(font, fit(Component.translatable(info.titleKey()).getString(), PANEL_W - LAYER_TEXT_X),
+                        x + LAYER_TEXT_X, y + 6, MapPalette.TEXT);
                 y += ROW;
             }
             return;
@@ -1195,7 +1456,7 @@ public final class WorldMapScreen extends Screen {
         for (int i = start; i < rows.size() && shown < per; i++, shown++) {
             WpRow r = rows.get(i);
             g.fill(x, y + 4, x + 10, y + 14, 0xFF000000 | r.colour());
-            String t = font.plainSubstrByWidth(r.text().getString(), PANEL_W - 134);
+            String t = fit(r.text().getString(), PANEL_W - 134);
             g.text(font, t, x + 14, y + 6, MapPalette.TEXT);
             y += ROW;
         }
@@ -1324,8 +1585,8 @@ public final class WorldMapScreen extends Screen {
         if (alertHover != null) {
             hover = alertHover;
         }
-        // dimension badges (no position): a row beside the dimension button, label on hover
-        int bx = 4;
+        // dimension badges (no position): a row inside the map area's top-left corner, label on hover
+        int bx = 10;
         for (za.co.neroland.neromaps.network.Payloads.DimensionBadge b : st.badges()) {
             if (!b.dimension().equals(dim) && !b.id().startsWith("nerospace:visited")) {
                 continue;
@@ -1336,7 +1597,7 @@ public final class WorldMapScreen extends Screen {
                         : Component.translatable(b.label()).getString();
             }
             bx += 14;
-            if (bx > Math.min(300, flowLimit - 14)) {
+            if (bx > Math.min(300, mapRight() - 24)) {
                 break;
             }
         }
@@ -1503,7 +1764,7 @@ public final class WorldMapScreen extends Screen {
     private int drawLegend(GuiGraphicsExtractor g) {
         MinimapSettings s = ClientMap.SETTINGS;
         if (dimension != 0 || za.co.neroland.neromaps.client.Lifeline.active == null || !s.showRangeRing) {
-            return height - 57;
+            return height - 61;
         }
         String dim = ClientMap.dimensionId();
         List<za.co.neroland.neromaps.network.Payloads.RangeInfo> all = ClientState.INSTANCE.extras().ranges();
@@ -1516,11 +1777,11 @@ public final class WorldMapScreen extends Screen {
             }
         }
         if (rows == 0) {
-            return height - 57;
+            return height - 61;
         }
         int x = 4;
         // above the cursor readout, the time-lapse slider and its banner
-        int y = height - 60 - rows * 11;
+        int y = height - 64 - rows * 11;
         int legendTop = y - 3;
         g.fill(x - 2, y - 3, x + widest + 14, y + rows * 11, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
         double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
@@ -1631,8 +1892,8 @@ public final class WorldMapScreen extends Screen {
         Component label = floorLabel();
         int labelW = Math.max(60, font.width(label) + 8);
         floorBarW = FLOOR_BTN * 2 + labelW;
-        floorBarX = 2;
-        floorBarY = height - 32;
+        floorBarX = READOUT_X;
+        floorBarY = readoutY() - 4 - FLOOR_BTN;
         int bg = (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000;
         g.fill(floorBarX, floorBarY, floorBarX + floorBarW, floorBarY + FLOOR_BTN, bg);
         boolean overDown = mouseX >= floorBarX && mouseX < floorBarX + FLOOR_BTN && mouseY >= floorBarY
@@ -1818,17 +2079,58 @@ public final class WorldMapScreen extends Screen {
     }
 
     private Component followLabel() {
-        return Component.translatable(follow ? "gui.neromaps.worldmap.follow.on" : "gui.neromaps.worldmap.follow.off");
+        return Component.translatable(follow ? "gui.neromaps.worldmap.follow.on"
+                : "gui.neromaps.worldmap.follow.off");
     }
 
     private Component measureLabel() {
-        return Component.translatable(measuring ? "gui.neromaps.worldmap.measure.on" : "gui.neromaps.worldmap.measure.off");
+        return Component.translatable(measuring ? "gui.neromaps.worldmap.measure.on"
+                : "gui.neromaps.worldmap.measure.off");
     }
 
     /** The current dimension first, then every other dimension cached for this server and world. */
+    /**
+     * Lists the dimensions again (on every layout) and keeps showing the one that was shown. Leaving for a sub-screen
+     * (a sheet's Edit, a waypoint, the settings) closes another dimension's store in {@link #removed()}; it is opened
+     * again here, so the map never comes back black. A dimension that is gone falls back to the player's own.
+     */
     private void listDimensions() {
+        String was = dimension > 0 && dimension < dimensions.size() ? dimensions.get(dimension) : null;
         dimensions.clear();
         dimensions.addAll(mappedDimensions());
+        if (dimension == 0) {
+            return;
+        }
+        int at = was == null ? -1 : dimensions.indexOf(was);
+        if (at <= 0) {
+            dimension = 0;
+            closeForeign();
+        } else {
+            dimension = at;
+            if (foreign == null) {
+                openForeign(was);
+            }
+        }
+    }
+
+    /** Opens the store of another dimension {@code id} (best effort: nothing when the cache is not ready). */
+    private void openForeign(String id) {
+        closeForeign();
+        Path world = ClientMap.worldDir();
+        var cache = ClientMap.cache();
+        var io = ClientMap.io();
+        int c = id.indexOf(':');
+        if (world != null && cache != null && io != null && c > 0) {
+            foreign = new MapStore(cache, world.resolve(id.substring(0, c)).resolve(id.substring(c + 1)), io, 64);
+        }
+    }
+
+    private void closeForeign() {
+        MapStore f = foreign;
+        if (f != null) {
+            f.close();
+        }
+        foreign = null;
     }
 
     /**
@@ -1889,20 +2191,9 @@ public final class WorldMapScreen extends Screen {
         }
         dimension = index;
         card.close();
-        MapStore f = foreign;
-        if (f != null) {
-            f.close();
-            foreign = null;
-        }
+        closeForeign();
         if (dimension > 0) {
-            String id = dimensions.get(dimension);
-            Path world = ClientMap.worldDir();
-            var cache = ClientMap.cache();
-            var io = ClientMap.io();
-            if (world != null && cache != null && io != null) {
-                int c = id.indexOf(':');
-                foreign = new MapStore(cache, world.resolve(id.substring(0, c)).resolve(id.substring(c + 1)), io, 64);
-            }
+            openForeign(dimensions.get(dimension));
             follow = false;
             if (followButton != null) {
                 followButton.setMessage(followLabel());
@@ -1947,11 +2238,7 @@ public final class WorldMapScreen extends Screen {
         // history is held for the open screen only: back to now, tiles and textures released
         ClientState.INSTANCE.history().view("", za.co.neroland.neromaps.client.ClientHistory.LIVE);
         closeHistoryTextures();
-        MapStore f = foreign;
-        if (f != null) {
-            f.close();
-        }
-        foreign = null;
+        closeForeign(); // reopened by init() when the screen comes back (listDimensions)
     }
 
     // --- drawing ------------------------------------------------------------------------------------------
@@ -1972,6 +2259,14 @@ public final class WorldMapScreen extends Screen {
     private void drawMap(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         drawMapContent(g, mouseX, mouseY);
         drawChrome(g);
+    }
+
+    /** Left edge of the cursor readout's plate (and the floor selector above it), inside the frame's corner clamp. */
+    private static final int READOUT_X = 10;
+
+    /** Top of the cursor readout's plate, inset above the frame's bottom edge. */
+    private int readoutY() {
+        return height - 8 - za.co.neroland.neromaps.client.NeroChrome.TITLE_H;
     }
 
     /** The newest alert arrival counted, and when the conduit's ripple last started (client clock, seconds). */
@@ -1996,13 +2291,38 @@ public final class WorldMapScreen extends Screen {
             lastArrivals = arrivals;
         }
         int right = mapRight();
-        za.co.neroland.neromaps.client.NeroChrome.bezel(g, 0, 0, right, height);
-        za.co.neroland.neromaps.client.NeroChrome.conduitTop(g, 4, right - 4, 3, seconds, animate,
+        // everything outside the map area is hull: the column beside an open panel, then the top bar over all of it
+        if (right < width) {
+            g.fill(right, topH, width, height, za.co.neroland.neromaps.engine.NeroPalette.VOID);
+        }
+        g.fill(0, 0, width, topH, (za.co.neroland.neromaps.engine.NeroPalette.SURFACE & 0xFFFFFF) | 0xF0000000);
+        g.fill(0, topH - 1, width, topH, za.co.neroland.neromaps.engine.NeroPalette.STARSTEEL);
+        za.co.neroland.neromaps.client.NeroChrome.bezel(g, 0, topH, right, height);
+        za.co.neroland.neromaps.client.NeroChrome.conduitTop(g, 4, right - 4, topH + 3, seconds, animate,
                 animate ? za.co.neroland.neromaps.engine.NeroFrame.rippleLevel(seconds, rippleStart) : 0);
-        za.co.neroland.neromaps.client.NeroChrome.clamps(g, 0, 0, right, height,
+        za.co.neroland.neromaps.client.NeroChrome.clamps(g, 0, topH, right, height,
                 za.co.neroland.neromaps.engine.NeroPalette.CORE);
-        za.co.neroland.neromaps.client.NeroChrome.titlePlate(g, font, 4, badgeY + 16,
-                Component.translatable("gui.neromaps.frame.title").getString(), dimName(dimension).getString());
+        drawTitle(g);
+        drawPanelPlate(g);
+        drawFieldPlates(g);
+    }
+
+    /**
+     * The "NEROMAPS <dimension>" plate in the top bar after the toolbar buttons: whole when it fits, the title alone
+     * when only that fits, else left out.
+     */
+    private void drawTitle(GuiGraphicsExtractor g) {
+        String title = Component.translatable("gui.neromaps.frame.title").getString();
+        String sub = dimName(dimension).getString();
+        int room = titleLimit - titleX;
+        int full = font.width(title) + 6 + font.width(sub) + 10;
+        if (full <= room) {
+            za.co.neroland.neromaps.client.NeroChrome.titlePlate(g, font, titleX, titleY, title, sub);
+        } else if (font.width(title) + 10 <= room) {
+            int subRoom = room - font.width(title) - 16;
+            String cut = subRoom >= font.width("W...") ? fit(sub, subRoom) : "";
+            za.co.neroland.neromaps.client.NeroChrome.titlePlate(g, font, titleX, titleY, title, cut);
+        }
     }
 
     /** A dimension's name alone (the dimension button adds "Map:"). */
@@ -2123,7 +2443,7 @@ public final class WorldMapScreen extends Screen {
             rebuildWidgets(); // its action buttons go with it
         }
         if (card.isOpen()) {
-            card.layout(mapRight(), height - 16);
+            card.layout(topH, mapRight(), height - 16);
             card.drawBackground(g);
         }
     }
@@ -2140,12 +2460,13 @@ public final class WorldMapScreen extends Screen {
         int px = (int) Math.round((player.getX() - left) * ppb);
         int pz = (int) Math.round((player.getZ() - top) * ppb);
         int margin = 8;
-        int maxX = Math.max(margin, (panel != Panel.NONE ? panelX() - 4 : width) - margin);
-        int maxZ = Math.max(margin, height - 16 - margin);
-        if (px < margin || pz < margin || px > maxX || pz > maxZ) {
+        int maxX = Math.max(margin, mapRight() - margin);
+        int minZ = topH + margin;
+        int maxZ = Math.max(minZ, height - 16 - margin);
+        if (px < margin || pz < minZ || px > maxX || pz > maxZ) {
             // off screen: pin to the edge along the line from the centre of the view
             double cx = (margin + maxX) / 2.0;
-            double cz = (margin + maxZ) / 2.0;
+            double cz = (minZ + maxZ) / 2.0;
             double dx = px - cx;
             double dz = pz - cz;
             double k = Math.min(dx == 0 ? Double.MAX_VALUE : (maxX - cx) / Math.abs(dx),
@@ -2201,6 +2522,9 @@ public final class WorldMapScreen extends Screen {
                 rebuildWidgets(); // the alert list changed, or the card's answer arrived: its buttons follow
             }
         }
+        drawOpenTab(g);
+        confirmLabels();
+        controls.draw(g, font, mouseX, mouseY);
         drawPanel(g);
         drawFloorBar(g, mouseX, mouseY);
         drawFieldLegend(g, drawLegend(g) - 4, mouseX, mouseY);
@@ -2208,15 +2532,19 @@ public final class WorldMapScreen extends Screen {
         if (zoom == 0 && !showingPast() && StarChartScreen.offered()) {
             String hint = Component.translatable("gui.neromaps.worldmap.star_chart.hint").getString();
             int hx = (mapRight() - font.width(hint)) / 2;
-            g.fill(hx - 3, height - 14, hx + font.width(hint) + 3, height - 2,
-                    (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
-            g.text(font, hint, hx, height - 12, MapPalette.TEXT_SECONDARY);
+            za.co.neroland.neromaps.client.NeroChrome.plate(g, hx - 5, readoutY(), font.width(hint) + 10,
+                    za.co.neroland.neromaps.client.NeroChrome.TITLE_H, false);
+            g.text(font, hint, hx, readoutY() + 2, MapPalette.TEXT_SECONDARY);
         }
+        // the cursor readout: a plate inset inside the frame's bottom-left corner, clear of the bezel and its clamp
         int bx = (int) Math.floor(worldX(mouseX));
         int bz = (int) Math.floor(worldZ(mouseY));
         String line = Component.translatable("gui.neromaps.worldmap.cursor", bx, bz).getString();
-        g.fill(2, height - 14, 8 + font.width(line), height - 2, (MapPalette.PANEL & 0xFFFFFF) | 0xC0000000);
-        g.text(font, line, 5, height - 12, MapPalette.TEXT);
+        za.co.neroland.neromaps.client.NeroChrome.plate(g, READOUT_X, readoutY(), font.width(line) + 10,
+                za.co.neroland.neromaps.client.NeroChrome.TITLE_H, false);
+        g.text(font, line, READOUT_X + 5, readoutY() + 2, MapPalette.TEXT);
+        drawPanelHint(g, mouseX, mouseY);
+        controls.drawHint(g, font, mouseX, mouseY, width, height);
         PerfCounters.textureBytes = Math.max(0, PerfCounters.textureBytes);
     }
 
@@ -2311,8 +2639,14 @@ public final class WorldMapScreen extends Screen {
         if (button == LEFT && floorClick(mx, my)) {
             return true;
         }
+        if (my < topH) {
+            return false; // the top bar is not map
+        }
         boolean onMap = panel == Panel.NONE || mx < panelX() - 4;
         if (inkTools.active() && onMap) {
+            if (button == RIGHT && inkTools.removeAt(viewedDim(), worldX(mx), worldZ(my), ppb())) {
+                return true; // a right click on an item of the selected sheet removes it
+            }
             if (button == RIGHT || button == MIDDLE) {
                 // with an ink tool selected the left button draws, so the other buttons pan
                 dragging = true;
@@ -2532,7 +2866,7 @@ public final class WorldMapScreen extends Screen {
             return true;
         }
         if (event.button() == LEFT && inkTools.active()) {
-            inkTools.dragTo(worldX(event.x()), worldZ(event.y()));
+            inkTools.dragTo(viewedDim(), worldX(event.x()), worldZ(event.y()), ppb());
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -2578,7 +2912,7 @@ public final class WorldMapScreen extends Screen {
             return true;
         }
         if (button == LEFT && inkTools.active()) {
-            inkTools.dragTo(worldX(mx), worldZ(my));
+            inkTools.dragTo(viewedDim(), worldX(mx), worldZ(my), ppb());
             return true;
         }
         return super.mouseDragged(mx, my, button, dx, dy);

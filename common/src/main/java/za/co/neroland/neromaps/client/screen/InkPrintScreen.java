@@ -6,12 +6,12 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ClientState;
+import za.co.neroland.neromaps.client.NeroChrome;
 import za.co.neroland.neromaps.colour.MapPalette;
 import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.platform.Services;
@@ -29,6 +29,9 @@ public final class InkPrintScreen extends Screen {
 
     private final Payloads.InkPrintOpen open;
     private final List<InkSheet> sheets = new ArrayList<>();
+
+    /** Every button of this screen, drawn in the Neroland look; text fields get a plate. */
+    private final NeroChrome.Controls controls = new NeroChrome.Controls();
 
     public InkPrintScreen(Payloads.InkPrintOpen open) {
         super(Component.translatable("gui.neromaps.ink.print.title"));
@@ -48,19 +51,20 @@ public final class InkPrintScreen extends Screen {
     protected void init() {
         int cx = width / 2;
         int row = top() + 16;
+        controls.clear();
         for (int i = 0; i < sheets.size() && i < MAX_ROWS * 2; i++) {
             InkSheet s = sheets.get(i);
             int x = i < MAX_ROWS ? cx - 152 : cx + 2;
             int y = row + (i % MAX_ROWS) * 22;
-            addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.ink.print.sheet", s.name(),
+            button(Button.builder(Component.translatable("gui.neromaps.ink.print.sheet", s.name(),
                     s.items().size()), b -> print(s.id())).bounds(x, y, 150, 20).build());
         }
         int bottom = row + Math.min(MAX_ROWS, Math.max(1, sheets.size())) * 22 + 8;
-        Button clear = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.ink.print.clear"),
-                b -> print(0)).bounds(cx - 152, bottom, 150, 20)
-                .tooltip(Tooltip.create(Component.translatable("gui.neromaps.ink.print.clear.tooltip"))).build());
+        Button clear = button(Button.builder(Component.translatable("gui.neromaps.ink.print.clear"),
+                b -> print(0)).bounds(cx - 152, bottom, 150, 20).build());
+        controls.hint(clear, Component.translatable("gui.neromaps.ink.print.clear.tooltip"));
         clear.active = open.hasInk();
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.signpost.cancel"), b -> close())
+        button(Button.builder(Component.translatable("gui.neromaps.signpost.cancel"), b -> close())
                 .bounds(cx + 2, bottom, 150, 20).build());
     }
 
@@ -78,26 +82,34 @@ public final class InkPrintScreen extends Screen {
         return false;
     }
 
-    private void drawLabels(GuiGraphicsExtractor g) {
+    /** Adds a button the screen handles and {@link #controls} draws. */
+    private Button button(Button b) {
+        return controls.add(addWidget(b));
+    }
+
+    private void drawLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        controls.drawFieldPlates(g);
+        controls.draw(g, font, mouseX, mouseY);
         int cx = width / 2;
         int top = top();
         g.text(font, title.getString(), cx - 152, top - 4, MapPalette.TEXT);
         String hint = sheets.isEmpty() ? Component.translatable("gui.neromaps.ink.print.none").getString()
                 : Component.translatable("gui.neromaps.ink.print.hint").getString();
         g.text(font, hint, cx - 152, top + 6, MapPalette.TEXT_SECONDARY);
+        controls.drawHint(g, font, mouseX, mouseY, width, height);
     }
 
     //? if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        drawLabels(g);
+        drawLabels(g, mouseX, mouseY);
     }
     //?} else {
     /*@Override
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        drawLabels(g);
+        drawLabels(g, mouseX, mouseY);
     }
     *///?}
 }

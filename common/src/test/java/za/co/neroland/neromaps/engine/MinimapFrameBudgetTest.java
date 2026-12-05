@@ -157,5 +157,10 @@ class MinimapFrameBudgetTest {
         l.compute(s, 480, 270, 0, 0, NeroFrame.BEZEL, NeroFrame.GLOW);
         assertTrue(l.right() + NeroFrame.BEZEL + NeroFrame.GLOW <= 480 - 4, "the outer edge inside the margin");
         assertTrue(l.bottom() + NeroFrame.BEZEL + NeroFrame.GLOW <= 270 - 4);
+        // the readouts start under the whole outer extent (glow and docking clamps), and still fit the safe area
+        s.anchor = za.co.neroland.neromaps.settings.MinimapSettings.Anchor.BOTTOM_LEFT;
+        l.compute(s, 480, 270, 0, 4, NeroFrame.BEZEL, NeroFrame.GLOW);
+        assertEquals(l.bottom() + NeroFrame.BEZEL + NeroFrame.GLOW + MinimapLayout.READOUT_GAP, l.readoutY);
+        assertTrue(l.readoutY - MinimapLayout.READOUT_GAP + MinimapLayout.readoutHeight(4) <= 270 - 4);
     }
 }

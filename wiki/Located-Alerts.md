@@ -60,7 +60,7 @@ The server's `pings` policy (on by default) turns pings off; the Ping key then s
 
 ## Settings
 
-On the settings screen's **Lines, Lifeline & Alerts** tab:
+On the settings screen's **Lines & Alerts** tab:
 
 | Setting | Key | Default | What it does |
 |---|---|---|---|

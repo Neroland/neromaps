@@ -14,7 +14,7 @@ give it a free position. It always keeps a small margin from the edge of the scr
 | Setting | Options | Default |
 |---|---|---|
 | Shape | square, round | square |
-| Size | 48 to 192 GUI pixels | 96 |
+| Size | 48 to 192 GUI pixels | 128 |
 | Zoom | 0.25 to 8 pixels per block (`=` and `-` keys) | 1 |
 | Opacity | 20 % to 100 % | 100 % |
 | Border | Neroland (see [Neroland Frame](Neroland-Frame)), Classic (steel bezel), minimal, none | Neroland |

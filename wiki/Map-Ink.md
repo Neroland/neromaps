@@ -16,7 +16,10 @@ others shared with you.
 - **Use** picks the sheet the tools draw on. The selected sheet is marked with `>`. The number before a sheet's name
   is its id, the one `/neromaps share ink` takes.
 - **Map** (or **-** when hidden) shows or hides the sheet on your maps.
-- **Edit** opens the sheet's screen: rename it, offer it to an online player, clear it, or delete it (click twice).
+- **Edit** opens the sheet's screen: rename it, offer it to an online player, clear it, or delete it.
+- Under the tools, **Undo** removes the last item on the selected sheet, **Clear sheet** removes every item on it and
+  **Delete sheet** deletes it. Clear and delete ask first: the button turns amber and reads **Confirm?** for three
+  seconds, and a second click within that time does it. The sheet's own screen asks the same way.
 
 Limits per player: 16 sheets, 256 items on a sheet, 64 points in a line or area, 4096 points on a sheet, and 32
 characters in a note or a sheet name (filtered like waypoint names).
@@ -28,10 +31,13 @@ characters in a note or a sheet name (filtered like waypoint names).
 | Pen | Hold the left button and draw. The line is smoothed into at most 64 points when you let go |
 | Zone | Click the corners of an area, then click the first corner again or press Enter. Escape drops it |
 | Note | Click a spot and type a short note |
-| Eraser | Click a line, area or note on the selected sheet to remove it |
+| Eraser | Click a line, area or note on the selected sheet to remove it, or drag over several |
 
 Pick a colour from the swatches and a pen width from 1 to 3. While a tool is active, drag with the **right or middle**
-button to pan, and use the wheel to zoom as usual. Press the active tool again to put it down.
+button to pan, and use the wheel to zoom as usual. A right click on a line, area or note of the selected sheet removes
+it whatever tool is active; a right click anywhere else still pans. Press the active tool again to put it down.
+Every removal is checked and made by the server, one at a time, so a long drag with the eraser catches up over a
+moment.
 
 ## On the minimap
 

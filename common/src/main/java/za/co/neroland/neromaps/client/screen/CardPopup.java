@@ -116,8 +116,8 @@ final class CardPopup {
         return a != null && a.ok();
     }
 
-    /** Lays the panel out next to its anchor, inside {@code (0, 0)-(right, bottom)}. */
-    void layout(int right, int bottom) {
+    /** Lays the panel out next to its anchor, inside {@code (0, top)-(right, bottom)}. */
+    void layout(int top, int right, int bottom) {
         Payloads.CardAnswer a = answer();
         if (a != modelFor) {
             modelFor = a;
@@ -129,7 +129,7 @@ final class CardPopup {
         if (x + W > right - 4) {
             x = Math.max(4, anchorX - 10 - W);
         }
-        y = Math.max(28, Math.min(anchorY - 10, bottom - h - 4));
+        y = Math.max(top + 4, Math.min(anchorY - 10, bottom - h - 4));
     }
 
     /** Adds one button per action once the card is shown. */

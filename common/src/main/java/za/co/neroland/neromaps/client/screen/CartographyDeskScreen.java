@@ -3,7 +3,6 @@ package za.co.neroland.neromaps.client.screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -17,7 +16,9 @@ import za.co.neroland.neromaps.atlas.AtlasData;
 import za.co.neroland.neromaps.atlas.AtlasItem;
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ClientState;
+import za.co.neroland.neromaps.client.NeroChrome;
 import za.co.neroland.neromaps.colour.MapPalette;
+import za.co.neroland.neromaps.engine.ControlStyle;
 import za.co.neroland.neromaps.item.ChartData;
 import za.co.neroland.neromaps.item.ChartItem;
 import za.co.neroland.neromaps.item.ChartJoin;
@@ -34,7 +35,8 @@ import za.co.neroland.neromaps.store.Waypoint;
  * Merge, Label, Print, Chart, Join), the slots each tab uses (the others dimmed), the label field on the Label tab,
  * the span button on the Print tab, the mark button on the Chart tab, the 3 x 3 fragment grid and the missing pieces
  * on the Join tab, and a 64 x 64 preview of the atlas or chart coverage. The preview draws only what the item holds,
- * which is only what its maker could see. Every tab and button has a tooltip. CLIENT-ONLY.
+ * which is only what its maker could see. Every tab and button has a hint and is drawn in the Neroland look (the open
+ * tab reads as on). CLIENT-ONLY.
  */
 public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDeskMenu> {
 
@@ -55,6 +57,8 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     private @Nullable AtlasData cachedB;
     private final boolean[] gridA = new boolean[PREVIEW * PREVIEW];
     private final boolean[] gridB = new boolean[PREVIEW * PREVIEW];
+    /** The tabs and buttons, drawn in the Neroland look over the panel; the label field gets a plate. */
+    private final NeroChrome.Controls controls = new NeroChrome.Controls();
 
     public CartographyDeskScreen(CartographyDeskMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, CartographyDeskMenu.WIDTH, CartographyDeskMenu.HEIGHT);
@@ -65,24 +69,30 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     @Override
     protected void init() {
         super.init();
+        controls.clear();
         for (int i = 0; i < TABS.length; i++) {
             int id = i;
-            tabs[i] = addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.desk.tab." + TABS[i]),
-                    b -> click(id)).bounds(leftPos + 7 + i * 27, topPos + 19, 26, 14)
-                    .tooltip(Tooltip.create(Component.translatable("gui.neromaps.desk.tab." + TABS[i] + ".tooltip")))
-                    .build());
+            tabs[i] = controls.add(addWidget(Button.builder(Component.translatable("gui.neromaps.desk.tab." + TABS[i]),
+                    b -> {
+                        if (menu.mode() != id) {
+                            click(id);
+                        }
+                    }).bounds(leftPos + 7 + i * 27, topPos + 19, 26, 14).build()));
+            controls.live(tabs[i], () -> menu.mode() == id ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
+            controls.hint(tabs[i], Component.translatable("gui.neromaps.desk.tab." + TABS[i] + ".tooltip"));
         }
-        labelBox = new EditBox(font, leftPos + 14, topPos + 84, 60, 14, Component.translatable("gui.neromaps.desk.label_hint"));
+        labelBox = new EditBox(font, leftPos + 14, topPos + 84, 60, 14,
+                Component.translatable("gui.neromaps.desk.label_hint"));
         labelBox.setMaxLength(AtlasData.MAX_LABEL);
-        labelBox.setTooltip(Tooltip.create(Component.translatable("gui.neromaps.desk.label_hint")));
         labelBox.setResponder(text -> Services.NETWORK.sendToServer(new Payloads.DeskLabel(text)));
-        addRenderableWidget(labelBox);
-        spanButton = addRenderableWidget(Button.builder(spanLabel(), b -> click(CartographyDeskMenu.BUTTON_SPAN))
-                .bounds(leftPos + 14, topPos + 84, 60, 14)
-                .tooltip(Tooltip.create(Component.translatable("gui.neromaps.desk.span.tooltip"))).build());
-        markButton = addRenderableWidget(Button.builder(markLabel(), b -> cycleMark())
-                .bounds(leftPos + 14, topPos + 84, 60, 14)
-                .tooltip(Tooltip.create(Component.translatable("gui.neromaps.desk.mark.tooltip"))).build());
+        controls.hint(controls.field(addRenderableWidget(labelBox)),
+                Component.translatable("gui.neromaps.desk.label_hint"));
+        spanButton = controls.hint(controls.add(addWidget(Button.builder(spanLabel(),
+                b -> click(CartographyDeskMenu.BUTTON_SPAN)).bounds(leftPos + 14, topPos + 84, 60, 14).build())),
+                Component.translatable("gui.neromaps.desk.span.tooltip"));
+        markButton = controls.hint(controls.add(addWidget(Button.builder(markLabel(), b -> cycleMark())
+                .bounds(leftPos + 14, topPos + 84, 60, 14).build())),
+                Component.translatable("gui.neromaps.desk.mark.tooltip"));
         markId = menu.chartMark();
         refresh();
     }
@@ -141,11 +151,6 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
             markButton.active = markButton.visible && !markCandidates().isEmpty();
             markButton.setMessage(markLabel());
         }
-        for (int i = 0; i < TABS.length; i++) {
-            if (tabs[i] != null) {
-                tabs[i].active = i != mode;
-            }
-        }
         if (labelBox != null) {
             labelBox.visible = mode == CartographyDeskMenu.MODE_LABEL;
             labelBox.active = labelBox.visible;
@@ -198,6 +203,9 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
             drawPreview(g, x + PREVIEW_X, y + PREVIEW_Y, mode);
         }
         super.extractContents(g, mouseX, mouseY, partialTick);
+        controls.drawFieldPlates(g);
+        controls.draw(g, font, mouseX, mouseY);
+        controls.drawHint(g, font, mouseX, mouseY, width, height);
     }
 
     /** Slot frames for the nine fragment slots (drawn over the preview area, which the Join tab does not use). */

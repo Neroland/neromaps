@@ -30,6 +30,24 @@ public final class NeroPalette {
     public static final int AMBER = 0xFFFFB347;
     /** Danger red: past the point of no return. */
     public static final int DANGER = 0xFFFF5A4D;
+    /** Primary text on a plate or control. */
+    public static final int TEXT = 0xFFE8ECF4;
+    /** Dim text: a control that cannot be used. */
+    public static final int TEXT_DIM = 0xFF5E6B7A;
+    /** A control under the pointer: the surface, lifted. */
+    public static final int CONTROL_LIT = 0xFF1A2B3D;
+    /** A control that is on: the surface tinted toward the core. */
+    public static final int CONTROL_ON = 0xFF2E595D;
+    /** A control that is on, under the pointer. */
+    public static final int CONTROL_ON_LIT = 0xFF3A6E72;
+    /** A control that cannot be used: below the surface. */
+    public static final int CONTROL_DISABLED = 0xFF0A1119;
+    /** The flat edge of a control that cannot be used. */
+    public static final int CONTROL_EDGE_DISABLED = 0xFF223242;
+    /** A control asking to be confirmed: the surface tinted toward amber. */
+    public static final int CONTROL_WARN = 0xFF4A2E14;
+    /** A control asking to be confirmed, under the pointer. */
+    public static final int CONTROL_WARN_LIT = 0xFF5E3A18;
 
     private NeroPalette() {
     }

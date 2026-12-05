@@ -488,9 +488,9 @@ public final class ClientMap {
         MapStore s = store;
         if (!want) {
             if (caveActive && s != null) {
+                // the minimap sees the source change (cave off) and redraws from the surface data itself
                 s.clearCave();
                 CAVE_DIRTY.clear();
-                MinimapHud.reset();
             }
             caveActive = false;
             caveSlice = Integer.MIN_VALUE;
@@ -501,7 +501,10 @@ public final class ClientMap {
             caveActive = true;
             caveSlice = slice;
             if (s != null) {
-                s.clearCave();
+                // The slice moved: the old slice stays on the minimap until each chunk's new scan replaces it (clearing
+                // it here blanked the whole minimap to fog and refilled it square by square on every 4 blocks of
+                // climb). Only tiles too far to be on the minimap are dropped, to bound memory.
+                s.trimCave(pcx >> 4, pcz >> 4);
             }
             CAVE_DIRTY.clear();
             epochCave++;
@@ -514,7 +517,6 @@ public final class ClientMap {
                     }
                 }
             }
-            MinimapHud.reset();
         }
     }
 

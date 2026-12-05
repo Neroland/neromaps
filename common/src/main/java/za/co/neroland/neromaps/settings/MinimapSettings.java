@@ -48,7 +48,7 @@ public final class MinimapSettings {
     /** Safe-area margin in GUI pixels. */
     public int margin = 4;
     /** Map size in GUI pixels (the frame adds a few). */
-    public int size = 96;
+    public int size = 128;
     /** GUI pixels per block. */
     public float zoom = 1f;
     public float opacity = 1f;

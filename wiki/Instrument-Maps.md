@@ -49,13 +49,13 @@ The recipe unlocks in the recipe book when you pick up an amethyst shard.
 
 ## On the minimap
 
-Turn on **Field on minimap** on the settings screen's **Instruments & Floors** tab to show the picked field on the
+Turn on **Field on minimap** on the settings screen's **Instruments** tab to show the picked field on the
 minimap too, under lines, ink and markers. Only whole chunks inside the minimap are drawn (at most 256, nearest
 first). It is off by default.
 
 ## Settings
 
-Both are on the settings screen's **Instruments & Floors** tab.
+Both are on the settings screen's **Instruments** tab.
 
 | Setting | Default | What it does |
 |---|---|---|

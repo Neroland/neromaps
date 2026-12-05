@@ -76,7 +76,7 @@ public final class MapPresets {
             case "explorer" -> {
                 s.enabled = true;
                 s.shape = MinimapSettings.Shape.SQUARE;
-                s.size = 96;
+                s.size = 128;
                 s.rotate = false;
                 s.style = MapStyle.DAY_NIGHT;
                 s.border = MinimapSettings.Border.NEROLAND;
