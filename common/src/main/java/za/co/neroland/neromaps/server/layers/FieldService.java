@@ -21,13 +21,10 @@ import za.co.neroland.nerolandcore.map.MapFieldResult;
 import za.co.neroland.nerolandcore.map.MapLayerRegistry;
 import za.co.neroland.nerolandcore.map.MapViewer;
 
-import za.co.neroland.neromaps.fog.Visibility;
 import za.co.neroland.neromaps.network.MapNetwork;
 import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.server.MapServer;
-import za.co.neroland.neromaps.store.ExploredMap;
 import za.co.neroland.neromaps.store.MapPlayerState;
-import za.co.neroland.neromaps.store.PlayerRecord;
 import za.co.neroland.neromaps.store.PlayerStore;
 
 /**
@@ -137,52 +134,47 @@ public final class FieldService {
         return new int[] {(int) x0, (int) z0, (int) x1, (int) z1};
     }
 
-    /** A field request (server thread; already rate-limited and checked for the sender). */
-    public static void request(ServerPlayer p, Payloads.FieldRequest msg) {
-        if (!MapServer.policy().fields()) {
-            return;
+    /** A provider's raw answer to one field query, before the viewer's cut ({@link FieldCut#forViewer}). */
+    public record Raw(boolean measuredOnly, boolean failed, int[] xs, int[] zs, float[] values, boolean truncated) {
+    }
+
+    /** The server level of {@code dimension}, or null: nothing is ever queried for a made-up dimension. */
+    public static @Nullable ResourceKey<Level> levelKey(MinecraftServer s, String dimension) {
+        for (ServerLevel l : s.getAllLevels()) {
+            if (l.dimension().identifier().toString().equals(dimension)) {
+                return l.dimension();
+            }
         }
-        MinecraftServer s = MapServer.server();
-        if (s == null) {
-            return;
-        }
-        MapFieldInfo info = field(msg.field());
+        return null;
+    }
+
+    /**
+     * Asks a field's provider, through the guarded {@link MapLayerRegistry#queryField} as {@code viewer}, over the
+     * clamped bounds, and accounts the time against the provider's budget. Null when the field or the dimension is
+     * unknown or the provider is skipped for being over budget. The one query both the in-game request and the link
+     * module's {@code fields} section use; the caller checks the policy and applies {@link FieldCut#forViewer}.
+     */
+    public static @Nullable Raw query(MinecraftServer s, MapViewer viewer, String fieldId, String dimension, int minX,
+            int minZ, int maxX, int maxZ) {
+        MapFieldInfo info = field(fieldId);
         if (info == null) {
-            return;
+            return null;
         }
         String mod = info.modId();
         if (LayerService.skipping(mod)) {
-            return; // over budget: the client keeps what it had and asks again later
+            return null; // over budget: the client keeps what it had and asks again later
         }
-        ResourceKey<Level> dim = null;
-        for (ServerLevel l : s.getAllLevels()) {
-            if (l.dimension().identifier().toString().equals(msg.dimension())) {
-                dim = l.dimension();
-                break;
-            }
-        }
+        ResourceKey<Level> dim = levelKey(s, dimension);
         if (dim == null) {
-            return; // never queries a made-up dimension
+            return null;
         }
-        int[] b = clamp(msg.minX(), msg.minZ(), msg.maxX(), msg.maxZ());
-        MapViewer viewer = MapViewer.of(p);
+        int[] b = clamp(minX, minZ, maxX, maxZ);
         MapFieldResult r = MapLayerRegistry.queryField(mod, viewer, info.id(), dim, new MapBounds(b[0], b[1], b[2],
                 b[3]));
         LayerService.timed(mod, r.elapsedNanos());
         requests++;
         if (r.failed()) {
-            MapNetwork.send(p, new Payloads.FieldData(msg.seq(), msg.field(), msg.dimension(), new long[0],
-                    new float[0], false));
-            return;
-        }
-        UUID id = p.getUUID();
-        MapPlayerState state = PlayerStore.get(s);
-        Visibility v = Visibility.of(state, id, msg.dimension(), MapServer.policy().publicMap());
-        FieldCut.ChunkTest measured = null;
-        if (FieldCut.measuredCut(info.measuredOnly(), MapServer.policy().fieldsPublic())) {
-            ExploredMap m = state.find(id).map(PlayerRecord::measured).map(mm -> mm.field(msg.field())).orElse(null);
-            String d = msg.dimension();
-            measured = m == null ? (x, z) -> false : (x, z) -> m.isExplored(d, x, z);
+            return new Raw(info.measuredOnly(), true, new int[0], new int[0], new float[0], false);
         }
         int n = r.size();
         int[] xs = new int[n];
@@ -193,8 +185,31 @@ public final class FieldService {
             zs[i] = r.chunkZ(i);
             values[i] = r.value(i);
         }
-        FieldCut.Cut cut = FieldCut.cut(xs, zs, values, v::chunk, measured, Payloads.MAX_FIELD_CHUNKS,
-                r.truncated());
+        return new Raw(info.measuredOnly(), false, xs, zs, values, r.truncated());
+    }
+
+    /** A field request (server thread; already rate-limited and checked for the sender). */
+    public static void request(ServerPlayer p, Payloads.FieldRequest msg) {
+        if (!MapServer.policy().fields()) {
+            return;
+        }
+        MinecraftServer s = MapServer.server();
+        if (s == null) {
+            return;
+        }
+        Raw raw = query(s, MapViewer.of(p), msg.field(), msg.dimension(), msg.minX(), msg.minZ(), msg.maxX(),
+                msg.maxZ());
+        if (raw == null) {
+            return;
+        }
+        if (raw.failed()) {
+            MapNetwork.send(p, new Payloads.FieldData(msg.seq(), msg.field(), msg.dimension(), new long[0],
+                    new float[0], false));
+            return;
+        }
+        FieldCut.Cut cut = FieldCut.forViewer(PlayerStore.get(s), p.getUUID(), msg.field(), msg.dimension(),
+                raw.measuredOnly(), MapServer.policy().publicMap(), MapServer.policy().fieldsPublic(), raw.xs(),
+                raw.zs(), raw.values(), Payloads.MAX_FIELD_CHUNKS, raw.truncated());
         chunksSent += cut.chunks().length;
         MapNetwork.send(p, new Payloads.FieldData(msg.seq(), msg.field(), msg.dimension(), cut.chunks(),
                 cut.values(), cut.truncated()));
@@ -222,6 +237,7 @@ public final class FieldService {
             }
             state.markMeasured(e.viewer(), info.id().toString(), e.dimension().identifier().toString(), e.chunkX(),
                     e.chunkZ(), e.radiusChunks());
+            za.co.neroland.neromaps.link.MapsLinkEvents.fields(e.viewer());
         }
     }
 
@@ -248,6 +264,7 @@ public final class FieldService {
         for (String field : plan.fields()) {
             state.markMeasured(p.getUUID(), field, dim, cx, cz, za.co.neroland.neromaps.item.SurveyRules.RADIUS);
         }
+        za.co.neroland.neromaps.link.MapsLinkEvents.fields(p.getUUID());
         return plan;
     }
 

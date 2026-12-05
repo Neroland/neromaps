@@ -20,7 +20,9 @@ import za.co.neroland.neromaps.store.MapPlayerState;
 
 /**
  * Live events of the {@code neromaps} link module, player-scoped through Core's event bus (the bridge's notify
- * contract). Topics: {@code waypoints}, {@code shares}, {@code deaths} and a coarse {@code tiles}. Payloads carry no
+ * contract). Topics: {@code waypoints}, {@code shares}, {@code deaths}, a coarse {@code tiles}, and since schema 2
+ * {@code ink}, {@code fields} and {@code alerts} (each to the one player it concerns; {@code alerts} carries the
+ * raising module's id and whether it was raised or cleared, nothing more). Payloads carry no
  * name, coordinate or free text: the app re-reads the section over the authenticated link. Only a share request and a
  * death point carry {@code _notify} copy, and that copy is fixed English text with a deep link. Changes are coalesced
  * per player and published once a second from the server tick; {@code tiles} at most once per
@@ -37,6 +39,21 @@ public final class MapsLinkEvents {
     private static final int SHARES = 2;
     private static final int SHARE_REQUEST = 4;
     private static final int DEATH = 8;
+    private static final int INK = 16;
+    private static final int FIELDS = 32;
+    /** Alert hints held between two seconds at most (a burst beyond it is dropped: the app re-reads anyway). */
+    public static final int MAX_ALERT_HINTS = 1024;
+
+    /** One alert hint: whose map, which module, raised or cleared. Never a place, a label or a time. */
+    private record AlertHint(UUID player, String module, boolean raised) {
+    }
+
+    private static final java.util.concurrent.ConcurrentLinkedQueue<AlertHint> ALERTS =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** Players who read the {@code fields} section recently, for catalogue-change hints. Memory only. */
+    private static final Map<UUID, Long> FIELD_READERS = new java.util.HashMap<>();
+    private static long fieldsSignature;
+    private static boolean fieldsSignatureKnown;
 
     private static final Map<UUID, Integer> PENDING = new LinkedHashMap<>();
     private static Consumer<LinkEvent> publisher = e -> NeroLinkRegistry.eventBus().publish(e);
@@ -52,12 +69,18 @@ public final class MapsLinkEvents {
 
     public static void reset() {
         PENDING.clear();
+        ALERTS.clear();
+        FIELD_READERS.clear();
+        fieldsSignatureKnown = false;
+        fieldsSignature = 0;
         seconds = 0;
     }
 
-    /** Drops anything queued for an erased player. */
+    /** Drops anything queued or remembered for an erased player. */
     public static void forget(UUID player) {
         PENDING.remove(player);
+        FIELD_READERS.remove(player);
+        ALERTS.removeIf(a -> a.player().equals(player));
     }
 
     private static void mark(UUID player, int bits) {
@@ -82,8 +105,58 @@ public final class MapsLinkEvents {
         mark(player, WAYPOINTS | DEATH);
     }
 
+    /** One of the player's own sheets, or a sheet shared with them, changed (or the share list of sheets did). */
+    public static void ink(UUID player) {
+        mark(player, INK);
+    }
+
+    /** The player's own measured chunks changed (a reading or the Survey Kit): their field cuts may differ. */
+    public static void fields(UUID player) {
+        mark(player, FIELDS);
+    }
+
+    /**
+     * A located alert was raised on or cleared from this player's map. Any thread (Core calls the alert hooks on the
+     * raising mod's thread); published from the server second. Only the module id travels.
+     */
+    public static void alert(UUID player, String module, boolean raised) {
+        if (player != null && module != null && ALERTS.size() < MAX_ALERT_HINTS) {
+            ALERTS.add(new AlertHint(player, module, raised));
+        }
+    }
+
+    /** The player read the {@code fields} section (server thread): they get catalogue-change hints for a while. */
+    public static void fieldReader(UUID player, long nowMs) {
+        if (player != null) {
+            FIELD_READERS.put(player, nowMs);
+        }
+    }
+
+    /**
+     * Once a second: when the field catalogue's {@code signature} (its ids, or 0 with the policy off) differs from the
+     * last one, every recent reader of the {@code fields} section gets a {@code fields} hint of their own.
+     */
+    public static void fieldCatalogue(long signature, long nowMs) {
+        FIELD_READERS.values().removeIf(t -> nowMs - t > LinkTiles.RECENT_MS);
+        if (fieldsSignatureKnown && signature != fieldsSignature) {
+            for (UUID reader : FIELD_READERS.keySet()) {
+                mark(reader, FIELDS);
+            }
+        }
+        fieldsSignature = signature;
+        fieldsSignatureKnown = true;
+    }
+
     /** Once a second from the server tick. */
     public static void second(MapPlayerState state, LinkTiles tiles, boolean publicMap, long nowMs) {
+        AlertHint a;
+        int alerts = 0;
+        while (alerts++ < MAX_ALERT_HINTS && (a = ALERTS.poll()) != null) {
+            JsonObject p = new JsonObject();
+            p.addProperty("event", a.raised() ? "raised" : "cleared");
+            p.addProperty("module", a.module());
+            publish(a.player(), "alerts", p);
+        }
         if (!PENDING.isEmpty()) {
             List<Map.Entry<UUID, Integer>> batch = new ArrayList<>(PENDING.entrySet());
             PENDING.clear();
@@ -113,6 +186,16 @@ public final class MapsLinkEvents {
                         "Someone offered to share map data with you. Open the map to answer."));
             }
             publish(player, "shares", p);
+        }
+        flush2(player, bits);
+    }
+
+    private static void flush2(UUID player, int bits) {
+        if ((bits & INK) != 0) {
+            publish(player, "ink", new JsonObject());
+        }
+        if ((bits & FIELDS) != 0) {
+            publish(player, "fields", new JsonObject());
         }
     }
 

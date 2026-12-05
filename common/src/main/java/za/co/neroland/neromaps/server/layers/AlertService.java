@@ -32,7 +32,12 @@ public final class AlertService {
     public static void init() {
         if (LISTENING.compareAndSet(false, true)) {
             MapAlerts.onAlert(AlertService::raised);
-            MapAlerts.onCleared((player, c) -> deliver(player, Payloads.LocatedAlert.cleared(c.moduleId(), c.id())));
+            MapAlerts.onCleared((player, c) -> {
+                if (player != null && c != null) {
+                    hint(player, c.moduleId(), false);
+                    deliver(player, Payloads.LocatedAlert.cleared(c.moduleId(), c.id()));
+                }
+            });
         }
     }
 
@@ -52,7 +57,18 @@ public final class AlertService {
         if (player == null || alert == null) {
             return;
         }
+        hint(player, alert.moduleId(), true);
         deliver(player, of(alert));
+    }
+
+    /**
+     * The link module's {@code alerts} hint to that player alone (module id and raised/cleared only; nothing about the
+     * alert's place or text, and nothing is kept to serve it). Only with the {@code locatedAlerts} policy on.
+     */
+    private static void hint(UUID player, String moduleId, boolean raised) {
+        if (MapServer.server() != null && MapServer.policy().locatedAlerts()) {
+            za.co.neroland.neromaps.link.MapsLinkEvents.alert(player, moduleId, raised);
+        }
     }
 
     private static void deliver(@Nullable UUID player, Payloads.LocatedAlert payload) {

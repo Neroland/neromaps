@@ -55,7 +55,7 @@ public final class InkService {
     }
 
     /** The opaque key a viewer knows a shared sheet by: stable for the session, not reversible to the sharer. */
-    static String sharedKey(UUID sharer, int sheetId) {
+    public static String sharedKey(UUID sharer, int sheetId) {
         long h = sharer.getMostSignificantBits() * 0x9E3779B97F4A7C15L ^ salt;
         h = (h ^ sharer.getLeastSignificantBits()) * 0xC2B2AE3D27D4EB4FL;
         h ^= sheetId * 0x165667B19E3779F9L;
@@ -117,6 +117,7 @@ public final class InkService {
 
     /** The owner's index only (after a sheet came or went). */
     private static void index(MinecraftServer s, ServerPlayer p) {
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(p.getUUID());
         if (!speaks2(p) || !enabled()) {
             return;
         }
@@ -135,12 +136,28 @@ public final class InkService {
         }
         String key = sharedKey(owner.getUUID(), sheetId);
         String label = MapServer.nameOf(s, owner.getUUID());
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(owner.getUUID());
         for (UUID to : MapServer.ledger(s).inkViewersOf(owner.getUUID(), sheetId)) {
+            za.co.neroland.neromaps.link.MapsLinkEvents.ink(to); // each viewer is told only about their own view
             ServerPlayer v = s.getPlayerList().getPlayer(to);
             if (v != null && speaks2(v)) {
                 MapNetwork.send(v, new Payloads.InkSheetData(key, label, sh));
             }
         }
+    }
+
+    /**
+     * The owner changed a sheet's visibility (in game or through the link): only the owner's view changes, so only the
+     * owner's client gets the sheet again (a viewer's copy keeps its own visibility on their client).
+     */
+    public static void visibilityChanged(MinecraftServer s, UUID owner, int sheetId) {
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(owner);
+        ServerPlayer p = s.getPlayerList().getPlayer(owner);
+        if (p == null || !speaks2(p) || !enabled()) {
+            return;
+        }
+        PlayerStore.get(s).find(owner).flatMap(rec -> rec.ink().sheet(sheetId))
+                .ifPresent(sh -> MapNetwork.send(p, new Payloads.InkSheetData("", "", sh)));
     }
 
     // --- edits ---------------------------------------------------------------------------------------------------
@@ -206,10 +223,8 @@ public final class InkService {
             }
             case Payloads.InkEdit.VISIBLE -> {
                 r = state.inkSetVisible(me, msg.sheet(), msg.visible());
-                if (r == MapPlayerState.Result.OK && speaks2(p)) {
-                    // only the owner's view changes: a viewer's copy keeps its own visibility on their client
-                    state.find(me).flatMap(rec -> rec.ink().sheet(msg.sheet()))
-                            .ifPresent(sh -> MapNetwork.send(p, new Payloads.InkSheetData("", "", sh)));
+                if (r == MapPlayerState.Result.OK) {
+                    visibilityChanged(s, me, msg.sheet());
                 }
             }
             case Payloads.InkEdit.REMOVE_ITEM -> {
@@ -238,6 +253,7 @@ public final class InkService {
                     for (UUID to : viewers) {
                         MapServer.refresh(s, to);
                         za.co.neroland.neromaps.link.MapsLinkEvents.shares(to);
+                        za.co.neroland.neromaps.link.MapsLinkEvents.ink(to);
                     }
                 }
             }

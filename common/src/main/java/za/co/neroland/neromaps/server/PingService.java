@@ -67,6 +67,14 @@ public final class PingService {
         MapNetwork.send(p, new Payloads.Pinged(id, "", msg.dimension(), msg.x(), msg.y(), msg.z()));
     }
 
+    /**
+     * How many of {@code sender}'s own pings are still showing (a count only: the active list holds times, never a
+     * place). What the link module's {@code alerts} section can tell about pings; nothing else about them is held.
+     */
+    public static int activeCount(UUID sender) {
+        return ACTIVE.count(sender, System.currentTimeMillis());
+    }
+
     /** Forgets a player's active pings and running id (leave, erasure). */
     public static void forget(UUID id) {
         ACTIVE.forget(id);

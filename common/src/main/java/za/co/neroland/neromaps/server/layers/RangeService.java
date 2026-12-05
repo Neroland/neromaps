@@ -55,6 +55,37 @@ public final class RangeService {
                 r.warnBlocks(), r.icon().toString(), LayerItems.label(r.label()), r.argb(), safe);
     }
 
+    /** One viewer's ranges from every provider, and whether a provider was skipped for its time budget. */
+    public record Collected(List<Payloads.RangeInfo> ranges, boolean skipped) {
+    }
+
+    /**
+     * The ranges {@code viewer} may see, from every provider through the guarded {@link MapLayerRegistry#ranges}, timed
+     * against the per-provider budget and capped at {@link Payloads#MAX_RANGES}. The one path both the in-game poll and
+     * the link module's {@code ranges} section use (the link asks only for an online viewer).
+     */
+    public static Collected collect(MapViewer viewer) {
+        List<Payloads.RangeInfo> out = new ArrayList<>();
+        boolean skipped = false;
+        for (MapLayerProvider provider : MapLayerRegistry.providers()) {
+            String mod = provider.modId();
+            if (LayerService.skipping(mod)) {
+                skipped = true;
+                continue;
+            }
+            long t0 = System.nanoTime();
+            List<MapRange> ranges = MapLayerRegistry.ranges(mod, viewer);
+            LayerService.timed(mod, System.nanoTime() - t0);
+            for (MapRange r : ranges) {
+                if (out.size() >= Payloads.MAX_RANGES) {
+                    break;
+                }
+                out.add(of(r));
+            }
+        }
+        return new Collected(out, skipped);
+    }
+
     /** Every {@link RangeCadence#POLL_TICKS} server ticks (server thread); {@code tick} is the server's tick count. */
     public static void poll(List<ServerPlayer> players, long tick) {
         if (!MapServer.policy().ranges()) {
@@ -69,25 +100,9 @@ public final class RangeService {
             if (LayerService.protocol(id) < 2) {
                 continue;
             }
-            MapViewer viewer = MapViewer.of(p);
-            List<Payloads.RangeInfo> out = new ArrayList<>();
-            boolean skipped = false;
-            for (MapLayerProvider provider : MapLayerRegistry.providers()) {
-                String mod = provider.modId();
-                if (LayerService.skipping(mod)) {
-                    skipped = true;
-                    continue;
-                }
-                long t0 = System.nanoTime();
-                List<MapRange> ranges = MapLayerRegistry.ranges(mod, viewer);
-                LayerService.timed(mod, System.nanoTime() - t0);
-                for (MapRange r : ranges) {
-                    if (out.size() >= Payloads.MAX_RANGES) {
-                        break;
-                    }
-                    out.add(of(r));
-                }
-            }
+            Collected c = collect(MapViewer.of(p));
+            List<Payloads.RangeInfo> out = c.ranges();
+            boolean skipped = c.skipped();
             Sent last = LAST.get(id);
             if (skipped && last != null) {
                 continue; // a skipped provider's ranges are not dropped from the client meanwhile

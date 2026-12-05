@@ -106,7 +106,9 @@ and erasing your data removes it. No position, dimension, waypoint name or other
 With the NeroLink bridge on the server, your paired phone sees the same things you do in game, and nothing more: your
 explored terrain (and maps shared with you), your waypoints and shares, the layers the map mods show you, your own
 position while you are online, and the positions of players who share theirs with you while you are both online.
-Share-request and death-point notifications are off by default and carry no names or coordinates. See
+From NeroMaps 1.0 it can also read your own map ink and the sheets shared with you, your travel ranges while you are
+online, the system chart, fields cut to your fog of war and your own readings, flow lines, and time-lapse tiles masked
+to your fog of war today, each only while the server's policy allows it. Share-request and death-point notifications are off by default and carry no names or coordinates. See
 [Link Module](Link-Module).
 
 ## Erasure

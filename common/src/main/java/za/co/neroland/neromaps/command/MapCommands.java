@@ -37,7 +37,7 @@ import za.co.neroland.neromaps.text.NameFilter;
 
 /**
  * The server's {@code /neromaps} root. Player subcommands act on the caller's own record only. {@code policy},
- * {@code reload} and {@code timelapse} need operator level; {@code perf} works for everyone (it toggles the caller's own client overlay)
+ * {@code reload}, {@code timelapse} and {@code gallery} need operator level (the gallery also creative mode); {@code perf} works for everyone (it toggles the caller's own client overlay)
  * and adds the server counters for operators.
  *
  * <p><b>Client root.</b> NeroMaps registers no client command under {@code /neromaps}: Fabric's client dispatcher
@@ -122,6 +122,10 @@ public final class MapCommands {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("status").executes(MapCommands::timelapseStatus))
                         .then(Commands.literal("clear").executes(MapCommands::timelapseClear)))
+                .then(Commands.literal("gallery")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .executes(MapGallery::build)
+                        .then(Commands.literal("clear").executes(MapGallery::clear)))
                 .then(Commands.literal("perf")
                         .executes(c -> perf(c, Payloads.Perf.TOGGLE))
                         .then(Commands.literal("reset").executes(c -> perf(c, Payloads.Perf.RESET)))

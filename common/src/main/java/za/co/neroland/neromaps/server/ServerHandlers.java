@@ -300,6 +300,7 @@ public final class ServerHandlers {
             LayerService.sharesChanged(p.getUUID());
             if (q.scope().kind() == ShareScope.Kind.INK_SHEET) {
                 InkService.syncAll(s, p);
+                za.co.neroland.neromaps.link.MapsLinkEvents.ink(p.getUUID());
             }
         } else {
             tell(p, "neromaps.share.declined_you", who);
@@ -344,6 +345,8 @@ public final class ServerHandlers {
         MapServer.refresh(s, b);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(a);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(b);
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(a);
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(b);
         TileService.dropViewer(a);
         TileService.dropViewer(b);
         LayerService.sharesChanged(a);
@@ -472,9 +475,11 @@ public final class ServerHandlers {
         InkService.add(s, p, msg);
     }
 
-    /** True while {@code p} may spend one ink edit (the wall-map print shares the edit budget). */
+    /**
+     * True while {@code p} speaks protocol 2 and may spend one ink edit (the wall-map print shares the edit budget).
+     */
     public static boolean inkEditAllowed(ServerPlayer p) {
-        return INK_EDITS.tryAcquire(p.getUUID());
+        return LayerService.protocol(p.getUUID()) >= 2 && INK_EDITS.tryAcquire(p.getUUID());
     }
 
     // --- time-lapse -------------------------------------------------------------------------------------------

@@ -71,7 +71,14 @@ public final class SystemService {
         if (!MapServer.policy().systemChart()) {
             return;
         }
-        MapViewer viewer = MapViewer.of(p);
+        MapNetwork.send(p, chart(MapViewer.of(p)));
+    }
+
+    /**
+     * The merged chart {@code viewer} may see (the guarded per-provider query, timed against the budget). The one path
+     * both the in-game request and the link module's {@code system} section use; the caller checks the policy.
+     */
+    public static Payloads.SystemChart chart(MapViewer viewer) {
         List<MapSystem> charts = new ArrayList<>();
         for (MapLayerProvider provider : MapLayerRegistry.providers()) {
             String mod = provider.modId();
@@ -85,6 +92,6 @@ public final class SystemService {
                 charts.add(s);
             }
         }
-        MapNetwork.send(p, merge(charts));
+        return merge(charts);
     }
 }

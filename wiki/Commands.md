@@ -51,10 +51,12 @@ digits), with or without the `#`.
 | `/neromaps reload` | Operators | Reload `config/neromaps.properties` and send the policy to everyone |
 | `/neromaps timelapse status` | Operators | How many [time-lapse](Time-Lapse) snapshots the world keeps, their size against the cap, and whether the policy is on |
 | `/neromaps timelapse clear` | Operators | Delete every time-lapse snapshot of this world |
+| `/neromaps gallery` | Operators in creative | Build a labelled showroom of every block and item beside you ([Gallery](Gallery)) |
+| `/neromaps gallery clear` | Operators in creative | Remove the gallery (stand where you built it) |
 | `/neroland data erase <uuid>` | Operators | (Neroland Core) Erase one player's data in every Nero mod |
 
 On a server **without** NeroMaps, use `/neromaps-client perf`, `/neromaps-client perf reset` and
 `/neromaps-client perf dump` for the client overlay. (A client command named `/neromaps` would hide the server's
 subcommands, so the client-only form has its own name.)
 
-There is no teleport command in 0.1.0.
+There is no teleport command.

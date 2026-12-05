@@ -51,7 +51,9 @@ public final class SurvivalHandlers {
      * one of the sender's own waypoints inside the chart's square ({@link CartographyDeskMenu#setChartMark}).
      */
     public static void deskChartMark(Payloads.DeskChartMark msg, ServerPlayer p) {
-        if (p.containerMenu instanceof CartographyDeskMenu menu && CHART_MARKS.tryAcquire(p.getUUID())) {
+        // a 1.0 payload: refused from a client that did not say protocol 2
+        if (za.co.neroland.neromaps.server.layers.LayerService.protocol(p.getUUID()) >= 2
+                && p.containerMenu instanceof CartographyDeskMenu menu && CHART_MARKS.tryAcquire(p.getUUID())) {
             menu.setChartMark(msg.waypointId());
         }
     }

@@ -16,7 +16,7 @@ import za.co.neroland.neromaps.platform.Services;
 import za.co.neroland.neromaps.server.tiles.LinkTiles;
 
 /**
- * NeroMaps' plug into Neroland Core's link API: module {@code neromaps}, schema 1 (the contract in the
+ * NeroMaps' plug into Neroland Core's link API: module {@code neromaps}, schema 2 (the contract in the
  * companion app's maps module). Registered last from common init and failure-tolerant: a Core without the link API, or
  * any error here, leaves the rest of NeroMaps untouched. The {@code tiles} route is a bulk route on the bridge (its
  * default {@code bulkSnapshotRoutes} lists {@code neromaps/tiles}), so tile traffic draws from its own per-device
@@ -25,16 +25,21 @@ import za.co.neroland.neromaps.server.tiles.LinkTiles;
 public final class MapsLinkModule {
 
     public static final String MODULE_ID = NeroMapsCommon.MOD_ID;
-    /** Bump on any change to an existing field's shape; additive changes keep 1. */
-    public static final int SCHEMA_VERSION = 1;
-    public static final List<String> SECTIONS =
-            List.of("dimensions", "tiles", "palette", "waypoints", "layers", "position", "shares");
+    /**
+     * Bump on any change to an existing field's shape. 2 (NeroMaps 1.0): the {@code lines}, {@code ranges},
+     * {@code alerts}, {@code system}, {@code fields}, {@code ink} and {@code history} sections, the {@code ink_visible}
+     * action, ink-sheet shares in {@code share_offer}, and every document's {@code v} reads 2.
+     */
+    public static final int SCHEMA_VERSION = 2;
+    public static final List<String> SECTIONS = List.of("dimensions", "tiles", "palette", "waypoints", "layers",
+            "position", "shares", "lines", "ranges", "alerts", "system", "fields", "ink", "history");
     public static final List<String> ACTIONS = List.of("waypoint_add", "waypoint_edit", "waypoint_delete",
-            "share_offer", "share_accept", "share_decline", "share_revoke");
+            "share_offer", "share_accept", "share_decline", "share_revoke", "ink_visible");
 
     private static volatile @Nullable MinecraftServer server;
     private static volatile @Nullable MapsPalette palette;
     private static @Nullable MapsLinkActions actions;
+    private static @Nullable MapsLinkSnapshots snapshots;
 
     private MapsLinkModule() {
     }
@@ -43,7 +48,9 @@ public final class MapsLinkModule {
     public static void init() {
         try {
             LinkModuleInfo info = new LinkModuleInfo(MODULE_ID, modVersion(), SCHEMA_VERSION, SECTIONS, ACTIONS);
-            NeroLinkRegistry.registerSnapshotProvider(new MapsLinkSnapshots(MapsLinkModule::world, () -> palette), info);
+            MapsLinkSnapshots sn = new MapsLinkSnapshots(MapsLinkModule::world, () -> palette);
+            snapshots = sn;
+            NeroLinkRegistry.registerSnapshotProvider(sn, info);
             MapsLinkActions a = new MapsLinkActions(MapsLinkModule::world);
             actions = a;
             NeroLinkRegistry.registerActionHandler(a, info);
@@ -74,6 +81,10 @@ public final class MapsLinkModule {
         if (a != null) {
             a.reset();
         }
+        MapsLinkSnapshots sn = snapshots;
+        if (sn != null) {
+            sn.reset();
+        }
     }
 
     /** Erasure: forget the player's in-memory link state. */
@@ -81,6 +92,10 @@ public final class MapsLinkModule {
         MapsLinkActions a = actions;
         if (a != null) {
             a.forget(player);
+        }
+        MapsLinkSnapshots sn = snapshots;
+        if (sn != null) {
+            sn.forget(player);
         }
         LinkTiles.LIVE.forget(player);
     }

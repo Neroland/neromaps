@@ -14,6 +14,8 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 
 ## Pages
 
+- [What's New in 1.0](Whats-New-in-1.0)
+
 **Playing**
 
 - [Getting Started](Getting-Started)
@@ -44,6 +46,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Server Policy](Server-Policy)
 - [Config](Config)
 - [Commands](Commands)
+- [Gallery](Gallery): a showroom of every block and item, for screenshots and test worlds
 - [Performance](Performance): the budgets and how to tune them
 - [Link Module](Link-Module): what the companion app can read and do
 

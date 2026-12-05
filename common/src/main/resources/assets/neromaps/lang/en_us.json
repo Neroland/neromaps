@@ -587,5 +587,21 @@
   "gui.neromaps.lifeline.safe_point": "Safe point (%s): %s m",
   "blueprint.neromaps.survey_office_1": "Survey Office I",
   "blueprint.neromaps.survey_office_2": "Survey Office II",
-  "blueprint.neromaps.survey_office_3": "Survey Office III"
+  "blueprint.neromaps.survey_office_3": "Survey Office III",
+  "neromaps.gallery.built": "Built the NeroMaps gallery: every block and item, labelled. Run it again here to rebuild; /neromaps gallery clear removes it.",
+  "neromaps.gallery.cleared": "Cleared the NeroMaps gallery: %s blocks and %s frames and labels removed.",
+  "neromaps.gallery.occupied": "Something with contents stands where the gallery goes. Move a few blocks and try again.",
+  "neromaps.gallery.player_only": "Run this as a player.",
+  "neromaps.gallery.creative_op": "The gallery is for operators in creative mode.",
+  "neromaps.gallery.mark": "Gallery",
+  "neromaps.gallery.label.wall_map_1": "Wall Map: one block",
+  "neromaps.gallery.label.wall_map_2": "Wall Maps: 2 x 1 array",
+  "neromaps.gallery.label.wall_map_3": "Wall Maps: 3 x 2 array",
+  "neromaps.gallery.label.items": "Compass, Survey Kit, Chart, a Chart Fragment set, Atlases and upgrades",
+  "neromaps.gallery.label.desk": "Cartography Desk: atlases, prints and charts",
+  "neromaps.gallery.label.map_table": "Map Table: the map in 3D",
+  "neromaps.gallery.label.globe": "Planet Globe: an explored world, turning",
+  "neromaps.gallery.label.signpost": "Signpost: a label on the map",
+  "neromaps.gallery.label.trail_marker": "Trail Marker: a dot on the map",
+  "neromaps.gallery.label.survey_office": "Survey Office: a NeroColonies building with these blocks (three levels)"
 }

@@ -6,10 +6,12 @@
 minimap that is on by default, a world map, waypoints you can share by consent, and the features of the other
 Nero mods drawn on the map.
 
-> **Status: 0.1.0-beta.3.** Minimap and world map, waypoints, consent-only sharing, fog of war, the survival
-> cartography blocks, map layers from the other Nero mods and the `neromaps` NeroLink module. See the
-> [CHANGELOG](CHANGELOG.md) for what shipped, what was cut and what is deferred, and the
-> [wiki](https://github.com/Neroland/neromaps/wiki) for how to use it.
+> **Status: 1.0.0 in development (unreleased).** Minimap and world map, waypoints, consent-only sharing, fog of war,
+> the survival cartography blocks, map layers from the other Nero mods and the `neromaps` NeroLink module (schema 2).
+> New for 1.0: map ink, time-lapse, flow lines and the Lifeline, located alerts and pings, marker cards, instrument
+> maps and the Survey Kit, the Star Chart, charts and chart fragments, floor plans, the Planet Globe, pinned charts on
+> wall maps, the Survey Office for NeroColonies and `/neromaps gallery`. See the [CHANGELOG](CHANGELOG.md) and the
+> [wiki](https://github.com/Neroland/neromaps/wiki).
 
 ## Requirements
 
@@ -35,7 +37,8 @@ player where you are, have been or have built without your consent or the server
 ```
 
 Build each cell explicitly (`:<loader>:<minecraft>:build`); a plain `build` is not supported. Neroland Core is
-resolved from `mavenLocal()` or GitHub Packages, see [USING-CORE.md](USING-CORE.md).
+resolved from `mavenLocal()` or GitHub Packages, see [USING-CORE.md](USING-CORE.md). The companion-app contract is in
+[USING-NEROLINK.md](USING-NEROLINK.md).
 
 ## License
 

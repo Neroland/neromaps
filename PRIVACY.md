@@ -217,8 +217,17 @@ to **you**, read live, and never copied by the bridge:
 - **Positions**: yours while you are online, and the positions of players who share their live position with you,
   only while both of you are online and they are not sneaking, invisible or spectating. Never stored, never cached by
   the app.
-- From the app you can add, edit and delete your waypoints and accept, decline, offer and end shares, at most 20
-  changes a minute. It cannot teleport or change the world.
+- **From NeroMaps 1.0 (link schema 2)**, each only while the matching server policy is on: **your map ink** and the
+  ink sheets others shared with you (under the same short-lived key and sharer label the game shows); **your travel
+  ranges** while you are online; the **system chart** and **flow lines** the map mods show you, as you; **field
+  values** cut to your fog of war and, for measured-only fields, to the chunks you measured yourself; and
+  **time-lapse tiles** cut to your fog of war today. Located alerts and pings are not kept by the server, so the app
+  sees none of them, only the number of your own pings still showing and a hint that an alert was raised or cleared
+  on your map (the mod's id, nothing else). The bridge keeps a short per-player query budget and the list of who read
+  fields recently (to tell them when the field list changes) in memory only; both go on erasure and server stop.
+- From the app you can add, edit and delete your waypoints, accept, decline, offer and end shares (including offering
+  one of your own ink sheets), and show or hide one of your own ink sheets, at most 20 changes a minute. It cannot
+  teleport, ping, draw ink or change the world.
 - **Notifications** (off until you turn on the `neromaps` category in the app): "Map share request" and "Death point
   marked", with no names and no coordinates. The app then reads the details over its own connection.
 - **The app's map cache** holds terrain tiles and the colour table on your phone, capped (150 MB by default) with a

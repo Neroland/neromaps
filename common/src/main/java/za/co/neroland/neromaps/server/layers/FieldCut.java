@@ -1,8 +1,14 @@
 package za.co.neroland.neromaps.server.layers;
 
+import java.util.UUID;
+
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.neromaps.fog.Visibility;
 import za.co.neroland.neromaps.network.Payloads;
+import za.co.neroland.neromaps.store.ExploredMap;
+import za.co.neroland.neromaps.store.MapPlayerState;
+import za.co.neroland.neromaps.store.PlayerRecord;
 
 /**
  * The privacy cut of a field answer (pure, tested): of the chunks a provider returned, keep only those the viewer may
@@ -62,5 +68,23 @@ public final class FieldCut {
             k++;
         }
         return new Cut(java.util.Arrays.copyOf(c, k), java.util.Arrays.copyOf(v, k), truncated);
+    }
+
+    /**
+     * The whole viewer cut of one field answer: fog of war ({@link Visibility}, own explored map plus live map grants,
+     * or everything on a public map) and, for a measured-only field while fields are not public, the viewer's own
+     * measured chunks of that field. The one rule the in-game field request and the link module's {@code fields}
+     * section both apply.
+     */
+    public static Cut forViewer(MapPlayerState state, UUID viewer, String field, String dimension, boolean measuredOnly,
+            boolean publicMap, boolean fieldsPublic, int[] xs, int[] zs, float[] values, int max,
+            boolean truncatedBefore) {
+        Visibility v = Visibility.of(state, viewer, dimension, publicMap);
+        ChunkTest measured = null;
+        if (measuredCut(measuredOnly, fieldsPublic)) {
+            ExploredMap m = state.find(viewer).map(PlayerRecord::measured).map(mm -> mm.field(field)).orElse(null);
+            measured = m == null ? (x, z) -> false : (x, z) -> m.isExplored(dimension, x, z);
+        }
+        return cut(xs, zs, values, v::chunk, measured, max, truncatedBefore);
     }
 }

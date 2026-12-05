@@ -13,7 +13,7 @@ import za.co.neroland.neromaps.store.DeathPoint;
 import za.co.neroland.neromaps.store.ShareScope;
 import za.co.neroland.neromaps.store.Waypoint;
 
-/** JSON shapes and id formats of the {@code neromaps} link contract, schema 1. Pure. */
+/** JSON shapes and id formats of the {@code neromaps} link contract (schema 1 shapes, kept in schema 2). Pure. */
 public final class MapsLinkJson {
 
     /** The seven marker colours (013), in the contract's index order. */
@@ -152,7 +152,8 @@ public final class MapsLinkJson {
         if (scope.kind() == ShareScope.Kind.EXPLORED_MAP) {
             dim(e, scope);
         }
-        if (scope.kind() == ShareScope.Kind.WAYPOINT && waypointName != null) {
+        if ((scope.kind() == ShareScope.Kind.WAYPOINT || scope.kind() == ShareScope.Kind.INK_SHEET)
+                && waypointName != null) {
             e.addProperty("label", waypointName);
         }
         e.addProperty("player", player);

@@ -131,6 +131,7 @@ public final class MapServer {
         za.co.neroland.neromaps.server.tiles.TileService.reset();
         za.co.neroland.neromaps.survival.PlacedIndex.reset();
         za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE.reset();
+        za.co.neroland.neromaps.server.tiles.LinkHistory.LIVE.reset();
         za.co.neroland.neromaps.link.MapsLinkEvents.reset();
         server = null;
         worldId = null;
@@ -170,6 +171,7 @@ public final class MapServer {
         positions(s, players);
         LayerService.second(s, players);
         za.co.neroland.neromaps.server.layers.FieldService.drainMeasured(s);
+        za.co.neroland.neromaps.link.MapsLinkEvents.fieldCatalogue(fieldsSignature(), System.currentTimeMillis());
         za.co.neroland.neromaps.link.MapsLinkEvents.second(PlayerStore.get(s),
                 za.co.neroland.neromaps.server.tiles.LinkTiles.LIVE, policy().publicMap(), System.currentTimeMillis());
         long day = today();
@@ -177,6 +179,15 @@ public final class MapServer {
             purgeDay = day;
             ledger(s).purgeExpired(day);
         }
+    }
+
+    /** The field catalogue's ids hashed (0 while the fields policy is off), for the link's catalogue hints. */
+    private static long fieldsSignature() {
+        long h = 0;
+        for (Payloads.FieldInfo f : za.co.neroland.neromaps.server.layers.FieldService.catalogue(policy().fields())) {
+            h = h * 31 + f.id().hashCode();
+        }
+        return h;
     }
 
     private static void join(MinecraftServer s, ServerPlayer p) {
@@ -419,6 +430,7 @@ public final class MapServer {
         za.co.neroland.neromaps.server.layers.RangeService.forget(erased);
         za.co.neroland.neromaps.link.MapsLinkEvents.waypoints(erased);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(erased);
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(erased);
         MinecraftServer s = server;
         if (s == null) {
             return;
@@ -437,6 +449,7 @@ public final class MapServer {
         }
         for (UUID id : touched) {
             za.co.neroland.neromaps.link.MapsLinkEvents.shares(id);
+            za.co.neroland.neromaps.link.MapsLinkEvents.ink(id);
             za.co.neroland.neromaps.server.tiles.TileService.dropViewer(id);
             LayerService.sharesChanged(id);
             refresh(s, id);

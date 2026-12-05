@@ -338,6 +338,36 @@ public final class LayerService {
         }
     }
 
+    /**
+     * The lines {@code viewer} may see in {@code dimension} within {@code bounds} (clamped to Core's span), from every
+     * provider through the guarded {@link MapLayerRegistry#query} as that viewer, timed against the same per-provider
+     * budget and skipped while a provider is over it, at most {@code max}. The link module's {@code lines} section; the
+     * in-game refresh reads the same query's lines for a protocol-2 viewer.
+     */
+    public static List<Payloads.LayerItem> lines(MapViewer viewer, ResourceKey<Level> dimension, MapBounds bounds,
+            int max) {
+        List<Payloads.LayerItem> out = new ArrayList<>();
+        MapBounds clamped = bounds.clampSpan();
+        for (MapLayerProvider provider : MapLayerRegistry.providers()) {
+            String mod = provider.modId();
+            if (SKIP.getOrDefault(mod, 0) > 0) {
+                continue;
+            }
+            MapQueryResult r = MapLayerRegistry.query(mod, viewer, dimension, clamped);
+            timed(mod, r.elapsedNanos());
+            if (r.failed()) {
+                continue; // partial output is discarded, as in game
+            }
+            for (MapLine line : r.lines()) {
+                if (out.size() >= max) {
+                    return out;
+                }
+                out.add(LayerItems.of(line));
+            }
+        }
+        return out;
+    }
+
     /** Dimension badges (no position) from every provider, guarded by the registry; sent only when they change. */
     private static void badges(ServerPlayer p, MapViewer viewer, Viewer v) {
         List<Payloads.DimensionBadge> out = new ArrayList<>();

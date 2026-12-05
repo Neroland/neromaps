@@ -52,7 +52,6 @@ All notable changes to NeroMaps are documented here. The format follows
   section as rows (nested values flattened, long text cut) and a button for each action the card lists; the result
   of an action (done, refused with the reason, or unavailable) shows on the card, which then refreshes. Escape, a
   click elsewhere or a change of dimension closes it.
-
 - Map ink: sheets of lines, areas and notes you draw on the world map (an **Ink** panel with Pen, Zone, Note and
   Eraser tools, seven colours and three pen widths; right or middle drag pans while a tool is active). Each sheet
   belongs to one dimension. Lines and area outlines also show on the minimap (setting **Ink on minimap**, on by
@@ -66,7 +65,6 @@ All notable changes to NeroMaps are documented here. The format follows
   lines, area outlines and note dots on its area, shown to everyone who sees it, while it shows the same print.
 - Server policy key `mapInk` (on by default, policy flag bit 17). With it off the server takes no ink edits and sends
   no ink; stored sheets are kept. Ink edits are rate limited (8 additions and 4 other edits a second per player).
-
 - Time-lapse: the server keeps dated snapshots of captured terrain tiles, and the world map has a time slider (the
   right end is **Now**) to see your own dimension as it looked on an earlier day, with a "Viewing <date>" banner. A
   tile's old look is kept when it changes, at most once per `timelapseIntervalDays` (default 7); history is cut by
@@ -77,7 +75,6 @@ All notable changes to NeroMaps are documented here. The format follows
 - Server policy key `timelapse` (on by default, policy flag bit 18), and `/neromaps timelapse status` and
   `/neromaps timelapse clear` for operators. History requests are rate limited like live tile requests (dates once a
   second).
-
 - Instrument maps: the world map's **Layers** panel has a **Fields** section listing every field the server offers
   (radiation, pollution, ore richness and the like) with its unit. Pick one (or **None**) to lay it over the terrain
   as a heat map, one translucent cell per chunk, coloured on the field's own ramp across its range. A legend shows
@@ -99,7 +96,6 @@ All notable changes to NeroMaps are documented here. The format follows
   in over it) opens the world map on its dimension when you have a map of it; bodies not yet visited are dimmed. The
   chart is asked for on open and every 10 seconds while open, and is held in memory only. With the server's
   `systemChart` policy off the button shows why it is locked; with no mod providing a chart it is not offered.
-
 - Charts (`neromaps:chart`): a small map of one 32 x 32-chunk square of a dimension and at most one marked place.
   Use one to read it: its ground joins your explored map and its mark becomes a waypoint (skipped, with a message,
   when your waypoint list is full). A chart is not used up, reading it again adds nothing twice, and it can be read
@@ -137,6 +133,24 @@ All notable changes to NeroMaps are documented here. The format follows
 - Survey Office for NeroColonies (1.0.0 or later): a colony building in three levels (7 x 7, 9 x 9, 11 x 11) with a
   Cartography Desk, a Wall Map array on its chart wall (one panel, then two, then three by two) and, at level III, a
   Planet Globe. Data only: NeroMaps does not need NeroColonies, and NeroColonies places the blocks empty.
+- Link module schema 2 for the NeroLink companion app: new `lines`, `ranges`, `alerts`, `system`, `fields`, `ink` and
+  `history` sections, each scoped to the paired player, cut exactly as in game (fog of war, own readings, consent) and
+  locked by the matching policy key; an `ink_visible` action; and player-scoped `ink`, `alerts` and `fields` events with
+  no names or coordinates. Ink sheets can be offered with `share_offer` (`INK_SHEET`). The schema 1 sections are
+  unchanged. The app screens that use the new sections come in a separate NeroLink app release.
+- `/neromaps gallery` and `/neromaps gallery clear` (operators in creative): a labelled showroom of every NeroMaps block
+  and item beside you, which writes nothing to the player store.
+
+### Changed
+
+- Requires Neroland Core 1.27.0. The NeoForge (1.21.1, 26.1.2, 26.2, 26.3), Forge 26.3 and Fabric API (1.20.1,
+  1.21.1, 1.21.11, 26.1.2, 26.2, 26.3) pins follow Core's.
+- Network protocol 2. A NeroMaps 1.0 client announces itself after the server's hello; older clients keep getting the
+  protocol-1 payloads (without lines, cards, fields, ranges, the chart or alerts). On Forge before 1.20.5 and NeoForge
+  1.20.2 and 1.20.3, whose channels number messages by position, the channel version is now 2, so client and server
+  need matching NeroMaps versions there.
+- The 1.0 serverbound payloads (desk chart mark, ink edits, additions and prints, time-lapse, fields, the system chart,
+  cards, pings and wall tiles) are refused from a client that has not announced protocol 2.
 
 ### Fixed
 
@@ -144,14 +158,6 @@ All notable changes to NeroMaps are documented here. The format follows
   spill into another such record before the next save.
 - Map textures made for different screens and blocks no longer share names, so one could not replace another in the
   texture manager.
-
-### Changed
-
-- Requires Neroland Core 1.27.0. The NeoForge, Forge 26.3 and Fabric API pins follow Core's.
-- Network protocol 2. A NeroMaps 1.0 client announces itself after the server's hello; older clients keep getting the
-  protocol-1 payloads (without lines, cards, fields, ranges, the chart or alerts). On Forge before 1.20.5 and NeoForge
-  1.20.2 and 1.20.3, whose channels number messages by position, the channel version is now 2, so client and server
-  need matching NeroMaps versions there.
 
 ## [0.4.3] - 2026-12-03
 

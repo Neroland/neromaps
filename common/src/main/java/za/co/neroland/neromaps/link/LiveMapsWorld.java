@@ -21,8 +21,14 @@ import za.co.neroland.neromaps.network.MapNetwork;
 import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.server.MapServer;
 import za.co.neroland.neromaps.server.ServerHandlers;
+import za.co.neroland.neromaps.server.InkService;
+import za.co.neroland.neromaps.server.PingService;
+import za.co.neroland.neromaps.server.layers.FieldService;
 import za.co.neroland.neromaps.server.layers.LayerService;
+import za.co.neroland.neromaps.server.layers.RangeService;
+import za.co.neroland.neromaps.server.layers.SystemService;
 import za.co.neroland.neromaps.server.tiles.CaptureService;
+import za.co.neroland.neromaps.server.tiles.LinkHistory;
 import za.co.neroland.neromaps.server.tiles.LinkTiles;
 import za.co.neroland.neromaps.store.MapPlayerState;
 import za.co.neroland.neromaps.store.PlayerRecord;
@@ -137,6 +143,7 @@ final class LiveMapsWorld implements MapsLinkWorld {
                     MapServer.refresh(server, id);
                     LayerService.sharesChanged(id);
                     MapsLinkEvents.shares(id);
+                    MapsLinkEvents.ink(id); // an accepted ink share adds a sheet to the recipient's view
                 }
             }
             case SHARE_REQUEST -> {
@@ -160,6 +167,78 @@ final class LiveMapsWorld implements MapsLinkWorld {
                 }
             }
         }
+    }
+
+    // --- schema 2 -----------------------------------------------------------------------------------------------
+
+    @Override
+    public String translate(String key) {
+        return Language.getInstance().getOrDefault(key);
+    }
+
+    @Override
+    public za.co.neroland.neromaps.policy.PolicySnapshot policy() {
+        return MapServer.policy();
+    }
+
+    /** The requester as Core's map API sees them: online at their position, or offline with none. */
+    private MapViewer viewer(UUID id) {
+        ServerPlayer p = server.getPlayerList().getPlayer(id);
+        return p != null ? MapViewer.of(p) : MapViewer.offline(server, id);
+    }
+
+    @Override
+    public List<Payloads.LayerItem> lines(UUID viewerId, String dim, int x0, int z0, int x1, int z1, int max) {
+        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key = FieldService.levelKey(server, dim);
+        if (key == null) {
+            return List.of();
+        }
+        return LayerService.lines(viewer(viewerId), key, new MapBounds(x0, z0, x1, z1), max);
+    }
+
+    @Override
+    public @Nullable List<Payloads.RangeInfo> ranges(UUID viewerId) {
+        ServerPlayer p = server.getPlayerList().getPlayer(viewerId);
+        if (p == null) {
+            return null; // ranges are live: only an online viewer has any
+        }
+        return RangeService.collect(MapViewer.of(p)).ranges();
+    }
+
+    @Override
+    public Payloads.SystemChart system(UUID viewerId) {
+        return SystemService.chart(viewer(viewerId));
+    }
+
+    @Override
+    public List<Payloads.FieldInfo> fieldCatalogue() {
+        return FieldService.catalogue(true);
+    }
+
+    @Override
+    public FieldService.@Nullable Raw fieldQuery(UUID viewerId, String field, String dim, int x0, int z0, int x1,
+            int z1) {
+        return FieldService.query(server, viewer(viewerId), field, dim, x0, z0, x1, z1);
+    }
+
+    @Override
+    public String inkKey(UUID sharer, int sheetId) {
+        return InkService.sharedKey(sharer, sheetId);
+    }
+
+    @Override
+    public @Nullable LinkHistory history() {
+        return LinkHistory.LIVE;
+    }
+
+    @Override
+    public int activePings(UUID player) {
+        return PingService.activeCount(player);
+    }
+
+    @Override
+    public void inkVisibilityChanged(UUID owner, int sheetId) {
+        InkService.visibilityChanged(server, owner, sheetId);
     }
 
     // --- layers -----------------------------------------------------------------------------------------------
