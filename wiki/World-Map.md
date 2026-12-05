@@ -84,6 +84,8 @@ buttons it offers. Escape or a click elsewhere closes it. See [Marker Cards](Mar
   only), **terrain from atlases you merged**, and everything when the server runs a public map.
 - **Players who share their live position with you**, while you are both online. Nobody else.
 - The **Settings** button opens the settings screen ([Customising](Customising)).
+- The [Neroland frame](Neroland-Frame) round the view: corner clamps, a conduit pulse along the top edge, a title
+  plate with the dimension's name, and a white ripple when an alert or ping arrives.
 
 ## The map cache
 

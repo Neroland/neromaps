@@ -4,7 +4,8 @@ Open **NeroMaps settings** with its key (unbound by default; set it in Controls)
 world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines, Lifeline & Alerts, Instruments & Floors, Presets and
 Accessibility. The preview on the
 right is the real minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
-puts back the values the screen opened with. Every control has a tooltip. A control the server has turned off stays
+puts back the values the screen opened with. The border and the [Neroland frame](Neroland-Frame)'s glow and reactions
+are on the Style tab. Every control has a tooltip. A control the server has turned off stays
 visible, cannot be changed, is marked "(server)", and its tooltip says which setting the server chose.
 
 Map layers are switched on and off in the world map's **Layers** panel, one switch for the world map and one for the
@@ -34,7 +35,8 @@ High contrast (map style and frames), two colour-blind-safe marker palettes (Oka
 keyline around markers, solid label plates, reduce motion and night darkening on or off. Markers never rely on
 colour alone: each category has its own shape and symbol, and colour pickers name every colour. Reduce motion also
 stops every map animation (the moving dashes of [flow lines](Flow-Lines), the [Lifeline](Lifeline)'s pulse, the
-rings of [located alerts](Located-Alerts) and the fade into a [floor plan](Floor-Plans)).
+rings of [located alerts](Located-Alerts), the fade into a [floor plan](Floor-Plans) and the [Neroland frame](Neroland-Frame)'s
+pulse, draw-in and breathing lights).
 
 ## The settings file
 
@@ -50,7 +52,9 @@ Settings live in `config/neromaps-client.properties`:
 | `size` | 48 to 192 | 96 | Minimap size in GUI pixels |
 | `zoom` | 0.25 to 8 | 1 | GUI pixels per block |
 | `opacity` | 0.2 to 1.0 | 1.0 | Map opacity |
-| `border` | `NERO`, `MINIMAL`, `NONE` | `NERO` | Frame style |
+| `border` | `NEROLAND`, `NERO` (Classic), `MINIMAL`, `NONE` | `NEROLAND` | Frame style ([Neroland Frame](Neroland-Frame)) |
+| `frameGlow` | true / false | true | The Neroland frame's glow |
+| `frameReactions` | true / false | true | The Neroland frame's state colours, ripple and held clamp lights |
 | `rotate` | true / false | false | Rotate with your view |
 | `style` | `DAY_NIGHT`, `BIOME`, `HEIGHT`, `FLAT`, `HIGH_CONTRAST` | `DAY_NIGHT` | Colour style |
 | `highContrast` | true / false | false | Force the high-contrast style everywhere |

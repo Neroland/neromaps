@@ -24,6 +24,12 @@ HEX = {
     'M_ORANGE': '#E69F00', 'M_SKY': '#56B4E9', 'M_GREEN': '#009E73', 'M_YELLOW': '#F0E442',
     'M_VERMILLION': '#D55E00', 'M_PURPLE': '#CC79A7', 'M_WHITE': '#F2F5F8',
     'WHITE': '#FFFFFF', 'BLACK': '#000000', 'LAVA': '#E8651A',
+    # the Neroland frame: mirrors engine/NeroPalette.java
+    'NL_VOID': '#060C12', 'NL_SURFACE': '#0F1A27', 'NL_STARSTEEL': '#8CB2D0', 'NL_NERO_ALLOY': '#26A69A',
+    'NL_PLASMA': '#60D4E8', 'NL_CORE': '#78EBDC', 'NL_CORE_WHITE': '#E8FFFB', 'NL_GOLD': '#FFC35A',
+    'NL_VOID_PURPLE': '#9E5CCE', 'NL_PERIWINKLE': '#7C8CFF', 'NL_AMBER': '#FFB347', 'NL_DANGER': '#FF5A4D',
+    'NL_STARSTEEL_LT': '#C4DAEB', 'NL_TEAL_LT': '#5FD3C6', 'NL_TEAL_DK': '#145C55', 'NL_GOLD_LT': '#FFE2A6',
+    'NL_GOLD_DK': '#B9822A',
 }
 C = {k: rgb(v) for k, v in HEX.items()}
 MARKER_COLOURS = ['M_ORANGE', 'M_SKY', 'M_GREEN', 'M_YELLOW', 'M_VERMILLION', 'M_PURPLE', 'M_WHITE']

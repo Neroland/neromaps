@@ -1129,12 +1129,23 @@ public final class WorldMapScreen extends Screen {
         return Component.translatableWithFallback("gui.neromaps.dimension." + id.replace(':', '.'), path);
     }
 
+    /** A panel heading's teal underline, the Neroland plate's line. */
+    private static void underline(GuiGraphicsExtractor g, int x, int y, int w) {
+        g.fill(x, y, x + w + 2, y + 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+    }
+
     private void drawPanel(GuiGraphicsExtractor g) {
         if (panel == Panel.NONE) {
             return;
         }
         int x = panelX();
         g.fill(x - 4, panelTop - 4, width, height - 16, (MapPalette.PANEL & 0xFFFFFF) | 0xD0000000);
+        // the Neroland plate edge: a starsteel highlight down the panel's side, a teal line along its top, a clipped
+        // corner where they meet
+        g.fill(x - 4, panelTop - 1, x - 3, height - 16, za.co.neroland.neromaps.engine.NeroPalette.STARSTEEL);
+        g.fill(x - 1, panelTop - 4, width, panelTop - 3, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+        g.fill(x - 2, panelTop - 3, x - 1, panelTop - 2, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
+        g.fill(x - 3, panelTop - 2, x - 2, panelTop - 1, za.co.neroland.neromaps.engine.NeroPalette.NERO_ALLOY);
         int y = panelTop;
         if (panel == Panel.INK) {
             drawInkPanel(g, x, y);
@@ -1148,11 +1159,13 @@ public final class WorldMapScreen extends Screen {
             List<za.co.neroland.neromaps.network.Payloads.LayerInfo> infos =
                     new ArrayList<>(ClientState.INSTANCE.catalogue().values());
             if (fieldRows > 0) {
-                g.text(font, Component.translatable("gui.neromaps.fields.header").getString(), x, y + 6,
-                        MapPalette.MAP_ACCENT);
+                String fieldsHeader = Component.translatable("gui.neromaps.fields.header").getString();
+                g.text(font, fieldsHeader, x, y + 6, MapPalette.MAP_ACCENT);
+                underline(g, x, y + 16, font.width(fieldsHeader));
                 y += (fieldRows - 1) * ROW;
-                g.text(font, Component.translatable("gui.neromaps.worldmap.layers").getString(), x, y + 6,
-                        MapPalette.MAP_ACCENT);
+                String layersHeader = Component.translatable("gui.neromaps.worldmap.layers").getString();
+                g.text(font, layersHeader, x, y + 6, MapPalette.MAP_ACCENT);
+                underline(g, x, y + 16, font.width(layersHeader));
                 y += ROW;
             }
             if (infos.isEmpty()) {
@@ -1957,6 +1970,50 @@ public final class WorldMapScreen extends Screen {
     }
 
     private void drawMap(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        drawMapContent(g, mouseX, mouseY);
+        drawChrome(g);
+    }
+
+    /** The newest alert arrival counted, and when the conduit's ripple last started (client clock, seconds). */
+    private int lastArrivals = Integer.MIN_VALUE;
+    private double rippleStart = -1e9;
+
+    /**
+     * The Neroland frame round the map, calmer than the minimap's: the hull bezel at the viewport's edge with its four
+     * clamps, the conduit with its travelling pulse along the top edge only, and the title plate under the toolbar.
+     * The only reaction is the alert ripple on the conduit. Drawn under every control; no hit box moves.
+     */
+    private void drawChrome(GuiGraphicsExtractor g) {
+        MinimapSettings s = ClientMap.SETTINGS;
+        boolean animate = s.animations();
+        double seconds = za.co.neroland.neromaps.engine.FlowGeometry.seconds(System.nanoTime());
+        int arrivals = ClientState.INSTANCE.extras().arrivals();
+        if (arrivals != lastArrivals) {
+            if (lastArrivals != Integer.MIN_VALUE && s.frameReactions
+                    && seconds - rippleStart >= za.co.neroland.neromaps.engine.NeroFrame.RIPPLE_SECONDS) {
+                rippleStart = seconds;
+            }
+            lastArrivals = arrivals;
+        }
+        int right = mapRight();
+        za.co.neroland.neromaps.client.NeroChrome.bezel(g, 0, 0, right, height);
+        za.co.neroland.neromaps.client.NeroChrome.conduitTop(g, 4, right - 4, 3, seconds, animate,
+                animate ? za.co.neroland.neromaps.engine.NeroFrame.rippleLevel(seconds, rippleStart) : 0);
+        za.co.neroland.neromaps.client.NeroChrome.clamps(g, 0, 0, right, height,
+                za.co.neroland.neromaps.engine.NeroPalette.CORE);
+        za.co.neroland.neromaps.client.NeroChrome.titlePlate(g, font, 4, badgeY + 16,
+                Component.translatable("gui.neromaps.frame.title").getString(), dimName(dimension).getString());
+    }
+
+    /** A dimension's name alone (the dimension button adds "Map:"). */
+    private Component dimName(int index) {
+        String id = dimensions.isEmpty() ? ClientMap.dimensionId() : dimensions.get(index);
+        int c = id.indexOf(':');
+        String path = c < 0 ? id : id.substring(c + 1);
+        return Component.translatableWithFallback("gui.neromaps.dimension." + id.replace(':', '.'), path);
+    }
+
+    private void drawMapContent(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.fill(0, 0, width, height, MapPalette.VOID);
         LocalPlayer player = Minecraft.getInstance().player;
         if (follow && player != null && dimension == 0) {

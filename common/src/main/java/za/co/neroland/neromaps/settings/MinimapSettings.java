@@ -23,7 +23,11 @@ public final class MinimapSettings {
 
     public enum Anchor { TOP_RIGHT, TOP_LEFT, BOTTOM_RIGHT, BOTTOM_LEFT, FREE }
 
-    public enum Border { NERO, MINIMAL, NONE }
+    /**
+     * The frame around the minimap: NEROLAND (the animated Neroland frame, the default), NERO (shown as "Classic", the
+     * 0.x bezel), MINIMAL and NONE. Listed in the settings screen's order. Stored by name, so the order can change.
+     */
+    public enum Border { NEROLAND, NERO, MINIMAL, NONE }
 
     public static final int MIN_SIZE = 48;
     public static final int MAX_SIZE = 192;
@@ -31,9 +35,9 @@ public final class MinimapSettings {
     public static final float MAX_ZOOM = 8f;
     /**
      * Version of the settings file layout. 1 (no {@code settingsVersion} key) predates the time readout being on by
-     * default; see {@link #migrate}.
+     * default; 2 predates the Neroland frame being the default border; see {@link #migrate}.
      */
-    public static final int SETTINGS_VERSION = 2;
+    public static final int SETTINGS_VERSION = 3;
 
     public boolean enabled = true;
     public Shape shape = Shape.SQUARE;
@@ -48,7 +52,14 @@ public final class MinimapSettings {
     /** GUI pixels per block. */
     public float zoom = 1f;
     public float opacity = 1f;
-    public Border border = Border.NERO;
+    public Border border = Border.NEROLAND;
+    /** Neroland frame: the soft glow outside the bezel. */
+    public boolean frameGlow = true;
+    /**
+     * Neroland frame: react to the Lifeline, floor plans and new alerts (colour shifts, the ripple and the clamp light
+     * held towards an alert). Off: the frame never changes colour with state.
+     */
+    public boolean frameReactions = true;
     public boolean rotate;
     public MapStyle style = MapStyle.DAY_NIGHT;
     public boolean highContrast;
@@ -221,6 +232,8 @@ public final class MinimapSettings {
         p.setProperty("zoom", Float.toString(zoom));
         p.setProperty("opacity", Float.toString(opacity));
         p.setProperty("border", border.name());
+        p.setProperty("frameGlow", Boolean.toString(frameGlow));
+        p.setProperty("frameReactions", Boolean.toString(frameReactions));
         p.setProperty("rotate", Boolean.toString(rotate));
         p.setProperty("style", style.name());
         p.setProperty("highContrast", Boolean.toString(highContrast));
@@ -277,6 +290,8 @@ public final class MinimapSettings {
         zoom = flt(p, "zoom", zoom);
         opacity = flt(p, "opacity", opacity);
         border = enumOf(Border.class, p.getProperty("border"), border);
+        frameGlow = bool(p, "frameGlow", frameGlow);
+        frameReactions = bool(p, "frameReactions", frameReactions);
         rotate = bool(p, "rotate", rotate);
         style = MapStyle.parse(p.getProperty("style", ""), style);
         highContrast = bool(p, "highContrast", highContrast);
@@ -332,8 +347,11 @@ public final class MinimapSettings {
      * Brings a settings file written by an older NeroMaps up to the current defaults, without overriding a choice
      * the player made. A file from before {@link #SETTINGS_VERSION} 2 that still carries the untouched default look
      * (preset {@code explorer}: any change made by hand clears the preset) gets the minimap and the in-game time
-     * readout switched on, the defaults those files predate. A file with a customised look is left as it is.
-     * Preset exports and imports carry no version and are never migrated.
+     * readout switched on, the defaults those files predate. A file from before version 3 whose border is still the
+     * Classic (NERO) border set by an untouched built-in preset (Compact, Explorer or Builder: a change made by hand
+     * clears the preset name) gets the Neroland frame, the new default; a player who chose a border by hand keeps it.
+     * A file with a customised look is left as it is. Preset exports and imports carry no version and are never
+     * migrated.
      */
     void migrate(Properties p) {
         int from = integer(p, "settingsVersion", 1);
@@ -341,7 +359,14 @@ public final class MinimapSettings {
             enabled = true;
             showTime = true;
         }
+        if (from < 3 && border == Border.NERO && UNTOUCHED_NERO_PRESETS.contains(preset)) {
+            border = Border.NEROLAND;
+        }
     }
+
+    /** The built-in presets whose look carried the Classic border before the Neroland frame. */
+    private static final java.util.Set<String> UNTOUCHED_NERO_PRESETS = java.util.Set.of("compact", "explorer",
+            "builder");
 
     /** Loads from {@code file}; a missing or unreadable file keeps the defaults. */
     public void load(Path file) {

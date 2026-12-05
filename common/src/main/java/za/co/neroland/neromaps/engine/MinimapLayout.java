@@ -27,6 +27,11 @@ public final class MinimapLayout {
     public int size;
     /** Frame thickness. */
     public int frame;
+    /**
+     * Decoration outside the frame (the Neroland frame's glow, clamps and prism), kept clear of the screen edges like
+     * the frame itself; 0 for the other borders.
+     */
+    public int outset;
     /** Readout block (under the map). */
     public int readoutX;
     public int readoutY;
@@ -41,11 +46,21 @@ public final class MinimapLayout {
     }
 
     public void compute(MinimapSettings s, int screenW, int screenH, int effectRows, int readoutLines, int frame) {
+        compute(s, screenW, screenH, effectRows, readoutLines, frame, 0);
+    }
+
+    /**
+     * As {@link #compute(MinimapSettings, int, int, int, int, int)}, with {@code outset} GUI pixels of decoration
+     * outside the frame on every side: the whole outer extent stays inside the safe area.
+     */
+    public void compute(MinimapSettings s, int screenW, int screenH, int effectRows, int readoutLines, int frame,
+            int outset) {
         this.size = s.size;
         this.frame = frame;
+        this.outset = outset;
         this.readoutLines = readoutLines;
         int m = s.margin;
-        int box = size + frame * 2;
+        int box = size + (frame + outset) * 2;
         int readH = readoutHeight(readoutLines);
         int x;
         int y;
@@ -76,8 +91,8 @@ public final class MinimapLayout {
         // safe area: never closer than the margin to any edge (if the screen is big enough)
         x = clamp(x, m, screenW - m - box);
         y = clamp(y, m, screenH - m - box - readH);
-        left = x + frame;
-        top = y + frame;
+        left = x + outset + frame;
+        top = y + outset + frame;
         readoutX = left;
         readoutY = top + size + frame + READOUT_GAP;
     }

@@ -38,6 +38,7 @@ import za.co.neroland.neromaps.engine.FlowGeometry;
 import za.co.neroland.neromaps.engine.MapStore;
 import za.co.neroland.neromaps.engine.MinimapFrame;
 import za.co.neroland.neromaps.engine.MinimapLayout;
+import za.co.neroland.neromaps.engine.NeroFrame;
 import za.co.neroland.neromaps.engine.RangeGeometry;
 import za.co.neroland.neromaps.engine.Sprites;
 import za.co.neroland.neromaps.perf.AllocationMeter;
@@ -128,6 +129,16 @@ public final class MinimapHud {
         LocalPlayer player = mc.player;
         MinimapSettings s = ClientMap.SETTINGS;
         MapStore store = ClientMap.store();
+        // the Neroland frame boots once per appearance: after joining a world, and when the minimap is switched back on
+        int session = mc.getConnection() == null ? 0 : System.identityHashCode(mc.getConnection());
+        if (session != bootSession) {
+            bootSession = session;
+            bootPending = true;
+            FRAME.nero.reset();
+        }
+        if (!s.enabled) {
+            bootPending = true;
+        }
         if (!s.enabled || player == null || store == null || mc.level == null
                 || !previewing && ClientMap.hudHidden(mc)) {
             return;
@@ -203,7 +214,8 @@ public final class MinimapHud {
         boolean hc = s.highContrast || s.style == MapStyle.HIGH_CONTRAST;
         int fw = MinimapFrame.frameWidth(s.border, hc);
         LAYOUT.compute(s, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
-                s.anchor == MinimapSettings.Anchor.TOP_RIGHT ? ClientMap.effectRows() : 0, readouts, fw);
+                s.anchor == MinimapSettings.Anchor.TOP_RIGHT ? ClientMap.effectRows() : 0, readouts, fw,
+                MinimapFrame.frameOutset(s.border, hc));
         if (previewing) {
             int dx = previewX + LAYOUT.frame - LAYOUT.left;
             int dy = previewY + LAYOUT.frame - LAYOUT.top;
@@ -248,6 +260,7 @@ public final class MinimapHud {
         fillAlerts(st, s, seconds, animate);
         fillField(mc, st, s, player.getX(), player.getZ());
         float planBlend = fillPlan();
+        neroFrame(st, s, round, seconds, animate, range != null ? Lifeline.state : RangeGeometry.NORMAL, planBlend);
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
@@ -271,6 +284,36 @@ public final class MinimapHud {
         if (measure) {
             PerfOverlay.render(g, mc.font);
         }
+    }
+
+    /** The connection the frame last booted for (its identity hash; the connection itself is never held). */
+    private static int bootSession;
+    private static boolean bootPending = true;
+    private static int lastArrivals = Integer.MIN_VALUE;
+
+    /**
+     * The Neroland frame's animation for this frame: the boot sweep once per appearance, a ripple per new alert or ping
+     * shown on the minimap, and the state colour (the Lifeline first, then the floor plan) unless reactions are off.
+     * Allocation-free.
+     */
+    private static void neroFrame(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, boolean round,
+            double seconds, boolean animate, int lifeline, float planBlend) {
+        NeroFrame n = FRAME.nero;
+        boolean reactions = s.frameReactions;
+        FRAME.reactions = reactions;
+        if (bootPending && !previewing) {
+            bootPending = false;
+            n.boot(seconds);
+        }
+        int arrivals = st.extras().arrivals();
+        if (arrivals != lastArrivals) {
+            if (lastArrivals != Integer.MIN_VALUE && reactions && s.showAlertsOnMinimap) {
+                n.ripple(seconds);
+            }
+            lastArrivals = arrivals;
+        }
+        int state = reactions ? NeroFrame.state(lifeline, planBlend > 0f) : NeroFrame.NORMAL;
+        n.update(seconds, NeroFrame.perimeter(round, s.size * 0.5f), state, animate, s.frameGlow);
     }
 
     /**
@@ -461,8 +504,14 @@ public final class MinimapHud {
         int y = LAYOUT.readoutY;
         int w = LAYOUT.size + LAYOUT.frame * 2;
         int h = MinimapLayout.readoutHeight(n) - MinimapLayout.READOUT_GAP;
-        g.fill(x, y, x + w, y + h, hc ? 0xFF000000 : (MapPalette.PANEL & 0xFFFFFF) | 0xD8000000);
-        if (hc || s.border != MinimapSettings.Border.NONE) {
+        if (MinimapFrame.neroland(s.border, hc)) {
+            // the Neroland readout plate: joined under the bezel, chamfered lower corners, a teal underline
+            za.co.neroland.neromaps.client.NeroChrome.plate(g, x, y - MinimapLayout.READOUT_GAP, w,
+                    h + MinimapLayout.READOUT_GAP, true);
+        } else {
+            g.fill(x, y, x + w, y + h, hc ? 0xFF000000 : (MapPalette.PANEL & 0xFFFFFF) | 0xD8000000);
+        }
+        if (!MinimapFrame.neroland(s.border, hc) && (hc || s.border != MinimapSettings.Border.NONE)) {
             int edge = hc ? 0xFFFFFFFF : MapPalette.PANEL_EDGE;
             g.fill(x, y, x + w, y + 1, edge);
             g.fill(x, y + h - 1, x + w, y + h, edge);
@@ -572,8 +621,12 @@ public final class MinimapHud {
         if (border == MinimapSettings.Border.NONE && !hc) {
             return p;
         }
-        String style = hc ? "contrast" : border == MinimapSettings.Border.NERO ? "nero" : "minimal";
         int[] size = new int[2];
+        if (!hc && border == MinimapSettings.Border.NEROLAND) {
+            nerolandArt(mc, p, art, round, roundSize, size);
+            return p;
+        }
+        String style = hc ? "contrast" : border == MinimapSettings.Border.NERO ? "nero" : "minimal";
         if (round) {
             int[] bezel = png(mc, "frame_round_" + style + "_" + roundSize, size, 166);
             if (bezel != null && size[0] == size[1]) {
@@ -603,6 +656,57 @@ public final class MinimapHud {
             art.north = true;
         }
         return p;
+    }
+
+    /**
+     * The Neroland frame's art: the round bezel and glow ring for this size, the square bezel and glow nine-slices
+     * (always: the blit fallback is square), and the docking clamp and north prism. Whatever is missing leaves its flag off and the frame draws that piece
+     * from plain shapes (the glow is left out without the bezel art).
+     */
+    private static void nerolandArt(Minecraft mc, int[] p, MinimapFrame.FrameArt art, boolean round, int roundSize,
+            int[] size) {
+        art.neroland = true;
+        if (round) {
+            int[] bezel = png(mc, "frame_round_neroland_" + roundSize, size, 168);
+            if (bezel != null && size[0] == size[1] && size[0] == roundSize + 2 * NeroFrame.BEZEL) {
+                blitInto(p, bezel, size[0], size[1], Sprites.BEZEL_X, Sprites.BEZEL_Y);
+                art.round = true;
+                art.roundSide = size[0];
+            }
+            int[] glow = png(mc, "glow_round_" + roundSize, size, 176);
+            int glowSide = roundSize + 2 * (NeroFrame.BEZEL + NeroFrame.GLOW);
+            if (glow != null && size[0] == glowSide && size[1] == glowSide) {
+                blitInto(p, glow, size[0], size[1], Sprites.GLOW_ROUND_X, Sprites.GLOW_ROUND_Y);
+                art.glowRound = true;
+                art.glowRoundSide = glowSide;
+            }
+        }
+        // the square art is loaded for a round map too: the 1.21.6 - 1.21.11 fallback draws a square map
+        {
+            int[] sq = png(mc, "frame_square_neroland", size, 32);
+            if (sq != null && size[0] == size[1] && size[0] > 2 * NeroFrame.BEZEL) {
+                blitInto(p, sq, size[0], size[1], Sprites.SQUARE_X, Sprites.SQUARE_Y);
+                art.square = true;
+                art.squareSide = size[0];
+                art.squareBorder = NeroFrame.BEZEL;
+            }
+            int[] glow = png(mc, "glow_square", size, 16);
+            if (glow != null && size[0] == size[1] && size[0] > 2 * MinimapFrame.GLOW_SQUARE_BORDER) {
+                blitInto(p, glow, size[0], size[1], Sprites.GLOW_SQUARE_X, Sprites.GLOW_SQUARE_Y);
+                art.glowSquare = true;
+                art.glowSquareSide = size[0];
+            }
+        }
+        int[] clamp = png(mc, "clamp", size, Sprites.CLAMP_SIZE);
+        if (clamp != null && size[0] == Sprites.CLAMP_SIZE && size[1] == Sprites.CLAMP_SIZE) {
+            blitInto(p, clamp, size[0], size[1], Sprites.CLAMP_X, Sprites.CLAMP_Y);
+            art.clamp = true;
+        }
+        int[] prism = png(mc, "north_prism", size, Sprites.PRISM_SIZE);
+        if (prism != null && size[0] == Sprites.PRISM_SIZE && size[1] == Sprites.PRISM_SIZE) {
+            blitInto(p, prism, size[0], size[1], Sprites.PRISM_X, Sprites.PRISM_Y);
+            art.prism = true;
+        }
     }
 
     /** The procedural sprite sheet with Fable's player arrow composited in when the texture is present. */
@@ -673,10 +777,10 @@ public final class MinimapHud {
         }
         var s = FRAME.surface;
         var b = FRAME.overlay;
-        int x0 = LAYOUT.left - LAYOUT.frame - 4;
-        int y0 = LAYOUT.top - LAYOUT.frame - 4;
-        int x1 = LAYOUT.right() + LAYOUT.frame + 4;
-        int y1 = LAYOUT.bottom() + LAYOUT.frame + 4;
+        int x0 = LAYOUT.left - LAYOUT.frame - LAYOUT.outset - 4;
+        int y0 = LAYOUT.top - LAYOUT.frame - LAYOUT.outset - 4;
+        int x1 = LAYOUT.right() + LAYOUT.frame + LAYOUT.outset + 4;
+        int y1 = LAYOUT.bottom() + LAYOUT.frame + LAYOUT.outset + 4;
         SURFACE.set(g.pose(), s.xy, s.uv, null, surfaceColour, s.quads, x0, y0, x1, y1);
         OVERLAY.set(g.pose(), b.xy, b.uv, b.colour, -1, b.quads, x0, y0, x1, y1);
         //? if >=26.1 {
@@ -715,6 +819,38 @@ public final class MinimapHud {
         }
         float[] uv = FRAME.surface.uv;
         g.blit(tex.id, LAYOUT.left, LAYOUT.top, LAYOUT.right(), LAYOUT.bottom(), uv[0], uv[4], uv[1], uv[5]);
+        // the frame's static art, so the border is complete here too (no tint: the conduit and lights are left out)
+        MinimapFrame.FrameArt art = FRAME.art;
+        if (art.square && LAYOUT.frame > 0) {
+            int fw = LAYOUT.frame;
+            int sb = art.squareBorder;
+            int ss = art.squareSide;
+            int bx0 = LAYOUT.left - fw;
+            int by0 = LAYOUT.top - fw;
+            int bx1 = LAYOUT.right() + fw;
+            int by1 = LAYOUT.bottom() + fw;
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) {
+                    if (i == 1 && j == 1) {
+                        continue;
+                    }
+                    int px0 = i == 0 ? bx0 : i == 1 ? bx0 + sb : bx1 - sb;
+                    int px1 = i == 0 ? bx0 + sb : i == 1 ? bx1 - sb : bx1;
+                    int py0 = j == 0 ? by0 : j == 1 ? by0 + sb : by1 - sb;
+                    int py1 = j == 0 ? by0 + sb : j == 1 ? by1 - sb : by1;
+                    int tu0 = i == 0 ? 0 : i == 1 ? sb : ss - sb;
+                    int tu1 = i == 0 ? sb : i == 1 ? ss - sb : ss;
+                    int tv0 = j == 0 ? 0 : j == 1 ? sb : ss - sb;
+                    int tv1 = j == 0 ? sb : j == 1 ? ss - sb : ss;
+                    float n = za.co.neroland.neromaps.engine.Sprites.SIZE;
+                    g.blit(spr.id, px0, py0, px1, py1,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_X + tu0) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_X + tu1) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_Y + tv0) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_Y + tv1) / n);
+                }
+            }
+        }
         // the player arrow is never left out, even here: centred, turning with the player, on top of the map
         if (mc.player != null) {
             g.pose().pushMatrix();

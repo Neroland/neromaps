@@ -18,6 +18,21 @@ public final class Sprites {
     public static final int BEZEL_Y = 32;
     public static final int TICKS_X = 176;
     public static final int TICKS_Y = 32;
+    /**
+     * The Neroland frame's art: the round bezel goes in the bezel slot and its glow ring in the tick slot (the Neroland
+     * frame has no tick ring); the square glow nine-slice, the docking clamp and the north prism sit in the top row.
+     */
+    public static final int GLOW_ROUND_X = TICKS_X;
+    public static final int GLOW_ROUND_Y = TICKS_Y;
+    public static final int GLOW_SQUARE_X = 96;
+    public static final int GLOW_SQUARE_Y = 0;
+    public static final int CLAMP_X = 112;
+    public static final int CLAMP_Y = 0;
+    public static final int PRISM_X = 120;
+    public static final int PRISM_Y = 0;
+    /** Side of the clamp and prism sprites, in texels. */
+    public static final int CLAMP_SIZE = 7;
+    public static final int PRISM_SIZE = 7;
     /** Solid white texel centre (frame geometry is tinted by vertex colour). */
     public static final float WHITE_U0 = 1f / SIZE;
     public static final float WHITE_V0 = 1f / SIZE;

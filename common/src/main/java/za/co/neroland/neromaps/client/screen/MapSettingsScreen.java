@@ -216,15 +216,22 @@ public final class MapSettingsScreen extends Screen {
                 v -> Component.literal(v >= 0 ? (int) Math.pow(2, v) + " px/b" : "1/" + (int) Math.pow(2, -v)));
         slider(p + "opacity", 0.3, 1.0, 0.05, () -> (double) s().opacity, v -> s().opacity = (float) (double) v,
                 v -> Component.literal(Math.round(v * 100) + " %"));
-        cycle(p + "border", MinimapSettings.Border.values(), () -> s().border, v -> s().border = v);
         toggle(p + "rotation", () -> s().rotate, v -> s().rotate = v, null);
         cycle(p + "anchor", MinimapSettings.Anchor.values(), () -> s().anchor, v -> s().anchor = v);
         slider(p + "margin", 0, 16, 1, () -> (double) s().margin, v -> s().margin = (int) Math.round(v),
                 v -> Component.literal(Integer.toString((int) Math.round(v))));
     }
 
+    /**
+     * The map's look: the border and the Neroland frame's two switches sit here beside the map style (the Minimap tab
+     * had run out of rows). The border keeps its {@code settings.minimap.} lang keys.
+     */
     private void styleTab() {
         String p = "gui.neromaps.settings.style.";
+        cycle("gui.neromaps.settings.minimap.border", MinimapSettings.Border.values(), () -> s().border,
+                v -> s().border = v);
+        toggle(p + "frame_glow", () -> s().frameGlow, v -> s().frameGlow = v, null);
+        toggle(p + "frame_reactions", () -> s().frameReactions, v -> s().frameReactions = v, null);
         cycle(p + "style", MapStyle.values(), () -> s().style, v -> s().style = v);
         toggle(p + "night", () -> s().nightDarkening, v -> s().nightDarkening = v, null);
         toggle(p + "grid", () -> s().grid, v -> s().grid = v, PolicySnapshot.Feature.OVERLAYS);

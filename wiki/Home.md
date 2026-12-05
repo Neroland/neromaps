@@ -22,6 +22,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 - [Minimap](Minimap)
 - [World Map](World-Map)
 - [Customising](Customising): every setting and preset
+- [Neroland Frame](Neroland-Frame): the minimap's border, and what its colours and lights mean
 - [Waypoints](Waypoints)
 - [Map Ink](Map-Ink): draw lines, areas and notes on your map
 - [Time-Lapse](Time-Lapse): see the land as it looked on an earlier day

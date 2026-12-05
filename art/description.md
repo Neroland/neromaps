@@ -38,6 +38,7 @@ Built on **Neroland Core**, the only mod it requires. Every other Nero mod is op
 13. **Instrument Maps and the Star Chart.** Fields such as radiation or ore richness as a heat map (measure them with the **Survey Kit**), and a chart of your system's stars, planets, moons and stations.
 14. **Charts, Planet Globe and Floor Plans.** Small maps to hand over (or join from chart fragments in loot), a desk globe of a world you have explored, charts pinned to a wall map, and the floor you are on inside a mapped building.
 15. **Survey Office.** A map room that NeroColonies colonies can build.
+16. **The Neroland frame.** A new minimap border: a hull bezel with a plasma conduit, docking clamps with breathing lights and a soft glow, which turns amber or red with your Lifeline and purple indoors. The world map and the Star Chart wear it too, and it stands still with reduce motion on.
 
 Default keys: **M** world map, **Y** toggle minimap, **=** and **-** zoom, **U** new waypoint here. All rebindable.
 

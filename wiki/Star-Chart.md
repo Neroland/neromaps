@@ -26,6 +26,9 @@ The **World map** button, or the world map key, goes back to the map.
   amber dashes that pulse slowly when stalled (as on [Flow Lines](Flow-Lines)).
 - Hover a body for its name, its kind, and whether you have visited it.
 
+The chart wears the [Neroland frame](Neroland-Frame): a bezel with corner clamps, a conduit along the top edge and a
+title plate under the world-map button.
+
 The layout is the same every time you open the chart. Bodies drift slowly around their rings; **Map animations** off
 or **Reduce motion** on keeps them still.
 

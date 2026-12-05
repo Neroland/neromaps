@@ -17,7 +17,7 @@ give it a free position. It always keeps a small margin from the edge of the scr
 | Size | 48 to 192 GUI pixels | 96 |
 | Zoom | 0.25 to 8 pixels per block (`=` and `-` keys) | 1 |
 | Opacity | 20 % to 100 % | 100 % |
-| Border | Nero (steel bezel), minimal, none | Nero |
+| Border | Neroland (see [Neroland Frame](Neroland-Frame)), Classic (steel bezel), minimal, none | Neroland |
 | Rotation | north-locked, or rotating with your view | north-locked |
 | Style | Day / Night, Biome, Height-shaded, Flat, High contrast | Day / Night |
 | Grid and chunk borders | on / off | off |

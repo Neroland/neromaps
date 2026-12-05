@@ -81,6 +81,8 @@ public final class ClientExtras {
     private @Nullable Payloads.CardAnswer card;
     private @Nullable Payloads.CardResult cardResult;
     private int version;
+    /** Counts every new alert or ping (not a repeat of one still held); frames compare it to ripple once per arrival. */
+    private int arrivals;
     /** Bumped only when alerts, pings or the card change (screens that show only those compare this). */
     private int alertsVersion;
     /** Earliest expiry among the held alerts, so {@link #expire} is a compare on most frames. */
@@ -198,8 +200,11 @@ public final class ClientExtras {
             Alert a = new Alert(p, nowMillis + lifetimeMillis(p.ttlSeconds()));
             alerts.put(p.key(), a);
             nextExpiry = Math.min(nextExpiry, a.expiresAt());
-            if (old == null && !a.ownPing()) {
-                soundPending = true; // a player's own ping makes no sound
+            if (old == null) {
+                arrivals++; // the Neroland frame's ripple: every new alert or ping, the player's own included
+                if (!a.ownPing()) {
+                    soundPending = true; // a player's own ping makes no sound
+                }
             }
             while (alerts.size() > MAX_ALERTS) {
                 alerts.remove(alerts.keySet().iterator().next());
@@ -207,6 +212,11 @@ public final class ClientExtras {
         }
         version++;
         alertsVersion++;
+    }
+
+    /** How many new alerts and pings have arrived so far (a counter; compare it, never read it as a count held). */
+    public int arrivals() {
+        return arrivals;
     }
 
     public void cardAnswer(Payloads.CardAnswer p) {

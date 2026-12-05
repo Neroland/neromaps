@@ -91,6 +91,83 @@ def round_frames():
         save(mask, f"gui/minimap/mask_round_{D}.png", f"Alpha mask (white disc) for the {D} px round map")
 
 
+GLOW_ALPHA = (0x70, 0x40, 0x18)   # the Neroland glow, counted outwards from the bezel
+
+
+def neroland_frames():
+    """The Neroland frame: 4 px hull bezel (starsteel lip, surface body, void groove), the glow, a clamp, the prism."""
+    for D in (64, 96, 128, 160):
+        S = D + 8
+        c = (S - 1) / 2.0
+        R = D / 2.0 + 4
+        im = new(S, S)
+        for y in range(S):
+            for x in range(S):
+                dx, dy = x - c, y - c
+                r = math.hypot(dx, dy)
+                band = R - r            # 0..1 lip, 1..3 body, 3..4 groove, >4 map
+                if band < 0 or band >= 4:
+                    continue
+                b = int(band)
+                tl = (-dx - dy) / (r + 1e-9) > 0.9
+                name = ('NL_STARSTEEL_LT' if tl else 'NL_STARSTEEL', 'NL_SURFACE', 'NL_SURFACE', 'NL_VOID')[b]
+                im.putpixel((x, y), col(name))
+        save(im, f"gui/minimap/frame_round_neroland_{D}.png",
+             f"Neroland round hull bezel for a {D} px map; draw at map origin -4,-4")
+        G = D + 14
+        gc = (G - 1) / 2.0
+        glow = new(G, G)
+        for y in range(G):
+            for x in range(G):
+                k = int(math.hypot(x - gc, y - gc) - R)
+                if 0 <= k < 3:
+                    glow.putpixel((x, y), (255, 255, 255, GLOW_ALPHA[k]))
+        save(glow, f"gui/minimap/glow_round_{D}.png",
+             f"Neroland glow ring (white, tinted) for a {D} px map; draw at map origin -7,-7")
+    sq = new(24, 24)
+    frame(sq, 0, 0, 23, 23, 'NL_STARSTEEL')
+    rect(sq, 0, 0, 23, 0, 'NL_STARSTEEL_LT')
+    rect(sq, 0, 0, 0, 23, 'NL_STARSTEEL_LT')
+    frame(sq, 1, 1, 22, 22, 'NL_SURFACE')
+    frame(sq, 2, 2, 21, 21, 'NL_SURFACE')
+    frame(sq, 3, 3, 20, 20, 'NL_VOID')
+    save(sq, "gui/minimap/frame_square_neroland.png", "Neroland square hull bezel, nine-slice border 4")
+    gs = new(16, 16)
+    for y in range(16):
+        for x in range(16):
+            # pixels beyond the bezel's outer edge (the bezel spans 3..12 here), round at the corners
+            ex = max(0, 3 - x, x - 12)
+            ey = max(0, 3 - y, y - 12)
+            if ex == 0 and ey == 0:
+                continue
+            k = (math.ceil(math.hypot(ex, ey) - 1e-9) if ex and ey else max(ex, ey)) - 1
+            if 0 <= k < 3:
+                gs.putpixel((x, y), (255, 255, 255, GLOW_ALPHA[k]))
+    save(gs, "gui/minimap/glow_square.png", "Neroland square glow (white, tinted), nine-slice border 7; the outer 3 px glow")
+    key = {'.': CLEAR, 'h': 'NL_TEAL_LT', 'n': 'NL_NERO_ALLOY', 'd': 'NL_TEAL_DK', 'L': 'NL_CORE'}
+    clamp = ascii_img("""
+hhhhhhd
+hLnnnnd
+hnd....
+hn.....
+hn.....
+hn.....
+dd.....
+""", key=key)
+    save(clamp, "gui/minimap/clamp.png", "Neroland docking clamp 7x7, north-west way round; the light sits at 1,1")
+    key = {'.': CLEAR, 'v': 'NL_VOID', 'l': 'NL_GOLD_LT', 'g': 'NL_GOLD', 'k': 'NL_GOLD_DK'}
+    prism = ascii_img("""
+...v...
+..vlv..
+.vllgv.
+vllggkv
+.vgkkv.
+..vkv..
+...v...
+""", key=key)
+    save(prism, "gui/minimap/north_prism.png", "Neroland north prism 7x7, centred on the bezel; turns with a rotating map")
+
+
 def small_sprites():
     im = new(9, 9)
     rect(im, 0, 0, 8, 8, 'G_DARK')
@@ -599,6 +676,7 @@ def atlas_screen():
 def run():
     square_frames()
     round_frames()
+    neroland_frames()
     small_sprites()
     fog()
     beams()

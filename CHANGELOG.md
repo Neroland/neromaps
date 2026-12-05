@@ -4,7 +4,7 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-05
 
 ### Added
 
@@ -140,9 +140,25 @@ All notable changes to NeroMaps are documented here. The format follows
   unchanged. The app screens that use the new sections come in a separate NeroLink app release.
 - `/neromaps gallery` and `/neromaps gallery clear` (operators in creative): a labelled showroom of every NeroMaps block
   and item beside you, which writes nothing to the player store.
+- The Neroland frame, the new default minimap border: a 4 px hull bezel (starsteel lip, dark body, void groove) with a
+  plasma conduit in its groove, a pulse running clockwise round it every 6 seconds, a gold north prism and starsteel
+  E, S and W ticks that turn with a rotating map, four docking clamps whose lights breathe in turn, and a soft glow
+  outside it. It draws itself in clockwise when the minimap appears. It reacts to the map's state: amber with a
+  Lifeline warning, red with a faster pulse past the point of no return, void purple indoors on a floor plan, a short
+  white ripple when an alert or ping arrives, and the clamp nearest an alert off the map holds that alert's colour.
+  State changes fade over 0.3 seconds; nothing flashes faster than 3 times a second, and with **Map animations** off
+  (or **Reduce motion** on) the frame stands still. Round and square maps, every size, rotating or not.
+- The world map and the Star Chart wear the same frame: a bezel round the view with corner clamps, a conduit pulse
+  along the top edge and a "NEROMAPS" title plate with the dimension or chart name. The world map's side panels get the
+  frame's edge and header lines. No control moves.
+- Settings **Frame glow** and **Frame reactions** (both on) on the **Style** tab, beside **Border**, which moved there
+  from the Minimap tab. Both are part of map presets. The settings preview shows the border as you pick it.
 
 ### Changed
 
+- The old Nero border is now called **Classic**. A settings file whose border was still the one an untouched built-in
+  preset (Compact, Explorer or Builder) set moves to the Neroland frame; a border picked by hand is kept. The Compact,
+  Explorer and Builder presets now use the Neroland frame. High contrast still draws its plain white rule.
 - Requires Neroland Core 1.27.0. The NeoForge (1.21.1, 26.1.2, 26.2, 26.3), Forge 26.3 and Fabric API (1.20.1,
   1.21.1, 1.21.11, 26.1.2, 26.2, 26.3) pins follow Core's.
 - Network protocol 2. A NeroMaps 1.0 client announces itself after the server's hello; older clients keep getting the

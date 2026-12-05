@@ -6,6 +6,8 @@ client and server must run matching NeroMaps versions.
 
 ## On the map
 
+- [Neroland Frame](Neroland-Frame): a new minimap border with a plasma conduit, docking clamps and a glow, which
+  turns amber, red or purple with your Lifeline and floor plans. The world map and the Star Chart wear it too.
 - [Map Ink](Map-Ink): draw lines, areas and notes on sheets, share a sheet read-only, print it on a wall map.
 - [Time-Lapse](Time-Lapse): a slider on the world map to see your ground as it looked on an earlier day.
 - [Flow Lines](Flow-Lines): ducts, beams and routes from other mods, with moving dashes while something flows.

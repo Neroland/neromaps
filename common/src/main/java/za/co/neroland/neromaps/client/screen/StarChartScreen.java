@@ -147,6 +147,19 @@ public final class StarChartScreen extends Screen {
     }
 
     private void draw(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        drawChart(g, mouseX, mouseY);
+        // the Neroland frame, as on the world map: bezel, clamps, the conduit along the top, the title plate
+        boolean animate = ClientMap.SETTINGS.animations();
+        za.co.neroland.neromaps.client.NeroChrome.bezel(g, 0, 0, width, height);
+        za.co.neroland.neromaps.client.NeroChrome.conduitTop(g, 4, width - 4, 3, FlowGeometry.seconds(System.nanoTime()),
+                animate, 0);
+        za.co.neroland.neromaps.client.NeroChrome.clamps(g, 0, 0, width, height,
+                za.co.neroland.neromaps.engine.NeroPalette.CORE);
+        za.co.neroland.neromaps.client.NeroChrome.titlePlate(g, font, 4, 28,
+                Component.translatable("gui.neromaps.frame.title").getString(), title.getString());
+    }
+
+    private void drawChart(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         g.fill(0, 0, width, height, MapPalette.VOID);
         relayout();
         StarChartLayout l = layout;

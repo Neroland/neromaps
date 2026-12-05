@@ -154,4 +154,61 @@ class MinimapSettingsTest {
         s.load(f);
         assertTrue(s.fieldOpacity <= 1f && s.fieldOpacity >= 0.1f);
     }
+
+    @Test
+    void theNerolandFrameIsTheDefaultAndItsTogglesRoundTrip(@TempDir Path dir) throws IOException {
+        MinimapSettings fresh = new MinimapSettings();
+        assertEquals(MinimapSettings.Border.NEROLAND, fresh.border);
+        assertTrue(fresh.frameGlow);
+        assertTrue(fresh.frameReactions);
+        for (String p : new String[] {"compact", "explorer", "builder"}) {
+            MinimapSettings s = new MinimapSettings();
+            MapPresets.applyBuiltIn(p, s);
+            assertEquals(MinimapSettings.Border.NEROLAND, s.border, p);
+        }
+        MinimapSettings s = new MinimapSettings();
+        s.frameGlow = false;
+        s.frameReactions = false;
+        s.border = MinimapSettings.Border.NERO;
+        s.preset = "";
+        Path f = dir.resolve("neromaps-client.properties");
+        s.save(f);
+        MinimapSettings back = new MinimapSettings();
+        back.load(f);
+        assertFalse(back.frameGlow);
+        assertFalse(back.frameReactions);
+        assertEquals(MinimapSettings.Border.NERO, back.border, "Classic chosen by hand stays Classic");
+        assertTrue(MapPresets.KEYS.contains("frameGlow"));
+        assertTrue(MapPresets.KEYS.contains("frameReactions"));
+    }
+
+    @Test
+    void anUntouchedPresetsClassicBorderBecomesTheNerolandFrame(@TempDir Path dir) throws IOException {
+        Path f = dir.resolve("neromaps-client.properties");
+        Files.writeString(f, "settingsVersion=2\npreset=explorer\nborder=NERO\n", StandardCharsets.UTF_8);
+        MinimapSettings s = new MinimapSettings();
+        s.load(f);
+        assertEquals(MinimapSettings.Border.NEROLAND, s.border);
+        Files.writeString(f, "settingsVersion=2\npreset=compact\nborder=NERO\n", StandardCharsets.UTF_8);
+        MinimapSettings c = new MinimapSettings();
+        c.load(f);
+        assertEquals(MinimapSettings.Border.NEROLAND, c.border);
+    }
+
+    @Test
+    void aBorderChosenByHandIsKept(@TempDir Path dir) throws IOException {
+        Path f = dir.resolve("neromaps-client.properties");
+        Files.writeString(f, "settingsVersion=2\npreset=\nborder=NERO\n", StandardCharsets.UTF_8);
+        MinimapSettings custom = new MinimapSettings();
+        custom.load(f);
+        assertEquals(MinimapSettings.Border.NERO, custom.border, "a hand-picked Classic border");
+        Files.writeString(f, "settingsVersion=2\npreset=explorer\nborder=MINIMAL\n", StandardCharsets.UTF_8);
+        MinimapSettings minimal = new MinimapSettings();
+        minimal.load(f);
+        assertEquals(MinimapSettings.Border.MINIMAL, minimal.border);
+        Files.writeString(f, "settingsVersion=3\npreset=explorer\nborder=NERO\n", StandardCharsets.UTF_8);
+        MinimapSettings current = new MinimapSettings();
+        current.load(f);
+        assertEquals(MinimapSettings.Border.NERO, current.border, "a current file is never migrated");
+    }
 }

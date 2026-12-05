@@ -43,7 +43,8 @@ public final class MapPresets {
      * selected field (a field id belongs to one server).
      */
     public static final Set<String> KEYS = Set.of("enabled", "shape", "anchor", "freeX", "freeY", "margin", "size",
-            "zoom", "opacity", "border", "rotate", "style", "highContrast", "grid", "chunkBorders", "caveMode",
+            "zoom", "opacity", "border", "frameGlow", "frameReactions", "rotate", "style", "highContrast", "grid",
+            "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
             "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
             "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
@@ -64,7 +65,7 @@ public final class MapPresets {
                 s.size = 64;
                 s.rotate = true;
                 s.style = MapStyle.DAY_NIGHT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, false, false, false);
                 s.waypointsOnMinimap = true;
@@ -78,7 +79,7 @@ public final class MapPresets {
                 s.size = 96;
                 s.rotate = false;
                 s.style = MapStyle.DAY_NIGHT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, true, false, true);
                 s.showTime = true;
@@ -95,7 +96,7 @@ public final class MapPresets {
                 s.size = 128;
                 s.rotate = false;
                 s.style = MapStyle.FLAT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, true, true, false);
                 s.showLight = true;

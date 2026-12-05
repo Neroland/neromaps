@@ -15,11 +15,30 @@ import za.co.neroland.neromaps.settings.MinimapSettings.Border;
 public final class MinimapFrame {
 
     public static final int MARKER_CAPACITY = 256;
-    public static final int OVERLAY_CAPACITY = 2048;
+    /**
+     * Quads the frame takes at most, whatever the border: the Neroland frame drawn without its art on a round map
+     * (two bezel rings, the conduit and every fitting). Every other border and the art path take less. The frame is
+     * drawn first, so this is added to the overlay on top of {@link #CONTENT_CAPACITY}: the frame never takes room the
+     * reservations below hold for the content.
+     */
+    public static final int FRAME_RESERVE = 2 * MinimapGeometry.SEGMENTS + NeroFrame.SEGMENTS
+            + NeroFrame.FITTING_QUADS;
+    /** The overlay's room for everything but the frame (field, plan, lines, ink, Lifeline, markers, alerts, arrow). */
+    public static final int CONTENT_CAPACITY = 2048;
+    public static final int OVERLAY_CAPACITY = CONTENT_CAPACITY + FRAME_RESERVE;
     /** Quads kept free for the Lifeline (ring and safe-point mark) whatever the lines and ink take. */
     static final int LIFELINE_RESERVE = RangeGeometry.RING_SEGMENTS + 2;
 
     public final MinimapGeometry surface = new MinimapGeometry();
+    /** The Neroland frame's animation this frame; the HUD updates it before {@link #update}. */
+    public final NeroFrame nero = new NeroFrame();
+    /**
+     * Neroland frame reactions: with this on, the clamp nearest an alert shown on the rim holds its light in the alert's
+     * colour. The HUD sets it from the frame-reactions setting.
+     */
+    public boolean reactions = true;
+    private final int[] clampHold = new int[NeroFrame.CLAMPS];
+    private final float[] rimPoint = new float[4];
     public final QuadBatch overlay = new QuadBatch(OVERLAY_CAPACITY);
 
     private final double[] markerX = new double[MARKER_CAPACITY];
@@ -428,12 +447,28 @@ public final class MinimapFrame {
         public boolean ticks;
         /** The 9 x 9 north tab. */
         public boolean north;
+        /** The Neroland frame's art was asked for (the bezel art above is the Neroland bezel). */
+        public boolean neroland;
+        /** Neroland round glow ring present: image side (map size + 14). */
+        public boolean glowRound;
+        public int glowRoundSide;
+        /** Neroland square glow nine-slice present: image side; its border is {@link #GLOW_SQUARE_BORDER}. */
+        public boolean glowSquare;
+        public int glowSquareSide;
+        /** Neroland docking clamp (7 x 7, north-west way round) and north prism (7 x 7) present. */
+        public boolean clamp;
+        public boolean prism;
 
         public void clear() {
             square = false;
             round = false;
             ticks = false;
             north = false;
+            neroland = false;
+            glowRound = false;
+            glowSquare = false;
+            clamp = false;
+            prism = false;
         }
     }
 
@@ -453,12 +488,30 @@ public final class MinimapFrame {
         return best;
     }
 
+    /** Nine-slice border of the Neroland square glow: the 4 px bezel it sits around plus its own 3 px. */
+    public static final int GLOW_SQUARE_BORDER = NeroFrame.BEZEL + NeroFrame.GLOW;
+
     /** Frame thickness for a border style. */
     public static int frameWidth(Border border, boolean highContrast) {
         if (highContrast) {
             return 2;
         }
-        return border == Border.NERO ? 3 : border == Border.MINIMAL ? 2 : 0;
+        return switch (border) {
+            case NEROLAND -> NeroFrame.BEZEL;
+            case NERO -> 3;
+            case MINIMAL -> 2;
+            default -> 0;
+        };
+    }
+
+    /** Decoration outside the frame for a border style: the Neroland frame's glow, clamps and prism. */
+    public static int frameOutset(Border border, boolean highContrast) {
+        return !highContrast && border == Border.NEROLAND ? NeroFrame.GLOW : 0;
+    }
+
+    /** True when the Neroland frame draws for this border (high contrast always overrides it). */
+    public static boolean neroland(Border border, boolean highContrast) {
+        return !highContrast && border == Border.NEROLAND;
     }
 
     /**
@@ -485,7 +538,10 @@ public final class MinimapFrame {
 
         QuadBatch b = overlay;
         b.clear();
-        if (!artFrame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos)) {
+        if (neroland(border, highContrast)) {
+            holds(round, radius, px, pz, zoom, sin, cos);
+            neroland(b, round, cx, cy, radius, sin, cos);
+        } else if (!artFrame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos)) {
             frame(b, round, cx, cy, radius, l.frame, border, highContrast, sin, cos);
         }
         // layer lines under the ink, leaving room for the Lifeline, every marker and the arrow
@@ -801,6 +857,264 @@ public final class MinimapFrame {
             tab(b, cx + nx * (d + 2.5f), cy + ny * (d + 2.5f));
         }
         return true;
+    }
+
+    // --- the Neroland frame ----------------------------------------------------------------------------------------
+
+    /**
+     * Which clamp lights are held in an alert's colour: for each alert drawn as an arrow on the rim (off the map), the
+     * clamp nearest its direction, newest alert first. None with reactions off.
+     */
+    private void holds(boolean round, float radius, double px, double pz, float zoom, float sin, float cos) {
+        int[] hold = clampHold;
+        for (int k = 0; k < hold.length; k++) {
+            hold[k] = 0;
+        }
+        if (!reactions) {
+            return;
+        }
+        float[] m = alertOut;
+        for (int i = 0; i < alerts; i++) {
+            float dx = (float) (alertX[i] - px) * zoom;
+            float dz = (float) (alertZ[i] - pz) * zoom;
+            float sx = dx * cos + dz * sin;
+            float sy = -dx * sin + dz * cos;
+            if (AlertGeometry.minimapMark(sx, sy, radius - 5f, round, m) != AlertGeometry.MARK_INSIDE) {
+                int k = NeroFrame.nearestClamp(sx, sy);
+                if (hold[k] == 0) {
+                    hold[k] = alertColour[i] | 0xFF000000;
+                }
+            }
+        }
+    }
+
+    /** The clamp light held this frame (ARGB, 0 = none); for tests. */
+    int clampHold(int clamp) {
+        return clampHold[clamp];
+    }
+
+    /**
+     * The Neroland frame, inside-out: the outer glow, the hull bezel (drawn in clockwise from north during the boot
+     * sweep), the plasma conduit in the bezel's groove, the north prism and the E, S, W ticks (turning with a rotating
+     * map), and the four docking clamps with their lights. Colours come from {@link #nero}. Without its art the bezel
+     * falls back to two plain rings and the clamps and prism to solid shapes; at most {@link #FRAME_RESERVE} quads.
+     */
+    private void neroland(QuadBatch b, boolean round, float cx, float cy, float r, float sin, float cos) {
+        FrameArt a = art;
+        NeroFrame n = nero;
+        float sweep = n.sweep;
+        boolean bezelArt = round ? a.round && a.neroland : a.square && a.neroland;
+        int bz = NeroFrame.BEZEL;
+        int outer = bz + NeroFrame.GLOW;
+        // 1. the glow (part of the art set: none without the bezel art)
+        if (bezelArt && (n.glow >>> 24) != 0) {
+            if (round && a.glowRound) {
+                float h = r + outer;
+                b.rect(cx - h, cy - h, cx + h, cy + h, u(Sprites.GLOW_ROUND_X), u(Sprites.GLOW_ROUND_Y),
+                        u(Sprites.GLOW_ROUND_X + a.glowRoundSide), u(Sprites.GLOW_ROUND_Y + a.glowRoundSide), n.glow);
+            } else if (!round && a.glowSquare) {
+                nineSlice(b, cx - r - outer, cy - r - outer, cx + r + outer, cy + r + outer, Sprites.GLOW_SQUARE_X,
+                        Sprites.GLOW_SQUARE_Y, a.glowSquareSide, GLOW_SQUARE_BORDER, n.glow, 1f, cx, cy);
+            }
+        }
+        // 2. the hull bezel
+        if (bezelArt) {
+            if (round) {
+                bezelRound(b, cx, cy, r, a.roundSide, sweep);
+            } else {
+                nineSlice(b, cx - r - bz, cy - r - bz, cx + r + bz, cy + r + bz, Sprites.SQUARE_X, Sprites.SQUARE_Y,
+                        a.squareSide, a.squareBorder, 0xFFFFFFFF, sweep, cx, cy);
+            }
+        } else if (round) {
+            ring(b, cx, cy, r, r + bz - 1, NeroPalette.SURFACE);
+            ring(b, cx, cy, r + bz - 1, r + bz, NeroPalette.STARSTEEL);
+        } else {
+            box(b, cx - r, cy - r, cx + r, cy + r, bz - 1, NeroPalette.SURFACE);
+            box(b, cx - r - bz + 1, cy - r - bz + 1, cx + r + bz - 1, cy + r + bz - 1, 1, NeroPalette.STARSTEEL);
+        }
+        // 3. the plasma conduit, in the groove half a pixel outside the map
+        conduit(b, round, cx, cy, r + 0.5f);
+        // 4. the cardinal fittings, on the middle of the bezel; north turns with a rotating map
+        float nx = -sin;
+        float ny = -cos;
+        float mid = r + bz * 0.5f;
+        rim(round, mid, nx, ny);
+        float x = cx + rimPoint[0];
+        float y = cy + rimPoint[1];
+        if (NeroFrame.angleT(rimPoint[0], rimPoint[1]) <= sweep) {
+            if (a.prism) {
+                float h = Sprites.PRISM_SIZE * 0.5f;
+                b.rect(x - h, y - h, x + h, y + h, u(Sprites.PRISM_X), u(Sprites.PRISM_Y),
+                        u(Sprites.PRISM_X + Sprites.PRISM_SIZE), u(Sprites.PRISM_Y + Sprites.PRISM_SIZE), 0xFFFFFFFF);
+            } else {
+                float d = 0.70710677f;
+                b.rotated(x, y, 4f, 4f, d, d, Sprites.WHITE_U0, Sprites.WHITE_V0, Sprites.WHITE_U1, Sprites.WHITE_V1,
+                        NeroPalette.GOLD);
+            }
+        }
+        // east, south, west: a 3 px starsteel tick across the bezel, along the radius
+        for (int k = 1; k < 4; k++) {
+            float dx = k == 1 ? -ny : k == 2 ? -nx : ny;
+            float dy = k == 1 ? nx : k == 2 ? -ny : -nx;
+            rim(round, mid, dx, dy);
+            if (NeroFrame.angleT(rimPoint[0], rimPoint[1]) > sweep) {
+                continue;
+            }
+            b.rotated(cx + rimPoint[0], cy + rimPoint[1], 1f, 3f, dx, -dy, Sprites.WHITE_U0, Sprites.WHITE_V0,
+                    Sprites.WHITE_U1, Sprites.WHITE_V1, NeroPalette.STARSTEEL);
+        }
+        // 5. the docking clamps: diagonals of a round map, the corners of a square one; their lights on top
+        float reach = r + bz - 0.5f; // the centre of the bezel's outer pixel
+        float diag = round ? reach * 0.70710677f : reach;
+        int arm = round ? 5 : Sprites.CLAMP_SIZE;
+        for (int k = 0; k < NeroFrame.CLAMPS; k++) {
+            int sx = k == NeroFrame.CLAMP_NE || k == NeroFrame.CLAMP_SE ? 1 : -1;
+            int sy = k == NeroFrame.CLAMP_SE || k == NeroFrame.CLAMP_SW ? 1 : -1;
+            if (NeroFrame.angleT(sx, sy) > sweep) {
+                continue;
+            }
+            float lx = cx + sx * diag;
+            float ly = cy + sy * diag;
+            // the sprite's light pixel (1, 1) sits on (lx, ly); the arms run back towards the map
+            float ax0 = sx < 0 ? lx - 1.5f : lx + 1.5f;
+            float ay0 = sy < 0 ? ly - 1.5f : ly + 1.5f;
+            float ax1 = ax0 - sx * arm;
+            float ay1 = ay0 - sy * arm;
+            if (a.clamp) {
+                float u0 = u(Sprites.CLAMP_X);
+                float u1 = u(Sprites.CLAMP_X + arm);
+                float v0 = u(Sprites.CLAMP_Y);
+                float v1 = u(Sprites.CLAMP_Y + arm);
+                // the sprite is drawn north-west way round: mirror it for the other corners
+                b.rect(Math.min(ax0, ax1), Math.min(ay0, ay1), Math.max(ax0, ax1), Math.max(ay0, ay1),
+                        sx < 0 ? u0 : u1, sy < 0 ? v0 : v1, sx < 0 ? u1 : u0, sy < 0 ? v1 : v0, 0xFFFFFFFF);
+            } else {
+                float t = 2f * -sx;
+                float w = 2f * -sy;
+                solid(b, Math.min(ax0, ax1), Math.min(ay0, ay0 + w), Math.max(ax0, ax1), Math.max(ay0, ay0 + w),
+                        NeroPalette.NERO_ALLOY);
+                solid(b, Math.min(ax0, ax0 + t), Math.min(ay0, ay1), Math.max(ax0, ax0 + t), Math.max(ay0, ay1),
+                        NeroPalette.NERO_ALLOY);
+            }
+            int light = clampHold[k] != 0 ? clampHold[k] : n.led[k];
+            if ((light >>> 24) != 0) {
+                solid(b, lx - 0.5f, ly - 0.5f, lx + 0.5f, ly + 0.5f, light);
+            }
+        }
+    }
+
+    /** A point on the rim of half-size {@code d} in the direction (dx, dy) (a unit vector), into {@link #rimPoint}. */
+    private void rim(boolean round, float d, float dx, float dy) {
+        float k = d;
+        if (!round) {
+            k = d / Math.max(1e-3f, Math.max(Math.abs(dx), Math.abs(dy)));
+        }
+        rimPoint[0] = dx * k;
+        rimPoint[1] = dy * k;
+    }
+
+    /**
+     * The round bezel: one quad once drawn in; during the boot sweep, the wedges clockwise from north that the sweep
+     * has passed, each textured straight from the bezel art (texture coordinates follow the screen position).
+     */
+    private static void bezelRound(QuadBatch b, float cx, float cy, float r, int side, float sweep) {
+        float h = r + NeroFrame.BEZEL;
+        float u0 = u(Sprites.BEZEL_X);
+        float v0 = u(Sprites.BEZEL_Y);
+        float k = side / (2f * h) / Sprites.SIZE;
+        float uc = u0 + side * 0.5f / Sprites.SIZE;
+        float vc = v0 + side * 0.5f / Sprites.SIZE;
+        if (sweep >= 1f) {
+            b.rect(cx - h, cy - h, cx + h, cy + h, u0, v0, u(Sprites.BEZEL_X + side), u(Sprites.BEZEL_Y + side),
+                    0xFFFFFFFF);
+            return;
+        }
+        float ri = r - 0.5f;
+        float ro = h / (float) Math.cos(Math.PI / NeroFrame.SEGMENTS) + 0.5f;
+        float[] ux = NeroFrame.UX;
+        float[] uy = NeroFrame.UY;
+        for (int i = 0; i < NeroFrame.SEGMENTS; i++) {
+            if ((i + 0.5f) / NeroFrame.SEGMENTS > sweep) {
+                break;
+            }
+            float ax = ux[i] * ri;
+            float ay = uy[i] * ri;
+            float bx = ux[i] * ro;
+            float by = uy[i] * ro;
+            float qx = ux[i + 1] * ro;
+            float qy = uy[i + 1] * ro;
+            float dx = ux[i + 1] * ri;
+            float dy = uy[i + 1] * ri;
+            b.quad(cx + ax, cy + ay, cx + bx, cy + by, cx + qx, cy + qy, cx + dx, cy + dy, uc + ax * k, vc + ay * k,
+                    uc + bx * k, vc + by * k, uc + qx * k, vc + qy * k, uc + dx * k, vc + dy * k, 0xFFFFFFFF);
+        }
+    }
+
+    /**
+     * A nine-slice around a square ({@code x0..x1}, {@code y0..y1} outer edge) from the art at {@code (sx, sy)},
+     * {@code side} texels with border {@code border}; the centre is the map and is left out. During the boot sweep
+     * only the pieces whose middle the sweep has passed (clockwise from north) are drawn.
+     */
+    private static void nineSlice(QuadBatch b, float x0, float y0, float x1, float y1, int sx, int sy, int side,
+            int border, int argb, float sweep, float cx, float cy) {
+        for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 3; i++) {
+                if (i == 1 && j == 1) {
+                    continue;
+                }
+                float px0 = i == 0 ? x0 : i == 1 ? x0 + border : x1 - border;
+                float px1 = i == 0 ? x0 + border : i == 1 ? x1 - border : x1;
+                float py0 = j == 0 ? y0 : j == 1 ? y0 + border : y1 - border;
+                float py1 = j == 0 ? y0 + border : j == 1 ? y1 - border : y1;
+                if (sweep < 1f && NeroFrame.angleT((px0 + px1) * 0.5f - cx, (py0 + py1) * 0.5f - cy) > sweep) {
+                    continue;
+                }
+                int tu0 = i == 0 ? 0 : i == 1 ? border : side - border;
+                int tu1 = i == 0 ? border : i == 1 ? side - border : side;
+                int tv0 = j == 0 ? 0 : j == 1 ? border : side - border;
+                int tv1 = j == 0 ? border : j == 1 ? side - border : side;
+                b.rect(px0, py0, px1, py1, u(sx + tu0), u(sy + tv0), u(sx + tu1), u(sy + tv1), argb);
+            }
+        }
+    }
+
+    /** The conduit: {@link NeroFrame#SEGMENTS} 1 px pieces round the groove at half-size {@code h}, clockwise. */
+    private void conduit(QuadBatch b, boolean round, float cx, float cy, float h) {
+        int[] colour = nero.segment;
+        float[] p = rimPoint;
+        for (int i = 0; i < NeroFrame.SEGMENTS; i++) {
+            int argb = colour[i];
+            if ((argb >>> 24) == 0) {
+                continue;
+            }
+            if (round) {
+                segment(b, cx + NeroFrame.UX[i] * h, cy + NeroFrame.UY[i] * h, cx + NeroFrame.UX[i + 1] * h,
+                        cy + NeroFrame.UY[i + 1] * h, 1f, argb);
+                continue;
+            }
+            NeroFrame.squarePoint(h, i / (float) NeroFrame.SEGMENTS, p, 0);
+            NeroFrame.squarePoint(h, (i + 1) / (float) NeroFrame.SEGMENTS, p, 2);
+            // a piece ending on a corner reaches over the corner pixel; the next piece starts just past it, so the
+            // translucent line never doubles up
+            if ((i + 1) % (NeroFrame.SEGMENTS / 4) == NeroFrame.SEGMENTS / 8) {
+                extend(p, 0, 2, 0.5f);
+            }
+            if (i % (NeroFrame.SEGMENTS / 4) == NeroFrame.SEGMENTS / 8) {
+                extend(p, 2, 0, -0.5f);
+            }
+            segment(b, cx + p[0], cy + p[1], cx + p[2], cy + p[3], 1f, argb);
+        }
+    }
+
+    /** Moves the point at {@code to} by {@code d} further away from the point at {@code from} (negative: closer). */
+    private static void extend(float[] p, int from, int to, float d) {
+        float dx = p[to] - p[from];
+        float dy = p[to + 1] - p[from + 1];
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len > 1e-4f) {
+            p[to] += dx / len * d;
+            p[to + 1] += dy / len * d;
+        }
     }
 
     private static void tab(QuadBatch b, float x, float y) {
