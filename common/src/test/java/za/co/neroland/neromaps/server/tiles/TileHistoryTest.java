@@ -141,7 +141,9 @@ class TileHistoryTest {
         assertFalse(fromIndex.rebuilt(), "a good index is trusted");
         assertEquals(2, fromIndex.snapshotCount());
         assertEquals(h.bytes(), fromIndex.bytes());
-        assertArrayEquals(version(2), fromIndex.asOf(NETHER, -5, 9, d0).bytes());
+        // a snapshot keeps the look being replaced (version 0), never the new one (live tile answers that)
+        assertArrayEquals(version(0), fromIndex.asOf(NETHER, -5, 9, d0).bytes());
+        assertArrayEquals(version(0), fromIndex.asOf(OW, 0, 0, d0).bytes());
 
         // the first change after a load deletes the index: it would no longer be true
         s.today += 7;
