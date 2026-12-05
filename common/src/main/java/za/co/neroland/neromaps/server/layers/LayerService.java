@@ -19,12 +19,14 @@ import net.minecraft.world.level.Level;
 
 import za.co.neroland.nerolandcore.map.MapArea;
 import za.co.neroland.nerolandcore.map.MapBounds;
+import za.co.neroland.nerolandcore.map.MapCard;
 import za.co.neroland.nerolandcore.map.MapDimensionBadge;
 import za.co.neroland.nerolandcore.map.MapEvents;
 import za.co.neroland.nerolandcore.map.MapLabel;
 import za.co.neroland.nerolandcore.map.MapLayerInfo;
 import za.co.neroland.nerolandcore.map.MapLayerProvider;
 import za.co.neroland.nerolandcore.map.MapLayerRegistry;
+import za.co.neroland.nerolandcore.map.MapLine;
 import za.co.neroland.nerolandcore.map.MapMarker;
 import za.co.neroland.nerolandcore.map.MapQueryResult;
 import za.co.neroland.nerolandcore.map.MapViewer;
@@ -47,6 +49,10 @@ import za.co.neroland.neromaps.server.MapServer;
  *   <li>Events are coalesced per layer and dimension and only mark viewers dirty; an event, its bounds or its timing
  *       never reaches a client.</li>
  *   <li>A layer whose mod is absent does not exist: the catalogue lists registered layers only.</li>
+ *   <li>Lines, height bands and card flags go only to a viewer whose client announced protocol 2
+ *       ({@link Payloads.ClientHello}); an older client gets the protocol-1 delta without lines.</li>
+ *   <li>A marker's {@link MapCard} stays here, beside the item last sent to that viewer: a card request is answered
+ *       only for a marker this viewer was sent with a card ({@link #card}).</li>
  * </ul>
  */
 public final class LayerService {
@@ -60,7 +66,11 @@ public final class LayerService {
 
     private static final class Viewer {
         String dimension = "";
+        /** The client's protocol: 1 until it sends {@link Payloads.ClientHello}. Memory only. */
+        int protocol = 1;
         final Map<String, Payloads.LayerItem> sent = new HashMap<>();
+        /** The card behind each marker last sent with the card flag, keyed like {@link #sent}. Never sent. */
+        Map<String, MapCard> cards = new HashMap<>();
         List<Payloads.DimensionBadge> badges = List.of();
         MapBounds view;
         String viewDimension = "";
@@ -119,11 +129,58 @@ public final class LayerService {
         VIEWERS.remove(id);
     }
 
+    /**
+     * The client announced its protocol ({@link Payloads.ClientHello}). Its layer state starts again in the form it
+     * understands; protocols above {@link Payloads.Hello#PROTOCOL} are treated as this server's own.
+     */
+    public static void clientHello(ServerPlayer p, int protocol) {
+        Viewer v = VIEWERS.get(p.getUUID());
+        if (v == null) {
+            return;
+        }
+        v.protocol = Math.max(1, Math.min(Payloads.Hello.PROTOCOL, protocol));
+        v.sent.clear();
+        v.cards = new HashMap<>();
+        v.reset = true;
+        v.dirty = true;
+    }
+
+    /** The protocol this online viewer announced (1 when unknown or offline). */
+    public static int protocol(UUID id) {
+        Viewer v = VIEWERS.get(id);
+        return v == null ? 1 : v.protocol;
+    }
+
+    /**
+     * The card behind marker {@code markerId} of {@code layer} as last sent to this viewer with the card flag, or
+     * null: a marker never sent, sent without a card, or since removed has none.
+     */
+    public static @org.jetbrains.annotations.Nullable MapCard card(UUID viewer, String layer, String markerId) {
+        Viewer v = VIEWERS.get(viewer);
+        return v == null ? null : CardService.find(v.cards, layer, markerId);
+    }
+
+    /** {@code true} while this provider is skipped for being over its time budget (shared by every query kind). */
+    public static boolean skipping(String modId) {
+        return SKIP.getOrDefault(modId, 0) > 0;
+    }
+
+    /** Accounts one guarded query's time against the provider's budget: over budget skips it for a while. */
+    public static void timed(String modId, long elapsedNanos) {
+        queries++;
+        queryNanos += elapsedNanos;
+        if (elapsedNanos > PROVIDER_BUDGET_NANOS) {
+            SKIP.put(modId, SKIP_REFRESHES);
+            slowSkips++;
+        }
+    }
+
     public static void dimensionChanged(ServerPlayer p) {
         Viewer v = VIEWERS.get(p.getUUID());
         if (v != null) {
             v.dimension = MapServer.dimension(p);
             v.sent.clear();
+            v.cards = new HashMap<>();
             v.reset = true;
             v.dirty = true;
             v.viewOpen = false;
@@ -202,7 +259,10 @@ public final class LayerService {
         MapBounds bounds = v.viewOpen && dimId.equals(v.viewDimension) && v.view != null ? v.view
                 : MapBounds.around(p.getBlockX(), p.getBlockZ(), MINIMAP_RADIUS);
         MapViewer viewer = MapViewer.of(p);
+        boolean v2 = v.protocol >= 2;
+        boolean cards = v2 && MapServer.policy().markerCards();
         Map<String, Payloads.LayerItem> now = new LinkedHashMap<>();
+        Map<String, MapCard> nowCards = new HashMap<>();
         Set<String> keep = new HashSet<>();
         int total = 0;
         for (MapLayerProvider provider : MapLayerRegistry.providers()) {
@@ -214,12 +274,7 @@ public final class LayerService {
                 continue;
             }
             MapQueryResult r = MapLayerRegistry.query(mod, viewer, dim, bounds);
-            queries++;
-            queryNanos += r.elapsedNanos();
-            if (r.elapsedNanos() > PROVIDER_BUDGET_NANOS) {
-                SKIP.put(mod, SKIP_REFRESHES);
-                slowSkips++;
-            }
+            timed(mod, r.elapsedNanos());
             if (r.failed()) {
                 continue; // partial output was discarded; its items are removed below (privacy over continuity)
             }
@@ -232,8 +287,11 @@ public final class LayerService {
                     capped++;
                     break;
                 }
-                Payloads.LayerItem item = LayerItems.of(m, icons.get(m.layer().toString()));
+                Payloads.LayerItem item = LayerItems.of(m, icons.get(m.layer().toString()), cards);
                 now.put(item.key(), item);
+                if (item.card() && m.card() != null) {
+                    nowCards.put(item.key(), m.card());
+                }
                 total++;
             }
             for (MapArea a : r.areas()) {
@@ -245,6 +303,18 @@ public final class LayerService {
                 now.put(item.key(), item);
                 total++;
             }
+            if (!v2) {
+                continue;
+            }
+            for (MapLine line : r.lines()) {
+                if (total >= MAX_ITEMS) {
+                    capped++;
+                    break;
+                }
+                Payloads.LayerItem item = LayerItems.of(line);
+                now.put(item.key(), item);
+                total++;
+            }
         }
         badges(p, viewer, v);
         boolean reset = v.reset;
@@ -252,11 +322,50 @@ public final class LayerService {
             v.sent.clear();
         }
         LayerItems.Delta d = LayerItems.diff(v.sent, now, keep);
+        Map<String, MapCard> nextCards = new HashMap<>(nowCards);
+        for (Map.Entry<String, MapCard> e : v.cards.entrySet()) {
+            Payloads.LayerItem kept = v.sent.get(e.getKey());
+            if (!now.containsKey(e.getKey()) && kept != null && kept.card()) {
+                nextCards.put(e.getKey(), e.getValue()); // a skipped provider's items stay as they were
+            }
+        }
+        v.cards = nextCards;
         if (reset || !d.isEmpty()) {
             v.reset = false;
             itemsSent += d.upserts().size();
-            MapNetwork.send(p, new Payloads.LayerDelta(dimId, reset, d.upserts(), d.removed()));
+            Payloads.LayerDelta delta = new Payloads.LayerDelta(dimId, reset, d.upserts(), d.removed());
+            MapNetwork.send(p, v2 ? Payloads.LayerDeltaV2.of(delta) : delta.legacy());
         }
+    }
+
+    /**
+     * The lines {@code viewer} may see in {@code dimension} within {@code bounds} (clamped to Core's span), from every
+     * provider through the guarded {@link MapLayerRegistry#query} as that viewer, timed against the same per-provider
+     * budget and skipped while a provider is over it, at most {@code max}. The link module's {@code lines} section; the
+     * in-game refresh reads the same query's lines for a protocol-2 viewer.
+     */
+    public static List<Payloads.LayerItem> lines(MapViewer viewer, ResourceKey<Level> dimension, MapBounds bounds,
+            int max) {
+        List<Payloads.LayerItem> out = new ArrayList<>();
+        MapBounds clamped = bounds.clampSpan();
+        for (MapLayerProvider provider : MapLayerRegistry.providers()) {
+            String mod = provider.modId();
+            if (SKIP.getOrDefault(mod, 0) > 0) {
+                continue;
+            }
+            MapQueryResult r = MapLayerRegistry.query(mod, viewer, dimension, clamped);
+            timed(mod, r.elapsedNanos());
+            if (r.failed()) {
+                continue; // partial output is discarded, as in game
+            }
+            for (MapLine line : r.lines()) {
+                if (out.size() >= max) {
+                    return out;
+                }
+                out.add(LayerItems.of(line));
+            }
+        }
+        return out;
     }
 
     /** Dimension badges (no position) from every provider, guarded by the registry; sent only when they change. */

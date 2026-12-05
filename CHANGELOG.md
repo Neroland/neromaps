@@ -4,7 +4,201 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-05
+
+### Added
+
+- The groundwork for Neroland Core 1.27.0's map additions, on the server and in the client's memory (the entries
+  below draw them): lines and area height bands in layers, marker cards, fields (heat maps), travel ranges, the system
+  chart and located alerts.
+- Fields: the server offers every registered field and answers a client's request for one field over the bounds it
+  views, cut to the chunks that player may see (their fog of war, or everything on a public map). For a field a player
+  must measure, the answer is also cut to the chunks they measured themselves.
+- Measured fields: when a mod reports that a player took a reading, NeroMaps records which chunks it covered in that
+  player's own record (chunks only: no value, no time; at most 16 fields per player). `/neromaps export`, Core's
+  `/neroland data exportme` summary, erasure and retention cover it. The player store's schema version is now 2; worlds
+  saved by earlier versions load unchanged.
+- Marker cards: a selected marker can show one section of a mod's NeroLink module, asked on the server as that player,
+  and the actions the card lists. The card itself stays on the server; answers are capped at 16 KiB.
+- Travel ranges: a range that starts or ends (or moves to another dimension) reaches its player within a quarter of a
+  second; a change of value goes at most once a second; nothing is sent while nothing changes. The system chart goes
+  on request and located alerts to an online owner. None of them is stored.
+- Flow lines: the lines in map layers (a duct, a beam, a cargo route) are drawn on the world map and the minimap in
+  their own colour, or a stable colour of their layer. A flowing line has dashes moving from its start to its end, an
+  idle one is solid and dimmed, a stalled one has still amber dashes that pulse slowly. Hovering a line on the world
+  map names it. At most 4096 pieces on the world map and 512 on the minimap, nearest first. The layer toggles hide
+  them like the layer's markers.
+- Lifeline: with a travel range (oxygen, battery, fuel), the minimap shows a ring at half the remaining reach (there
+  and back), a readout line such as "Oxygen: 240 m", and the nearest safe point as a mark on the map or an arrow on
+  the rim, with its distance. The ring turns amber at the range's warning distance and pulses red when the nearest safe
+  point is further than the whole reach. The world map shows the ring, every safe point and a legend. The state is
+  also written in the readout, never shown by colour alone.
+- Settings **Lines on minimap**, **Map animations**, **Lifeline ring** and **Safe point arrow** (all on by default)
+  on a new **Lines & Alerts** tab. **Map animations** off (or **Reduce motion** on) stills the moving dashes and
+  every pulse. The range toggles are locked, with the reason, when the server's `ranges` policy is off.
+- Server policy keys `fields`, `ranges`, `systemChart`, `locatedAlerts` and `markerCards` (all on by default);
+  `/neromaps policy` lists them. With one off, the server sends nothing of that kind.
+- Located alerts: an alert a mod raises for you at a place (a stalled duct, a hot reactor) shows on the world map as a
+  ring in its severity's colour (blue, amber, red; the more severe, the faster it pulses) with an edge pin when it is off screen, and on
+  the minimap as a mark or a rim arrow (setting **Alerts on minimap**). A new alert plays one soft chime, at most every
+  5 seconds (setting **Alert sound**). An **Alerts** panel on the world map lists them, newest first, with a **Go**
+  button that centres the map on one. An alert goes when its time is up (5 minutes if the mod gives none) or when the
+  mod clears it. Alerts are held in memory only, on the server and the client.
+- Pings: press the **Ping** key (unbound by default) to mark the block you look at, or middle-click the world map, and
+  the players who share live positions with you both ways see it on their maps with your name for 30 seconds. Within
+  512 blocks of you, in your dimension, at most 3 showing at once, one every 2 seconds; never from spectator mode.
+  Nothing about a ping is stored. New server policy key `pings` (on by default, policy flag bit 19).
+- Marker cards on the world map: click a marker that has a card to open it beside the marker. It shows the mod's
+  section as rows (nested values flattened, long text cut) and a button for each action the card lists; the result
+  of an action (done, refused with the reason, or unavailable) shows on the card, which then refreshes. Escape, a
+  click elsewhere or a change of dimension closes it.
+- Map ink: sheets of lines, areas and notes you draw on the world map (an **Ink** panel with Pen, Zone, Note and
+  Eraser tools, seven colours and three pen widths; right or middle drag pans while a tool is active). Each sheet
+  belongs to one dimension. Lines and area outlines also show on the minimap (setting **Ink on minimap**, on by
+  default). Up to 16 sheets per player, 256 items and 4096 points a sheet, 64 points a line or area; a drawn line is
+  simplified before it is sent.
+- Ink is kept in the player's record (schema 2; records without ink load unchanged), and `/neromaps export`, Core's
+  `/neroland data exportme` summary, erasure and retention cover it.
+- `/neromaps share ink <player> <id>` and `/neromaps unshare <player> ink`: a sheet is seen by another player only
+  after they accept, read-only and kept up to date. Deleting a sheet or erasing either player's data ends its shares.
+- Printing a sheet on a wall map: use a printed wall map with an empty hand. The wall keeps an anonymous copy of the
+  lines, area outlines and note dots on its area, shown to everyone who sees it, while it shows the same print.
+- Server policy key `mapInk` (on by default, policy flag bit 17). With it off the server takes no ink edits and sends
+  no ink; stored sheets are kept. Ink edits are rate limited (8 additions and 4 other edits a second per player).
+- Time-lapse: the server keeps dated snapshots of captured terrain tiles, and the world map has a time slider (the
+  right end is **Now**) to see your own dimension as it looked on an earlier day, with a "Viewing <date>" banner. A
+  tile's old look is kept when it changes, at most once per `timelapseIntervalDays` (default 7); history is cut by
+  your fog of war today exactly like the live map, holds no player and is kept under
+  `<world>/data/neromaps/history/`, capped at `timelapseMaxMegabytes` (default 256 MB, oldest days dropped first).
+  The client keeps at most 64 history tiles in memory and never writes them to its map cache. Past days are shown at
+  the closer zoom levels only. The minimap always shows now.
+- Server policy key `timelapse` (on by default, policy flag bit 18), and `/neromaps timelapse status` and
+  `/neromaps timelapse clear` for operators. History requests are rate limited like live tile requests (dates once a
+  second).
+- Instrument maps: the world map's **Layers** panel has a **Fields** section listing every field the server offers
+  (radiation, pollution, ore richness and the like) with its unit. Pick one (or **None**) to lay it over the terrain
+  as a heat map, one translucent cell per chunk, coloured on the field's own ramp across its range. A legend shows
+  the field's name and unit, the ramp from minimum to maximum, and the value under the cursor ("Not measured here"
+  where a measured-only field has not been surveyed). The client asks for the part of the map in view, nearest first,
+  within the server's rate limit, keeps the answers in memory only and asks again after 30 seconds.
+- Settings **Field opacity** (60 % by default) and **Field on minimap** (off by default) on the **Instruments &
+  Floors** tab. With **Field on minimap** on, the picked field also shows on the minimap, under lines, ink and markers.
+- Survey Kit (`neromaps:survey_kit`): use it to measure every measured-only field in your chunk and the eight chunks
+  around it, in the dimension you are in; your map then shows those fields there. Two second cooldown; the item
+  holds no data. Crafted from an amethyst shard, two copper ingots, a compass, redstone and two sticks.
+- Server policy key `fieldsPublic` (off by default, policy flag bit 20): shows measured-only fields wherever a
+  player's fog of war allows, without measuring first. Fog of war still applies.
+- Star Chart: the system other mods describe (stars, planets, moons, stations and the links between them, with their
+  flow), opened by scrolling out once more past the world map's widest zoom, by the world map's **Star Chart**
+  button, or by the **Open the Star Chart** key (unbound by default). Bodies sit on rings by their orbit, moons on
+  small rings about their planet, stations as diamonds; the layout is the same every time and drifts slowly unless
+  **Map animations** is off. "You are here" marks the body of your dimension. Clicking a visited body (or scrolling
+  in over it) opens the world map on its dimension when you have a map of it; bodies not yet visited are dimmed. The
+  chart is asked for on open and every 10 seconds while open, and is held in memory only. With the server's
+  `systemChart` policy off the button shows why it is locked; with no mod providing a chart it is not offered.
+- Charts (`neromaps:chart`): a small map of one 32 x 32-chunk square of a dimension and at most one marked place.
+  Use one to read it: its ground joins your explored map and its mark becomes a waypoint (skipped, with a message,
+  when your waypoint list is full). A chart is not used up, reading it again adds nothing twice, and it can be read
+  once every 2 seconds. Its tooltip shows the chunk count, the mark's name and the dimension, never coordinates. A
+  chart holds no one's identity and no time; damaged or unknown data shows as "Unreadable chart" and does nothing.
+- Chart fragments (`neromaps:chart_fragment`): numbered pieces of one chart that other mods can put in their loot
+  through a documented data component. Join every piece on the Cartography Desk's new **Join** tab (3 x 3 grid; all
+  pieces are used); the tab names the missing pieces.
+- Cartography Desk **Chart** tab: paper and the 32 x 32 chunks around you make a chart of the ground you explored
+  yourself, with one of your own waypoints in that square as its mark if you pick one.
+- Server policy key `charts` (on by default, policy flag bit 21): with it off, charts say so and do nothing and the
+  desk's Chart tab is locked.
+- Floor plans: inside a building another mod maps floor by floor (layer areas with height bands), the minimap dims the
+  terrain, shows the rooms of your floor filled and outlined, hides the other floors and adds a "Floor 2 of 4" readout.
+  Rooms of one layer within 96 blocks of each other are one building; bands that overlap by more than half are one
+  floor. The minimap leaves the plan 2 seconds after you step outside every room, with a quarter-second fade (none
+  with **Map animations** off). Nothing about it is stored.
+- World map floor selector: over such a building, pick one floor or **All floors** (every room as an outline). It
+  starts on your own floor when you are inside that building.
+- Setting **Floor plans** (`floorPlans`, Auto or Off) on a new **Instruments** settings tab, which also holds
+  the field settings.
+- Planet Globe: a desk globe (light level 7) that shows a world as a slowly turning sphere, drawn from the same map
+  feed as a Wall Map and under the same rules, so each viewer sees only the ground they may already see; the rest is a
+  plain grey. Use it with an empty hand to turn it to the next world you have explored at least one chunk of
+  (checked on the server; it stays put if there is no other); sneak-use opens the world map on the world it shows.
+  The globe stores only which world it shows. It turns and wears a faint ring only with **Map animations** on; it is
+  drawn within 48 blocks, at most 8 globe images are kept, each refreshed at most every 30 seconds. Recipe: a glass
+  pane above, glass pane, empty map, glass pane in the middle, iron nugget, Nero Alloy ingot, iron nugget below.
+- Pinned charts: use a Chart on a printed Wall Map to pin its ground to the whole array (the chart is not used up).
+  Everyone who looks at that wall then sees the pinned ground there, on top of what they may already see; it never
+  reaches anyone's own explored map, minimap or world map. Only the chart's chunks inside the wall's printed area are
+  pinned, at most 64 regions of 32 x 32 chunks per array, and the wall keeps no record of who pinned what. Pinning
+  needs the `charts` policy and permission to build at the wall; a chart of another world is refused. Sneak-use the
+  wall with an empty hand to take every pinned chart off it.
+- Survey Office for NeroColonies (1.0.0 or later): a colony building in three levels (7 x 7, 9 x 9, 11 x 11) with a
+  Cartography Desk, a Wall Map array on its chart wall (one panel, then two, then three by two) and, at level III, a
+  Planet Globe. Data only: NeroMaps does not need NeroColonies, and NeroColonies places the blocks empty.
+- Link module schema 2 for the NeroLink companion app: new `lines`, `ranges`, `alerts`, `system`, `fields`, `ink` and
+  `history` sections, each scoped to the paired player, cut exactly as in game (fog of war, own readings, consent) and
+  locked by the matching policy key; an `ink_visible` action; and player-scoped `ink`, `alerts` and `fields` events with
+  no names or coordinates. Ink sheets can be offered with `share_offer` (`INK_SHEET`). The schema 1 sections are
+  unchanged. The app screens that use the new sections come in a separate NeroLink app release.
+- `/neromaps gallery` and `/neromaps gallery clear` (operators in creative): a labelled showroom of every NeroMaps block
+  and item beside you, which writes nothing to the player store.
+- The Neroland frame, the new default minimap border: a 4 px hull bezel (starsteel lip, dark body, void groove) with a
+  plasma conduit in its groove, a pulse running clockwise round it every 6 seconds, a gold north prism and starsteel
+  E, S and W ticks that turn with a rotating map, four docking clamps whose lights breathe in turn, and a soft glow
+  outside it. It draws itself in clockwise when the minimap appears. It reacts to the map's state: amber with a
+  Lifeline warning, red with a faster pulse past the point of no return, void purple indoors on a floor plan, a short
+  white ripple when an alert or ping arrives, and the clamp nearest an alert off the map holds that alert's colour.
+  State changes fade over 0.3 seconds; nothing flashes faster than 3 times a second, and with **Map animations** off
+  (or **Reduce motion** on) the frame stands still. Round and square maps, every size, rotating or not.
+- The world map and the Star Chart wear the same frame: a bezel round the view with corner clamps, a conduit pulse
+  along the top edge and a "NEROMAPS" title plate with the dimension or chart name. The world map's side panels get the
+  frame's edge and header lines. No control moves.
+- Settings **Frame glow** and **Frame reactions** (both on) on the **Style** tab, beside **Border**, which moved there
+  from the Minimap tab. Both are part of map presets. The settings preview shows the border as you pick it.
+
+### Changed
+
+- The old Nero border is now called **Classic**. A settings file whose border was still the one an untouched built-in
+  preset (Compact, Explorer or Builder) set moves to the Neroland frame; a border picked by hand is kept. The Compact,
+  Explorer and Builder presets now use the Neroland frame. High contrast still draws its plain white rule.
+- Requires Neroland Core 1.27.0. The NeoForge (1.21.1, 26.1.2, 26.2, 26.3), Forge 26.3 and Fabric API (1.20.1,
+  1.21.1, 1.21.11, 26.1.2, 26.2, 26.3) pins follow Core's.
+- Network protocol 2. A NeroMaps 1.0 client announces itself after the server's hello; older clients keep getting the
+  protocol-1 payloads (without lines, cards, fields, ranges, the chart or alerts). On Forge before 1.20.5 and NeoForge
+  1.20.2 and 1.20.3, whose channels number messages by position, the channel version is now 2, so client and server
+  need matching NeroMaps versions there.
+- The 1.0 serverbound payloads (desk chart mark, ink edits, additions and prints, time-lapse, fields, the system chart,
+  cards, pings and wall tiles) are refused from a client that has not announced protocol 2.
+- Map buttons wear the Neroland style on the world map, the Star Chart, the settings screen, the ink, waypoint and
+  signpost screens and the Cartography Desk: a dark plate with a starsteel edge; teal when on, with a bar on the left;
+  amber when a click needs confirming; lighter under the pointer, with a white outline when focused; flat and dim when
+  disabled. Text that cannot be clicked (the page number, the waypoint count) is drawn as plain text, and text fields
+  and sliders sit on a plate. The world-map toggles read **Map** and **Mini** when off.
+- The minimap's default size is 128 GUI pixels (was 96), as is the Explorer preset's. A size already saved is kept.
+- Map ink: the eraser removes everything it is dragged over; a right click removes an item whatever ink tool is
+  active; the Ink panel has **Undo**, **Clear sheet** and **Delete sheet**, and clearing or deleting a sheet asks for
+  a second click within three seconds (the button turns amber and reads **Confirm?**). Every removal still goes
+  through the server's existing ink edits, with no new message.
+
+### Fixed
+
+- Player records loaded without an explored map no longer share one empty map in memory, so exploring could not
+  spill into another such record before the next save.
+- Map textures made for different screens and blocks no longer share names, so one could not replace another in the
+  texture manager.
+- World map layout: the toolbar and the "NEROMAPS" title share a dark top bar and the map starts below it; the side
+  panel fits inside the screen with a margin, its plate is drawn under its controls (they no longer look disabled),
+  and the Layers, Waypoints, Ink and Alerts buttons form the panel's tab strip with the open one lit. On toggles, the
+  picked field, the ink tool and the sheet in use are lit in the Neroland core colour. Long layer names end in an
+  ellipsis and show in full on hover; panel hints show inside the panel. The cursor readout sits on a plate inside the
+  frame.
+- Settings screen: the tab column is as wide as its labels (two tabs are now **Lines & Alerts** and **Instruments**),
+  help notes wrap to the controls column, and the minimap's readouts start below the whole frame (glow and docking
+  clamps included), on the HUD and in the live preview.
+- The minimap no longer blinks squares of fog over terrain it had drawn: a slot keeps its terrain until a newer tile
+  arrives, changing the cave slice keeps the tiles of the area on show, and a slot is redrawn when any of its four
+  neighbours changes (the fog edge reads all four).
+- The world map no longer turns black after deleting an ink sheet (or after any screen opened from it closes) while
+  another dimension is on show: the view reopens the dimension it showed. An ink item with too few points is skipped
+  instead of drawn.
 
 ## [0.4.3] - 2026-12-03
 

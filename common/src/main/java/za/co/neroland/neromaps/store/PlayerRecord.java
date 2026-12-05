@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 /**
  * Everything NeroMaps keeps about one player, and nothing else: waypoints (with the last three death
- * points), the explored-chunk bitsets, the consent lists (grants this player gave, requests waiting for this player)
+ * points), the explored-chunk bitsets, where they measured each measured-only field (chunks only), their map ink sheets, the consent lists (grants this player gave, requests waiting for this player)
  * and two privacy toggles. No name, no position history, no timestamps beyond a request's day. Mutable; the owning
  * {@link MapPlayerState} marks itself dirty after every change.
  */
@@ -24,7 +24,9 @@ public final class PlayerRecord {
             ShareRequest.CODEC.listOf().optionalFieldOf("incoming", List.of()).forGetter(r -> r.incoming),
             Codec.BOOL.optionalFieldOf("deathWaypoints", true).forGetter(r -> r.deathWaypoints),
             Codec.BOOL.optionalFieldOf("acceptRequests", true).forGetter(r -> r.acceptRequests),
-            Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(r -> r.epoch)
+            Codec.LONG.optionalFieldOf("epoch", 0L).forGetter(r -> r.epoch),
+            MeasuredMap.CODEC.optionalFieldOf("measured", new MeasuredMap()).forGetter(r -> r.measured),
+            InkBook.CODEC.optionalFieldOf("ink", new InkBook()).forGetter(r -> r.ink)
     ).apply(i, PlayerRecord::new));
 
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
@@ -42,18 +44,26 @@ public final class PlayerRecord {
      * one, which tells the companion app to wipe what it cached from the old one.
      */
     long epoch;
+    /** Measured-only fields: per field id, the chunks this player measured (schema 2). */
+    final MeasuredMap measured;
+    /** Map ink: the player's own sheets of strokes, zones and notes (schema 2). */
+    final InkBook ink;
 
     public PlayerRecord() {
-        this(List.of(), 1, List.of(), new ExploredMap(), List.of(), List.of(), true, true, 0L);
+        this(List.of(), 1, List.of(), new ExploredMap(), List.of(), List.of(), true, true, 0L, new MeasuredMap(),
+                new InkBook());
     }
 
     private PlayerRecord(List<Waypoint> waypoints, int nextId, List<DeathPoint> deaths, ExploredMap explored,
             List<Grant> grants, List<ShareRequest> incoming, boolean deathWaypoints, boolean acceptRequests,
-            long epoch) {
+            long epoch, MeasuredMap measured, InkBook ink) {
+        // the codec's defaults are single shared instances: a record never keeps one, so no two records share a map
+        this.measured = measured.isEmpty() ? new MeasuredMap() : measured;
+        this.ink = ink.isEmpty() ? new InkBook() : ink;
         this.waypoints = new ArrayList<>(waypoints);
         this.nextId = Math.max(1, nextId);
         this.deaths = new ArrayList<>(deaths.subList(0, Math.min(DeathPoint.KEEP, deaths.size())));
-        this.explored = explored;
+        this.explored = explored.isEmpty() ? new ExploredMap() : explored;
         this.grants = new ArrayList<>(grants);
         this.incoming = new ArrayList<>(incoming);
         this.deathWaypoints = deathWaypoints;
@@ -83,6 +93,14 @@ public final class PlayerRecord {
 
     public ExploredMap explored() {
         return explored;
+    }
+
+    public MeasuredMap measured() {
+        return measured;
+    }
+
+    public InkBook ink() {
+        return ink;
     }
 
     public List<Grant> grants() {
@@ -117,6 +135,7 @@ public final class PlayerRecord {
     /** True when the record holds nothing worth keeping (it can be dropped on save). */
     public boolean isEmpty() {
         return waypoints.isEmpty() && deaths.isEmpty() && explored.isEmpty() && grants.isEmpty()
-                && incoming.isEmpty() && deathWaypoints && acceptRequests;
+                && incoming.isEmpty() && deathWaypoints && acceptRequests && measured.isEmpty()
+                && ink.isEmpty();
     }
 }

@@ -195,9 +195,10 @@ public final class NeoForgeMapNetwork implements NetworkPlatform {
     private static SimpleChannel channel;
 
     public static void register(IEventBus modEventBus) {
-        var version = NetworkRegistry.acceptMissingOr("1");
+        // Messages are numbered by position: version 2 since the 1.0 payloads moved every serverbound index.
+        var version = NetworkRegistry.acceptMissingOr("2");
         channel = NetworkRegistry.newSimpleChannel(new ResourceLocation(NeroMapsCommon.MOD_ID, "main"),
-                () -> "1", version, version);
+                () -> "2", version, version);
         int index = 0;
         for (MapNetwork.Clientbound<?> packet : MapNetwork.clientbound()) {
             registerClientbound(packet, index++);

@@ -38,12 +38,18 @@ public final class MapPresets {
     /** Export/import text larger than this is refused (a preset is a few hundred bytes). */
     public static final int MAX_JSON = 8192;
 
-    /** The display keys a preset carries: everything in {@link MinimapSettings#toProperties()} but the budgets. */
+    /**
+     * The display keys a preset carries: everything in {@link MinimapSettings#toProperties()} but the budgets and the
+     * selected field (a field id belongs to one server).
+     */
     public static final Set<String> KEYS = Set.of("enabled", "shape", "anchor", "freeX", "freeY", "margin", "size",
-            "zoom", "opacity", "border", "rotate", "style", "highContrast", "grid", "chunkBorders", "caveMode",
+            "zoom", "opacity", "border", "frameGlow", "frameReactions", "rotate", "style", "highContrast", "grid",
+            "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
-            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "reduceMotion", "keyline",
-            "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
+            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
+            "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
+            "fieldOpacity", "fieldOnMinimap", "floorPlans",
+            "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
             "layersOffMinimap");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -59,7 +65,7 @@ public final class MapPresets {
                 s.size = 64;
                 s.rotate = true;
                 s.style = MapStyle.DAY_NIGHT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, false, false, false);
                 s.waypointsOnMinimap = true;
@@ -70,10 +76,10 @@ public final class MapPresets {
             case "explorer" -> {
                 s.enabled = true;
                 s.shape = MinimapSettings.Shape.SQUARE;
-                s.size = 96;
+                s.size = 128;
                 s.rotate = false;
                 s.style = MapStyle.DAY_NIGHT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, true, false, true);
                 s.showTime = true;
@@ -90,7 +96,7 @@ public final class MapPresets {
                 s.size = 128;
                 s.rotate = false;
                 s.style = MapStyle.FLAT;
-                s.border = MinimapSettings.Border.NERO;
+                s.border = MinimapSettings.Border.NEROLAND;
                 s.opacity = 1f;
                 readouts(s, true, true, false);
                 s.showLight = true;

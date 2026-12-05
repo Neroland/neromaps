@@ -20,11 +20,12 @@ All commands are under `/neromaps` on a server with NeroMaps. Player commands ac
 | `/neromaps share map <player>` | Everyone | Offer your explored map of every dimension |
 | `/neromaps share map <player> here` | Everyone | Offer your explored map of this dimension only |
 | `/neromaps share position <player>` | Everyone | Offer your live position |
+| `/neromaps share ink <player> <id>` | Everyone | Offer a read-only view of one of your [map ink](Map-Ink) sheets |
 | `/neromaps share accept <request>` | Everyone | Accept an offer made to you (its number is in the chat message and in `share list`) |
 | `/neromaps share decline <request>` | Everyone | Decline an offer made to you |
 | `/neromaps share list` | Everyone | Your shares, the shares you received and pending offers |
 | `/neromaps unshare <player>` | Everyone | End every share with a player, in both directions |
-| `/neromaps unshare <player> waypoints\|map\|position` | Everyone | End one kind of share with a player |
+| `/neromaps unshare <player> waypoints\|map\|position\|ink` | Everyone | End one kind of share with a player |
 
 `<player>` is an online player's name. For an offline counterparty use the handle `list` shows (`#` and eight hex
 digits), with or without the `#`.
@@ -48,10 +49,14 @@ digits), with or without the `#`.
 | `/neromaps perf dump` | Everyone | Print the counters to chat |
 | `/neromaps policy` | Operators | Show the server's map policy |
 | `/neromaps reload` | Operators | Reload `config/neromaps.properties` and send the policy to everyone |
+| `/neromaps timelapse status` | Operators | How many [time-lapse](Time-Lapse) snapshots the world keeps, their size against the cap, and whether the policy is on |
+| `/neromaps timelapse clear` | Operators | Delete every time-lapse snapshot of this world |
+| `/neromaps gallery` | Operators in creative | Build a labelled showroom of every block and item beside you ([Gallery](Gallery)) |
+| `/neromaps gallery clear` | Operators in creative | Remove the gallery (stand where you built it) |
 | `/neroland data erase <uuid>` | Operators | (Neroland Core) Erase one player's data in every Nero mod |
 
 On a server **without** NeroMaps, use `/neromaps-client perf`, `/neromaps-client perf reset` and
 `/neromaps-client perf dump` for the client overlay. (A client command named `/neromaps` would hide the server's
 subcommands, so the client-only form has its own name.)
 
-There is no teleport command in 0.1.0.
+There is no teleport command.

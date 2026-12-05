@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.neromaps.NeroMapsCommon;
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ColourTables;
+import za.co.neroland.neromaps.client.Lifeline;
 import za.co.neroland.neromaps.client.Readouts;
 import za.co.neroland.neromaps.client.texture.MapTexture;
 import za.co.neroland.neromaps.colour.MapPalette;
@@ -31,10 +32,14 @@ import za.co.neroland.neromaps.colour.MapRasterizer;
 import za.co.neroland.neromaps.colour.MapStyle;
 import za.co.neroland.neromaps.colour.RasterOptions;
 import za.co.neroland.neromaps.colour.TileLookup;
+import za.co.neroland.neromaps.engine.AlertGeometry;
 import za.co.neroland.neromaps.engine.Clipmap;
+import za.co.neroland.neromaps.engine.FlowGeometry;
 import za.co.neroland.neromaps.engine.MapStore;
 import za.co.neroland.neromaps.engine.MinimapFrame;
 import za.co.neroland.neromaps.engine.MinimapLayout;
+import za.co.neroland.neromaps.engine.NeroFrame;
+import za.co.neroland.neromaps.engine.RangeGeometry;
 import za.co.neroland.neromaps.engine.Sprites;
 import za.co.neroland.neromaps.perf.AllocationMeter;
 import za.co.neroland.neromaps.perf.PerfCounters;
@@ -124,6 +129,16 @@ public final class MinimapHud {
         LocalPlayer player = mc.player;
         MinimapSettings s = ClientMap.SETTINGS;
         MapStore store = ClientMap.store();
+        // the Neroland frame boots once per appearance: after joining a world, and when the minimap is switched back on
+        int session = mc.getConnection() == null ? 0 : System.identityHashCode(mc.getConnection());
+        if (session != bootSession) {
+            bootSession = session;
+            bootPending = true;
+            FRAME.nero.reset();
+        }
+        if (!s.enabled) {
+            bootPending = true;
+        }
         if (!s.enabled || player == null || store == null || mc.level == null
                 || !previewing && ClientMap.hudHidden(mc)) {
             return;
@@ -170,7 +185,8 @@ public final class MinimapHud {
         if (pcx != lastChunkX || pcz != lastChunkZ || rasterVersion != lastRasterVersion || tick != lastTick) {
             REVISIONS.store = store;
             REVISIONS.cave = cave;
-            clip.retarget(pcx, pcz, REVISIONS, rasterVersion);
+            // the source (surface or cave slice) is part of what a slot shows: switching it redraws every slot
+            clip.retarget(pcx, pcz, REVISIONS, rasterVersion, cave ? 1 : 0);
             lastChunkX = pcx;
             lastChunkZ = pcz;
             lastRasterVersion = rasterVersion;
@@ -199,7 +215,8 @@ public final class MinimapHud {
         boolean hc = s.highContrast || s.style == MapStyle.HIGH_CONTRAST;
         int fw = MinimapFrame.frameWidth(s.border, hc);
         LAYOUT.compute(s, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
-                s.anchor == MinimapSettings.Anchor.TOP_RIGHT ? ClientMap.effectRows() : 0, readouts, fw);
+                s.anchor == MinimapSettings.Anchor.TOP_RIGHT ? ClientMap.effectRows() : 0, readouts, fw,
+                MinimapFrame.frameOutset(s.border, hc));
         if (previewing) {
             int dx = previewX + LAYOUT.frame - LAYOUT.left;
             int dy = previewY + LAYOUT.frame - LAYOUT.top;
@@ -214,12 +231,47 @@ public final class MinimapHud {
         for (int i = 0; i < st.markerCount; i++) {
             FRAME.addMarker(st.markerX[i], st.markerZ[i], st.markerColour[i]);
         }
+        FRAME.clearInk();
+        if (s.showInkOnMinimap && st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.MAP_INK)) {
+            za.co.neroland.neromaps.client.ClientInk ink = st.ink();
+            ink.refreshSegments(ClientMap.dimensionId());
+            for (int i = 0; i < ink.segments; i++) {
+                FRAME.addInk(ink.segX0[i], ink.segZ0[i], ink.segX1[i], ink.segZ1[i], ink.segColour[i],
+                        ink.segWidth[i]);
+            }
+        }
+        double seconds = FlowGeometry.seconds(System.nanoTime());
+        boolean animate = s.animations();
+        fillLines(st, s, player.getX(), player.getZ(), seconds, animate);
+        FRAME.clearLifeline();
+        za.co.neroland.neromaps.network.Payloads.@Nullable RangeInfo range = Lifeline.active;
+        if (range != null) {
+            int colour = RangeGeometry.colour(Lifeline.state, range.argb(), seconds, animate);
+            if (s.showRangeRing) {
+                FRAME.ringBlocks = RangeGeometry.ringRadius(Lifeline.reach);
+                FRAME.ringColour = colour;
+            }
+            if (s.showSafeArrow && Lifeline.hasSafe) {
+                FRAME.safeShown = true;
+                FRAME.safeX = Lifeline.safeX;
+                FRAME.safeZ = Lifeline.safeZ;
+                FRAME.safeColour = colour;
+            }
+        }
+        fillAlerts(st, s, seconds, animate);
+        fillField(mc, st, s, player.getX(), player.getZ());
+        float planBlend = fillPlan();
+        neroFrame(st, s, round, seconds, animate, range != null ? Lifeline.state : RangeGeometry.NORMAL, planBlend);
         FRAME.update(LAYOUT, round, s.rotate, player.getYRot(), player.getX(), player.getZ(), s.zoom, window,
                 s.border, hc);
         float dark = s.effectiveStyle() == MapStyle.DAY_NIGHT && s.nightDarkening && !ClientMap.roofed() && !cave
                 ? MapRasterizer.darkness(Readouts.dayTime(mc.level)) : 0f;
         int alpha = Math.round(s.opacity * 255f) << 24;
         int surfaceColour = alpha | (MapRasterizer.nightTint(dark) & 0xFFFFFF);
+        if (planBlend > 0f) {
+            surfaceColour = alpha | (dim(surfaceColour, 1f - za.co.neroland.neromaps.engine.FloorPlans.TERRAIN_DIM
+                    * planBlend) & 0xFFFFFF);
+        }
         emit(g, mc, tex, spr, surfaceColour);
         if (measure) {
             long a1 = AllocationMeter.current();
@@ -232,6 +284,209 @@ public final class MinimapHud {
         }
         if (measure) {
             PerfOverlay.render(g, mc.font);
+        }
+    }
+
+    /** The connection the frame last booted for (its identity hash; the connection itself is never held). */
+    private static int bootSession;
+    private static boolean bootPending = true;
+    private static int lastArrivals = Integer.MIN_VALUE;
+
+    /**
+     * The Neroland frame's animation for this frame: the boot sweep once per appearance, a ripple per new alert or ping
+     * shown on the minimap, and the state colour (the Lifeline first, then the floor plan) unless reactions are off.
+     * Allocation-free.
+     */
+    private static void neroFrame(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, boolean round,
+            double seconds, boolean animate, int lifeline, float planBlend) {
+        NeroFrame n = FRAME.nero;
+        boolean reactions = s.frameReactions;
+        FRAME.reactions = reactions;
+        if (bootPending && !previewing) {
+            bootPending = false;
+            n.boot(seconds);
+        }
+        int arrivals = st.extras().arrivals();
+        if (arrivals != lastArrivals) {
+            if (lastArrivals != Integer.MIN_VALUE && reactions && s.showAlertsOnMinimap) {
+                n.ripple(seconds);
+            }
+            lastArrivals = arrivals;
+        }
+        int state = reactions ? NeroFrame.state(lifeline, planBlend > 0f) : NeroFrame.NORMAL;
+        n.update(seconds, NeroFrame.perimeter(round, s.size * 0.5f), state, animate, s.frameGlow);
+    }
+
+    /**
+     * The selected field's cells around the player (with "Field on minimap" on and the server's field policy), nearest
+     * chunk rings first up to {@link MinimapFrame#FIELD_CAPACITY}. Asks for the regions around the player through the
+     * same budgeted path as the world map, but not while the world map is open (it may be showing another dimension).
+     * Allocation-free in steady state.
+     */
+    private static void fillField(Minecraft mc, za.co.neroland.neromaps.client.ClientState st, MinimapSettings s,
+            double px, double pz) {
+        FRAME.clearField();
+        if (!s.fieldOnMinimap || st.extras().serverProtocol() < 2
+                || !st.allows(za.co.neroland.neromaps.policy.PolicySnapshot.Feature.FIELDS)) {
+            return;
+        }
+        za.co.neroland.neromaps.network.Payloads.@Nullable FieldInfo f = st.extras().fieldInfo(s.selectedField);
+        if (f == null) {
+            return;
+        }
+        za.co.neroland.neromaps.engine.FieldRegions regions = st.extras().fieldRegions();
+        String dim = ClientMap.dimensionId();
+        // half the map's diagonal in blocks, so a rotating map is covered at any angle
+        double half = s.size * 0.71 / Math.max(0.0625f, s.zoom);
+        if (!(ClientMap.screen(mc) instanceof za.co.neroland.neromaps.client.screen.WorldMapScreen)) {
+            regions.select(f.id(), dim);
+            za.co.neroland.neromaps.network.Payloads.@Nullable FieldRequest req = regions.next(
+                    System.currentTimeMillis(), px - half, pz - half, px + half, pz + half);
+            if (req != null) {
+                za.co.neroland.neromaps.platform.Services.NETWORK.sendToServer(req);
+            }
+        }
+        if (!regions.field().equals(f.id()) || !regions.dimension().equals(dim)) {
+            return;
+        }
+        int pcx = (int) Math.floor(px) >> 4;
+        int pcz = (int) Math.floor(pz) >> 4;
+        int reach = Math.min(64, (int) Math.ceil(half / 16.0) + 1);
+        float opacity = s.fieldOpacity;
+        for (int ring = 0; ring <= reach; ring++) {
+            for (int dz = -ring; dz <= ring; dz++) {
+                boolean edge = dz == -ring || dz == ring;
+                int step = edge ? 1 : 2 * ring;
+                for (int dx = -ring; dx <= ring; dx += Math.max(1, step)) {
+                    float v = regions.value(pcx + dx, pcz + dz);
+                    if (Float.isNaN(v)) {
+                        continue;
+                    }
+                    int argb = za.co.neroland.neromaps.colour.FieldRamp.argb(f.ramp(), v, f.min(), f.max(), opacity);
+                    if (argb != 0 && !FRAME.addFieldCell(pcx + dx, pcz + dz, argb)) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The floor plan, when the player is indoors (see {@link za.co.neroland.neromaps.client.FloorPlanView}): the rooms
+     * of the current floor go to the frame, filled translucent and outlined brighter in their layer's colour, both
+     * faded in by the blend. Other floors are not drawn. Returns the blend (0 = no plan), which also dims the terrain.
+     */
+    private static float fillPlan() {
+        FRAME.clearPlan();
+        za.co.neroland.neromaps.engine.FloorPlans.@Nullable Plan plan =
+                za.co.neroland.neromaps.client.FloorPlanView.plan();
+        float blend = za.co.neroland.neromaps.client.FloorPlanView.blend();
+        if (plan == null || blend <= 0f) {
+            return 0f;
+        }
+        for (za.co.neroland.neromaps.engine.FloorPlans.Room r : plan.rooms()) {
+            int rgb = r.colour() & 0xFFFFFF;
+            int fill = Math.round(0x58 * blend) << 24 | rgb;
+            int line = Math.round(0xFF * blend) << 24 | (brighten(r.colour()) & 0xFFFFFF);
+            if (!FRAME.addPlanRoom(r.shape(), r.coords(), fill, line)) {
+                break;
+            }
+        }
+        return blend;
+    }
+
+    /** An RGB colour moved 40 % towards white (the outline of a room). */
+    static int brighten(int argb) {
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        r += (255 - r) * 2 / 5;
+        g += (255 - g) * 2 / 5;
+        b += (255 - b) * 2 / 5;
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /** Scales an RGB colour by {@code f} (alpha kept). */
+    static int dim(int argb, float f) {
+        int r = Math.round(((argb >> 16) & 0xFF) * f);
+        int g = Math.round(((argb >> 8) & 0xFF) * f);
+        int b = Math.round((argb & 0xFF) * f);
+        return (argb & 0xFF000000) | r << 16 | g << 8 | b;
+    }
+
+    private static final double[] LINE_KEY = new double[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
+    private static final int[] LINE_ORDER = new int[za.co.neroland.neromaps.client.ClientState.MAX_LINES];
+
+    /**
+     * Located alerts and pings of the dimension the player is in, in their severity colour with their pulse now. Alerts
+     * of other dimensions are never on the minimap (the world map lists them). Reads the shared alert array; no
+     * allocation.
+     */
+    private static void fillAlerts(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, double seconds,
+            boolean animate) {
+        FRAME.clearAlerts();
+        if (!s.showAlertsOnMinimap) {
+            return;
+        }
+        String dim = ClientMap.dimensionId();
+        za.co.neroland.neromaps.client.ClientExtras.Alert[] view = st.extras().alertView(System.currentTimeMillis());
+        for (int i = view.length - 1; i >= 0 && FRAME.alertCount() < MinimapFrame.ALERT_CAPACITY; i--) {
+            za.co.neroland.neromaps.network.Payloads.LocatedAlert a = view[i].alert();
+            if (!a.dimension().equals(dim)) {
+                continue;
+            }
+            boolean ping = view[i].ping();
+            FRAME.addAlert(a.x() + 0.5, a.z() + 0.5, AlertGeometry.colour(a.severity(), ping),
+                    (float) AlertGeometry.pulse(a.severity(), ping, seconds, animate));
+        }
+    }
+
+    /**
+     * Fills the frame's line pieces: every line of a layer shown on the minimap (and only with "Lines on minimap" on),
+     * nearest first, clipped to a box around the player that covers the map at any rotation, dashed and coloured by
+     * its flow state, up to {@link FlowGeometry#MINIMAP_CAP} pieces. Allocation-free.
+     */
+    private static void fillLines(za.co.neroland.neromaps.client.ClientState st, MinimapSettings s, double px,
+            double pz, double seconds, boolean animate) {
+        FlowGeometry.Pieces out = FRAME.lines;
+        out.clear();
+        if (!s.showLinesOnMinimap) {
+            return;
+        }
+        st.refreshLines(ClientMap.dimensionId());
+        int n = 0;
+        for (int i = 0; i < st.lineCount; i++) {
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            if (it == null) {
+                continue;
+            }
+            za.co.neroland.neromaps.network.Payloads.LayerInfo info = st.layerInfo(it.layer());
+            if (info == null || !s.layerOnMinimap(it.layer(), info.defaultOnMinimap())) {
+                continue;
+            }
+            LINE_KEY[i] = FlowGeometry.boxDistanceSq(it.coords(), px, pz);
+            LINE_ORDER[n++] = i;
+        }
+        FlowGeometry.sortByKey(LINE_KEY, LINE_ORDER, n);
+        float zoom = s.zoom;
+        double half = s.size * 0.5 / zoom * (s.rotate ? 1.4143 : 1.0) + 2;
+        double dash = FlowGeometry.DASH_PX / zoom;
+        double gap = FlowGeometry.GAP_PX / zoom;
+        for (int k = 0; k < n; k++) {
+            int i = LINE_ORDER[k];
+            if (LINE_KEY[i] > half * half * 2) {
+                break; // nearest first: everything after this is off the map too
+            }
+            za.co.neroland.neromaps.network.Payloads.LayerItem it = st.lineItems[i];
+            int flow = it.flow();
+            int base = MapPalette.marker(FlowGeometry.base(it.argb(), st.lineLayerColour[i]), s.markerPalette);
+            int colour = FlowGeometry.colour(flow, base, seconds, animate);
+            boolean dashed = FlowGeometry.dashed(flow);
+            double phase = FlowGeometry.phase(flow, seconds, zoom, animate);
+            if (!FlowGeometry.emit(it.coords(), px - half, pz - half, px + half, pz + half, dashed ? dash : 0, gap,
+                    phase, colour, out)) {
+                break;
+            }
         }
     }
 
@@ -250,8 +505,14 @@ public final class MinimapHud {
         int y = LAYOUT.readoutY;
         int w = LAYOUT.size + LAYOUT.frame * 2;
         int h = MinimapLayout.readoutHeight(n) - MinimapLayout.READOUT_GAP;
-        g.fill(x, y, x + w, y + h, hc ? 0xFF000000 : (MapPalette.PANEL & 0xFFFFFF) | 0xD8000000);
-        if (hc || s.border != MinimapSettings.Border.NONE) {
+        if (MinimapFrame.neroland(s.border, hc)) {
+            // the Neroland readout plate: joined under the bezel, chamfered lower corners, a teal underline
+            za.co.neroland.neromaps.client.NeroChrome.plate(g, x, y - MinimapLayout.READOUT_GAP, w,
+                    h + MinimapLayout.READOUT_GAP, true);
+        } else {
+            g.fill(x, y, x + w, y + h, hc ? 0xFF000000 : (MapPalette.PANEL & 0xFFFFFF) | 0xD8000000);
+        }
+        if (!MinimapFrame.neroland(s.border, hc) && (hc || s.border != MinimapSettings.Border.NONE)) {
             int edge = hc ? 0xFFFFFFFF : MapPalette.PANEL_EDGE;
             g.fill(x, y, x + w, y + 1, edge);
             g.fill(x, y + h - 1, x + w, y + h, edge);
@@ -290,7 +551,10 @@ public final class MinimapHud {
         return true;
     }
 
-    /** Clipmap revisions: data revision per chunk (and its north/west neighbours) from the live store or cave slice. */
+    /**
+     * Clipmap revisions: data revision per chunk and its four neighbours (they feed its edge hillshade and fog dither)
+     * from the live store or cave slice; negative while the chunk's own data is not in memory.
+     */
     private static final class Revisions implements Clipmap.Revisions {
         @Nullable MapStore store;
         boolean cave;
@@ -301,9 +565,14 @@ public final class MinimapHud {
             if (s == null) {
                 return -1;
             }
-            // the north and west neighbours feed this chunk's edge hillshade, so their arrival refreshes it too
-            return s.revision(chunkX, chunkZ, cave) * 31 + s.revision(chunkX, chunkZ - 1, cave) * 7
-                    + s.revision(chunkX - 1, chunkZ, cave);
+            int own = s.revision(chunkX, chunkZ, cave);
+            if (own < 0) {
+                return -1;
+            }
+            // the neighbours feed this chunk's edge (hillshade north and west, the fog dither on every side), so their
+            // arrival refreshes it too
+            return Clipmap.combine(own, s.revision(chunkX, chunkZ - 1, cave), s.revision(chunkX - 1, chunkZ, cave),
+                    s.revision(chunkX + 1, chunkZ, cave), s.revision(chunkX, chunkZ + 1, cave));
         }
     }
 
@@ -361,8 +630,12 @@ public final class MinimapHud {
         if (border == MinimapSettings.Border.NONE && !hc) {
             return p;
         }
-        String style = hc ? "contrast" : border == MinimapSettings.Border.NERO ? "nero" : "minimal";
         int[] size = new int[2];
+        if (!hc && border == MinimapSettings.Border.NEROLAND) {
+            nerolandArt(mc, p, art, round, roundSize, size);
+            return p;
+        }
+        String style = hc ? "contrast" : border == MinimapSettings.Border.NERO ? "nero" : "minimal";
         if (round) {
             int[] bezel = png(mc, "frame_round_" + style + "_" + roundSize, size, 166);
             if (bezel != null && size[0] == size[1]) {
@@ -392,6 +665,57 @@ public final class MinimapHud {
             art.north = true;
         }
         return p;
+    }
+
+    /**
+     * The Neroland frame's art: the round bezel and glow ring for this size, the square bezel and glow nine-slices
+     * (always: the blit fallback is square), and the docking clamp and north prism. Whatever is missing leaves its flag off and the frame draws that piece
+     * from plain shapes (the glow is left out without the bezel art).
+     */
+    private static void nerolandArt(Minecraft mc, int[] p, MinimapFrame.FrameArt art, boolean round, int roundSize,
+            int[] size) {
+        art.neroland = true;
+        if (round) {
+            int[] bezel = png(mc, "frame_round_neroland_" + roundSize, size, 168);
+            if (bezel != null && size[0] == size[1] && size[0] == roundSize + 2 * NeroFrame.BEZEL) {
+                blitInto(p, bezel, size[0], size[1], Sprites.BEZEL_X, Sprites.BEZEL_Y);
+                art.round = true;
+                art.roundSide = size[0];
+            }
+            int[] glow = png(mc, "glow_round_" + roundSize, size, 176);
+            int glowSide = roundSize + 2 * (NeroFrame.BEZEL + NeroFrame.GLOW);
+            if (glow != null && size[0] == glowSide && size[1] == glowSide) {
+                blitInto(p, glow, size[0], size[1], Sprites.GLOW_ROUND_X, Sprites.GLOW_ROUND_Y);
+                art.glowRound = true;
+                art.glowRoundSide = glowSide;
+            }
+        }
+        // the square art is loaded for a round map too: the 1.21.6 - 1.21.11 fallback draws a square map
+        {
+            int[] sq = png(mc, "frame_square_neroland", size, 32);
+            if (sq != null && size[0] == size[1] && size[0] > 2 * NeroFrame.BEZEL) {
+                blitInto(p, sq, size[0], size[1], Sprites.SQUARE_X, Sprites.SQUARE_Y);
+                art.square = true;
+                art.squareSide = size[0];
+                art.squareBorder = NeroFrame.BEZEL;
+            }
+            int[] glow = png(mc, "glow_square", size, 16);
+            if (glow != null && size[0] == size[1] && size[0] > 2 * MinimapFrame.GLOW_SQUARE_BORDER) {
+                blitInto(p, glow, size[0], size[1], Sprites.GLOW_SQUARE_X, Sprites.GLOW_SQUARE_Y);
+                art.glowSquare = true;
+                art.glowSquareSide = size[0];
+            }
+        }
+        int[] clamp = png(mc, "clamp", size, Sprites.CLAMP_SIZE);
+        if (clamp != null && size[0] == Sprites.CLAMP_SIZE && size[1] == Sprites.CLAMP_SIZE) {
+            blitInto(p, clamp, size[0], size[1], Sprites.CLAMP_X, Sprites.CLAMP_Y);
+            art.clamp = true;
+        }
+        int[] prism = png(mc, "north_prism", size, Sprites.PRISM_SIZE);
+        if (prism != null && size[0] == Sprites.PRISM_SIZE && size[1] == Sprites.PRISM_SIZE) {
+            blitInto(p, prism, size[0], size[1], Sprites.PRISM_X, Sprites.PRISM_Y);
+            art.prism = true;
+        }
     }
 
     /** The procedural sprite sheet with Fable's player arrow composited in when the texture is present. */
@@ -462,10 +786,10 @@ public final class MinimapHud {
         }
         var s = FRAME.surface;
         var b = FRAME.overlay;
-        int x0 = LAYOUT.left - LAYOUT.frame - 4;
-        int y0 = LAYOUT.top - LAYOUT.frame - 4;
-        int x1 = LAYOUT.right() + LAYOUT.frame + 4;
-        int y1 = LAYOUT.bottom() + LAYOUT.frame + 4;
+        int x0 = LAYOUT.left - LAYOUT.frame - LAYOUT.outset - 4;
+        int y0 = LAYOUT.top - LAYOUT.frame - LAYOUT.outset - 4;
+        int x1 = LAYOUT.right() + LAYOUT.frame + LAYOUT.outset + 4;
+        int y1 = LAYOUT.bottom() + LAYOUT.frame + LAYOUT.outset + 4;
         SURFACE.set(g.pose(), s.xy, s.uv, null, surfaceColour, s.quads, x0, y0, x1, y1);
         OVERLAY.set(g.pose(), b.xy, b.uv, b.colour, -1, b.quads, x0, y0, x1, y1);
         //? if >=26.1 {
@@ -504,6 +828,38 @@ public final class MinimapHud {
         }
         float[] uv = FRAME.surface.uv;
         g.blit(tex.id, LAYOUT.left, LAYOUT.top, LAYOUT.right(), LAYOUT.bottom(), uv[0], uv[4], uv[1], uv[5]);
+        // the frame's static art, so the border is complete here too (no tint: the conduit and lights are left out)
+        MinimapFrame.FrameArt art = FRAME.art;
+        if (art.square && LAYOUT.frame > 0) {
+            int fw = LAYOUT.frame;
+            int sb = art.squareBorder;
+            int ss = art.squareSide;
+            int bx0 = LAYOUT.left - fw;
+            int by0 = LAYOUT.top - fw;
+            int bx1 = LAYOUT.right() + fw;
+            int by1 = LAYOUT.bottom() + fw;
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) {
+                    if (i == 1 && j == 1) {
+                        continue;
+                    }
+                    int px0 = i == 0 ? bx0 : i == 1 ? bx0 + sb : bx1 - sb;
+                    int px1 = i == 0 ? bx0 + sb : i == 1 ? bx1 - sb : bx1;
+                    int py0 = j == 0 ? by0 : j == 1 ? by0 + sb : by1 - sb;
+                    int py1 = j == 0 ? by0 + sb : j == 1 ? by1 - sb : by1;
+                    int tu0 = i == 0 ? 0 : i == 1 ? sb : ss - sb;
+                    int tu1 = i == 0 ? sb : i == 1 ? ss - sb : ss;
+                    int tv0 = j == 0 ? 0 : j == 1 ? sb : ss - sb;
+                    int tv1 = j == 0 ? sb : j == 1 ? ss - sb : ss;
+                    float n = za.co.neroland.neromaps.engine.Sprites.SIZE;
+                    g.blit(spr.id, px0, py0, px1, py1,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_X + tu0) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_X + tu1) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_Y + tv0) / n,
+                            (za.co.neroland.neromaps.engine.Sprites.SQUARE_Y + tv1) / n);
+                }
+            }
+        }
         // the player arrow is never left out, even here: centred, turning with the player, on top of the map
         if (mc.player != null) {
             g.pose().pushMatrix();

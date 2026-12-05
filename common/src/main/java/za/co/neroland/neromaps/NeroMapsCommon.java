@@ -62,6 +62,9 @@ public final class NeroMapsCommon {
         // 5. Compat: NeroMaps consumes Core's map layer API (no sibling is ever referenced). The event listener only
         //    marks viewers dirty.
         za.co.neroland.neromaps.server.layers.LayerService.init();
+        //    Field readings and located alerts: the listeners only queue a reading or pass an alert to an online owner.
+        za.co.neroland.neromaps.server.layers.FieldService.init();
+        za.co.neroland.neromaps.server.layers.AlertService.init();
         //    NeroMaps' own public layers (signposts, trail markers) go through the same Core API as any sibling's.
         za.co.neroland.neromaps.survival.SurvivalLayers.register();
 

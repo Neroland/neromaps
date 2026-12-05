@@ -12,6 +12,18 @@
     {
       "id": "neromaps:atlas",
       "required": false
+    },
+    {
+      "id": "neromaps:survey_kit",
+      "required": false
+    },
+    {
+      "id": "neromaps:chart",
+      "required": false
+    },
+    {
+      "id": "neromaps:chart_fragment",
+      "required": false
     }
   ]
 }

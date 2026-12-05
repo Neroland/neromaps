@@ -25,7 +25,8 @@ import za.co.neroland.neromaps.store.ShareScope;
 import za.co.neroland.neromaps.store.Waypoint;
 
 /**
- * The read side of the {@code neromaps} link module, schema 1 (the contract the companion app implements). Every
+ * The read side of the {@code neromaps} link module, schema 2 (the contract the companion app implements; the schema-2
+ * sections are in {@link MapsLinkV2}). Every
  * section is scoped to the requesting player's UUID: their own record, what others explicitly shared with them, and
  * terrain inside their fog of war (or everything on a public-map server). Runs on the server thread and never encodes,
  * compresses or reads files (tiles come pre-encoded from the worker, see {@link LinkTiles}). With empty params (a
@@ -33,7 +34,16 @@ import za.co.neroland.neromaps.store.Waypoint;
  */
 public final class MapsLinkSnapshots implements LinkSnapshotProvider {
 
-    public static final int V = 1;
+    public static final int V = MapsLinkModule.SCHEMA_VERSION;
+    /**
+     * Sections that ask the map providers ({@code lines}, {@code system}, {@code ranges}, field cells) are limited per
+     * player like the in-game requests: a burst of {@value #QUERY_BURST}, then one every {@value #QUERY_REFILL_MS} ms.
+     */
+    public static final int QUERY_BURST = 4;
+    public static final int QUERY_REFILL_MS = 250;
+
+    final za.co.neroland.neromaps.network.RateLimiter queries =
+            new za.co.neroland.neromaps.network.RateLimiter(QUERY_BURST, QUERY_REFILL_MS);
 
     private final Supplier<@Nullable MapsLinkWorld> world;
     private final Supplier<@Nullable MapsPalette> palette;
@@ -76,6 +86,14 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
             case "layers" -> layers(w, playerId, p);
             case "position" -> position(w, playerId);
             case "shares" -> shares(w, playerId);
+            case "lines" -> queries.tryAcquire(playerId) ? MapsLinkV2.lines(w, playerId, p) : MapsLinkV2.limited(w);
+            case "ranges" -> queries.tryAcquire(playerId) ? MapsLinkV2.ranges(w, playerId) : MapsLinkV2.limited(w);
+            case "alerts" -> MapsLinkV2.alerts(w, playerId);
+            case "system" -> queries.tryAcquire(playerId) ? MapsLinkV2.system(w, playerId) : MapsLinkV2.limited(w);
+            case "fields" -> MapsLinkV2.fields(w, playerId, p,
+                    !p.containsKey("field") || queries.tryAcquire(playerId));
+            case "ink" -> MapsLinkV2.ink(w, playerId, p);
+            case "history" -> MapsLinkV2.history(w, playerId, p);
             default -> {
                 JsonObject o = new JsonObject();
                 o.addProperty("v", V);
@@ -83,6 +101,15 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
                 yield o;
             }
         };
+    }
+
+    /** Forgets a player's query windows (erasure, server stop). */
+    public void forget(UUID player) {
+        queries.forget(player);
+    }
+
+    public void reset() {
+        queries.forgetAll();
     }
 
     private static JsonObject head(MapsLinkWorld w) {
@@ -103,6 +130,16 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
         policy.addProperty("publicMap", w.publicMap());
         policy.addProperty("maxWaypoints", w.waypointLimit());
         policy.addProperty("liveActions", true);
+        // schema 2: which of the newer sections answer (a false one answers {"locked":true})
+        za.co.neroland.neromaps.policy.PolicySnapshot pol = w.policy();
+        policy.addProperty("fields", pol.fields());
+        policy.addProperty("fieldsPublic", pol.fieldsPublic());
+        policy.addProperty("ranges", pol.ranges());
+        policy.addProperty("systemChart", pol.systemChart());
+        policy.addProperty("locatedAlerts", pol.locatedAlerts());
+        policy.addProperty("pings", pol.pings());
+        policy.addProperty("mapInk", pol.mapInk());
+        policy.addProperty("timelapse", pol.timelapse());
         o.add("policy", policy);
         JsonArray dims = new JsonArray();
         ConsentLedger ledger = new ConsentLedger(state, () -> 0L);
@@ -379,8 +416,12 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
         PlayerRecord mine = state.find(me).orElse(null);
         if (mine != null) {
             for (Grant g : mine.grants()) {
-                out.add(MapsLinkJson.grant(MapsLinkJson.grantId(me, g.to(), g.scope()), g.scope(), w.nameOf(g.to()),
-                        mine.waypoint(g.scope().waypointId()).map(Waypoint::name).orElse(null)));
+                JsonObject e = MapsLinkJson.grant(MapsLinkJson.grantId(me, g.to(), g.scope()), g.scope(),
+                        w.nameOf(g.to()), label(mine, g.scope()));
+                if (g.scope().kind() == ShareScope.Kind.INK_SHEET) {
+                    e.addProperty("sheet", MapsLinkV2.sheetId(g.scope().sheetId()));
+                }
+                out.add(e);
             }
             for (ShareRequest q : mine.incoming()) {
                 JsonObject e = new JsonObject();
@@ -397,8 +438,12 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
         state.forEach((sharer, r) -> {
             for (Grant g : r.grants()) {
                 if (g.to().equals(me)) {
-                    in.add(MapsLinkJson.grant(MapsLinkJson.grantId(sharer, me, g.scope()), g.scope(), w.nameOf(sharer),
-                            r.waypoint(g.scope().waypointId()).map(Waypoint::name).orElse(null)));
+                    JsonObject e = MapsLinkJson.grant(MapsLinkJson.grantId(sharer, me, g.scope()), g.scope(),
+                            w.nameOf(sharer), label(r, g.scope()));
+                    if (g.scope().kind() == ShareScope.Kind.INK_SHEET) {
+                        e.addProperty("key", w.inkKey(sharer, g.scope().sheetId()));
+                    }
+                    in.add(e);
                 }
             }
         });
@@ -406,5 +451,15 @@ public final class MapsLinkSnapshots implements LinkSnapshotProvider {
         o.add("incoming", in);
         o.add("requests", requests);
         return o;
+    }
+
+    /** What a share line is labelled with: a waypoint's name or an ink sheet's name (both already sent in game). */
+    private static @Nullable String label(PlayerRecord sharer, ShareScope scope) {
+        return switch (scope.kind()) {
+            case WAYPOINT -> sharer.waypoint(scope.waypointId()).map(Waypoint::name).orElse(null);
+            case INK_SHEET -> sharer.ink().sheet(scope.sheetId()).map(za.co.neroland.neromaps.store.InkSheet::name)
+                    .orElse(null);
+            default -> null;
+        };
     }
 }

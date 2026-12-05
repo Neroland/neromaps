@@ -34,11 +34,15 @@ import za.co.neroland.neromaps.text.NameFilter;
  */
 public final class MapPlayerState extends SavedData {
 
-    /** Bumped on any incompatible change to the stored shape; older files are migrated on load. */
-    public static final int SAVE_VERSION = 1;
+    /**
+     * Bumped on any change to the stored shape; older files are migrated on load. 2 (NeroMaps 1.0) adds each record's
+     * optional {@code measured} map; a version-1 file reads as the same records with nothing measured.
+     */
+    public static final int SAVE_VERSION = 2;
 
     public static final Codec<MapPlayerState> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.INT.optionalFieldOf("version", SAVE_VERSION).forGetter(s -> SAVE_VERSION),
+            // always written; a file without it is a 0.x file, which never wrote the key (schema 1)
+            Codec.INT.optionalFieldOf("version").xmap(o -> o.orElse(1), Optional::of).forGetter(s -> SAVE_VERSION),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PlayerRecord.CODEC).optionalFieldOf("players", Map.of())
                     .forGetter(s -> s.players)
     ).apply(i, MapPlayerState::new));
@@ -93,7 +97,7 @@ public final class MapPlayerState extends SavedData {
     // --- waypoints ------------------------------------------------------------------------------------------
 
     /** Why a waypoint change was refused, or OK. */
-    public enum Result { OK, LIMIT, NAME_EMPTY, NAME_DENIED, NOT_FOUND }
+    public enum Result { OK, LIMIT, NAME_EMPTY, NAME_DENIED, NOT_FOUND, INVALID }
 
     /** Adds a waypoint, assigning its id. {@code w.id()} is ignored. */
     public Result addWaypoint(UUID player, Waypoint w, int limit, String denyList, int[] idOut) {
@@ -207,6 +211,167 @@ public final class MapPlayerState extends SavedData {
         return changed;
     }
 
+    /**
+     * Records that {@code player} measured {@code field} around {@code (chunkX, chunkZ)} (Core's {@code FieldMeasured};
+     * radius in chunks, clamped to 0..8). Chunks only: no value, no time. Caps in {@link MeasuredMap}.
+     */
+    public boolean markMeasured(UUID player, String field, String dimension, int chunkX, int chunkZ, int radius) {
+        if (!MeasuredMap.validId(field)) {
+            return false;
+        }
+        PlayerRecord r = players.get(player);
+        boolean changed = record(player).measured.mark(field, dimension, chunkX, chunkZ, radius);
+        if (changed) {
+            setDirty();
+        } else {
+            PlayerRecord now = players.get(player);
+            if (r == null && now != null && now.isEmpty()) {
+                players.remove(player); // refused: keep no empty record
+            }
+        }
+        return changed;
+    }
+
+    // --- map ink --------------------------------------------------------------------------------------------
+
+    private static Result verdict(String cleaned, String denyList) {
+        NameFilter.Verdict v = NameFilter.check(cleaned, denyList);
+        return switch (v) {
+            case OK -> Result.OK;
+            case EMPTY -> Result.NAME_EMPTY;
+            case DENIED -> Result.NAME_DENIED;
+        };
+    }
+
+    private Optional<InkSheet> sheetOf(UUID player, int sheetId) {
+        PlayerRecord r = players.get(player);
+        return r == null ? Optional.empty() : r.ink.sheet(sheetId);
+    }
+
+    /** Creates an empty, visible ink sheet; its id goes to {@code idOut[0]}. Refused past {@link InkLimits#MAX_SHEETS}. */
+    public Result inkCreate(UUID player, String name, String dimension, int colour, String denyList, int[] idOut) {
+        String clean = NameFilter.clean(name);
+        Result v = verdict(clean, denyList);
+        if (v != Result.OK) {
+            return v;
+        }
+        PlayerRecord existing = players.get(player);
+        if (existing != null && !InkLimits.sheetFits(existing.ink.sheets().size())) {
+            return Result.LIMIT;
+        }
+        int id = record(player).ink.create(clean, dimension, colour);
+        if (idOut != null && idOut.length > 0) {
+            idOut[0] = id;
+        }
+        setDirty();
+        return Result.OK;
+    }
+
+    public Result inkRename(UUID player, int sheetId, String name, String denyList) {
+        String clean = NameFilter.clean(name);
+        Result v = verdict(clean, denyList);
+        if (v != Result.OK) {
+            return v;
+        }
+        Optional<InkSheet> sh = sheetOf(player, sheetId);
+        if (sh.isEmpty()) {
+            return Result.NOT_FOUND;
+        }
+        players.get(player).ink.replace(sh.get().withName(clean));
+        setDirty();
+        return Result.OK;
+    }
+
+    /** Deletes a sheet and every grant that shared it. */
+    public Result inkDelete(UUID player, int sheetId) {
+        PlayerRecord r = players.get(player);
+        if (r == null || !r.ink.remove(sheetId)) {
+            return Result.NOT_FOUND;
+        }
+        r.grants.removeIf(g -> g.scope().sheetId() == sheetId);
+        for (PlayerRecord other : players.values()) {
+            other.incoming.removeIf(q -> q.from().equals(player) && q.scope().sheetId() == sheetId);
+        }
+        if (r.isEmpty()) {
+            players.remove(player);
+        }
+        setDirty();
+        return Result.OK;
+    }
+
+    public Result inkSetVisible(UUID player, int sheetId, boolean visible) {
+        Optional<InkSheet> sh = sheetOf(player, sheetId);
+        if (sh.isEmpty()) {
+            return Result.NOT_FOUND;
+        }
+        if (sh.get().visible() != visible) {
+            players.get(player).ink.replace(sh.get().withVisible(visible));
+            setDirty();
+        }
+        return Result.OK;
+    }
+
+    /**
+     * Adds one item to a sheet. {@code INVALID} for too few points or an empty note; a note's text is checked against
+     * the deny list like a name; {@code LIMIT} past {@link InkLimits#MAX_ITEMS} or {@link InkLimits#MAX_SHEET_POINTS}.
+     */
+    public Result inkAdd(UUID player, int sheetId, InkItem item, String denyList) {
+        if (item == null || !item.valid()) {
+            return Result.INVALID;
+        }
+        if (item.kind() == InkItem.Kind.NOTE) {
+            Result v = verdict(item.text(), denyList);
+            if (v != Result.OK) {
+                return v;
+            }
+        }
+        Optional<InkSheet> sh = sheetOf(player, sheetId);
+        if (sh.isEmpty()) {
+            return Result.NOT_FOUND;
+        }
+        InkSheet sheet = sh.get();
+        if (!InkLimits.itemFits(sheet.items().size(), sheet.pointTotal(), item.pointCount())) {
+            return Result.LIMIT;
+        }
+        List<InkItem> items = new ArrayList<>(sheet.items());
+        items.add(item);
+        players.get(player).ink.replace(sheet.withItems(items));
+        setDirty();
+        return Result.OK;
+    }
+
+    /**
+     * Removes item {@code index} from a sheet, but only when its {@link InkItem#contentHash()} is {@code hash}: a
+     * request built from a stale copy removes nothing.
+     */
+    public Result inkRemove(UUID player, int sheetId, int index, int hash) {
+        Optional<InkSheet> sh = sheetOf(player, sheetId);
+        if (sh.isEmpty()) {
+            return Result.NOT_FOUND;
+        }
+        InkSheet sheet = sh.get();
+        if (index < 0 || index >= sheet.items().size() || sheet.items().get(index).contentHash() != hash) {
+            return Result.NOT_FOUND;
+        }
+        List<InkItem> items = new ArrayList<>(sheet.items());
+        items.remove(index);
+        players.get(player).ink.replace(sheet.withItems(items));
+        setDirty();
+        return Result.OK;
+    }
+
+    public Result inkClear(UUID player, int sheetId) {
+        Optional<InkSheet> sh = sheetOf(player, sheetId);
+        if (sh.isEmpty()) {
+            return Result.NOT_FOUND;
+        }
+        if (!sh.get().items().isEmpty()) {
+            players.get(player).ink.replace(sh.get().withItems(List.of()));
+            setDirty();
+        }
+        return Result.OK;
+    }
+
     // --- consent (raw list access for ConsentService) -------------------------------------------------------
 
     List<Grant> grantsOf(UUID player) {
@@ -227,13 +392,24 @@ public final class MapPlayerState extends SavedData {
      */
     public List<UUID> erase(UUID player) {
         List<UUID> touched = new ArrayList<>();
-        boolean changed = players.remove(player) != null;
+        PlayerRecord own = players.remove(player);
+        boolean changed = own != null;
+        if (own != null) {
+            // whoever viewed the erased player's shares (waypoints, ink sheets) loses them now: refresh them too
+            for (Grant g : own.grants) {
+                if (!touched.contains(g.to())) {
+                    touched.add(g.to());
+                }
+            }
+        }
         for (Map.Entry<UUID, PlayerRecord> e : players.entrySet()) {
             PlayerRecord r = e.getValue();
             boolean t = r.grants.removeIf(g -> g.to().equals(player));
             t |= r.incoming.removeIf(q -> q.from().equals(player));
             if (t) {
-                touched.add(e.getKey());
+                if (!touched.contains(e.getKey())) {
+                    touched.add(e.getKey());
+                }
                 changed = true;
             }
         }
@@ -281,6 +457,10 @@ public final class MapPlayerState extends SavedData {
                 .orElseGet(JsonObject::new));
         JsonArray note = new JsonArray();
         note.add("Live position is never stored. Explored areas are 32 x 32-chunk region bitsets.");
+        note.add("\"measured\" lists, per measured-only field, the chunks you measured as the same region bitsets: "
+                + "no reading and no time.");
+        note.add("\"ink\" holds your map ink sheets: each item's block x/z points, colour, width and note text. No "
+                + "height, no time. Copies printed onto wall maps are world data and carry no link to you.");
         out.add("notes", note);
         return out;
     }

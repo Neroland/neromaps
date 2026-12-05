@@ -67,6 +67,7 @@ neroland {
     rename("1.21.11", """Commands\.hasPermission\(Commands\.LEVEL_GAMEMASTERS\)\.test\((\w+)\.createCommandSourceStack\(\)\)""", "\$1.hasPermissions(Commands.LEVEL_GAMEMASTERS)")
     rename("1.21.11", """\.requires\(Commands\.hasPermission\(Commands\.LEVEL_GAMEMASTERS\)\)""", ".requires(s -> s.hasPermission(Commands.LEVEL_GAMEMASTERS))")
     rename("1.21.11", """Commands\.hasPermission\(Commands\.LEVEL_GAMEMASTERS\)\.test\((\w+)\.getSource\(\)\)""", "\$1.getSource().hasPermission(Commands.LEVEL_GAMEMASTERS)")
+    rename("1.21.11", """Commands\.hasPermission\(Commands\.LEVEL_GAMEMASTERS\)\.test\((\w+)\)""", "\$1.hasPermission(Commands.LEVEL_GAMEMASTERS)")
     // 1.21.5 renamed Entity.moveTo(x, y, z, yaw, pitch) to snapTo.
     rename("1.21.5", """\.snapTo\(""", ".moveTo(")
     // ServerPlayer.level() returns the ServerLevel from 1.21.6; before it that is serverLevel().

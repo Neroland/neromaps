@@ -1,9 +1,11 @@
 # Customising
 
 Open **NeroMaps settings** with its key (unbound by default; set it in Controls) or the **Settings** button on the
-world map. Tabs: Minimap, Style, Readouts, Waypoints, Presets and Accessibility. The preview on the right is the real
-minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
-puts back the values the screen opened with. Every control has a tooltip. A control the server has turned off stays
+world map. Tabs: Minimap, Style, Readouts, Waypoints, Lines & Alerts, Instruments, Presets and
+Accessibility. The preview on the
+right is the real minimap with your changes applied as you make them; everything is saved when you close the screen, and **Reset**
+puts back the values the screen opened with. The border and the [Neroland frame](Neroland-Frame)'s glow and reactions
+are on the Style tab. Every control has a tooltip. A control the server has turned off stays
 visible, cannot be changed, is marked "(server)", and its tooltip says which setting the server chose.
 
 Map layers are switched on and off in the world map's **Layers** panel, one switch for the world map and one for the
@@ -16,7 +18,7 @@ share` commands (see [Sharing and Privacy](Sharing-and-Privacy)). There is no ra
 | Preset | Look |
 |---|---|
 | Compact | Round 64, turns with you, no readouts |
-| Explorer (default) | Square 96, north up, coordinates and biome |
+| Explorer (default) | Square 128, north up, coordinates and biome |
 | Builder | Square 128, flat colours, grid and chunk borders, coordinates, facing and light |
 | Cinematic | Round 96, 70 % opacity, thin border, no readouts or beams |
 | Off | No minimap; the world map still works |
@@ -31,7 +33,10 @@ performance budgets), unknown keys are refused, and every value is clamped to it
 
 High contrast (map style and frames), two colour-blind-safe marker palettes (Okabe-Ito and Tol bright), a white
 keyline around markers, solid label plates, reduce motion and night darkening on or off. Markers never rely on
-colour alone: each category has its own shape and symbol, and colour pickers name every colour.
+colour alone: each category has its own shape and symbol, and colour pickers name every colour. Reduce motion also
+stops every map animation (the moving dashes of [flow lines](Flow-Lines), the [Lifeline](Lifeline)'s pulse, the
+rings of [located alerts](Located-Alerts), the fade into a [floor plan](Floor-Plans) and the [Neroland frame](Neroland-Frame)'s
+pulse, draw-in and breathing lights).
 
 ## The settings file
 
@@ -44,10 +49,12 @@ Settings live in `config/neromaps-client.properties`:
 | `anchor` | `TOP_RIGHT`, `TOP_LEFT`, `BOTTOM_RIGHT`, `BOTTOM_LEFT`, `FREE` | `TOP_RIGHT` | Where the minimap sits |
 | `freeX`, `freeY` | 0.0 to 1.0 | 0.5 | Position when `anchor=FREE`, as a fraction of the screen |
 | `margin` | 0 to 64 | 4 | Safe-area margin in GUI pixels |
-| `size` | 48 to 192 | 96 | Minimap size in GUI pixels |
+| `size` | 48 to 192 | 128 | Minimap size in GUI pixels |
 | `zoom` | 0.25 to 8 | 1 | GUI pixels per block |
 | `opacity` | 0.2 to 1.0 | 1.0 | Map opacity |
-| `border` | `NERO`, `MINIMAL`, `NONE` | `NERO` | Frame style |
+| `border` | `NEROLAND`, `NERO` (Classic), `MINIMAL`, `NONE` | `NEROLAND` | Frame style ([Neroland Frame](Neroland-Frame)) |
+| `frameGlow` | true / false | true | The Neroland frame's glow |
+| `frameReactions` | true / false | true | The Neroland frame's state colours, ripple and held clamp lights |
 | `rotate` | true / false | false | Rotate with your view |
 | `style` | `DAY_NIGHT`, `BIOME`, `HEIGHT`, `FLAT`, `HIGH_CONTRAST` | `DAY_NIGHT` | Colour style |
 | `highContrast` | true / false | false | Force the high-contrast style everywhere |
@@ -66,6 +73,16 @@ Settings live in `config/neromaps-client.properties`:
 | `beamRange` | 16 to 8192 | 1024 | How far away beams and labels show |
 | `waypointsOnMinimap` | true / false | true | Waypoints on the minimap |
 | `deathPointsShown` | true / false | true | Death points on the maps |
+| `showLinesOnMinimap` | true / false | true | Layer lines on the minimap ([Flow Lines](Flow-Lines)) |
+| `animateLines` | true / false | true | Map animations: moving dashes and pulses. `reduceMotion` turns them off as well |
+| `showRangeRing` | true / false | true | The [Lifeline](Lifeline) ring, readout and world map legend |
+| `showSafeArrow` | true / false | true | The Lifeline's nearest safe point and its distance |
+| `showAlertsOnMinimap` | true / false | true | [Located alerts](Located-Alerts) and pings on the minimap |
+| `alertSound` | true / false | true | A soft chime for a new alert or ping, at most every 5 seconds |
+| `fieldOpacity` | 0.1 to 1 | 0.6 | How strongly the picked [field](Instrument-Maps) covers the terrain (the **Field opacity** slider) |
+| `fieldOnMinimap` | true / false | false | The picked field on the minimap too |
+| `floorPlans` | `AUTO`, `OFF` | `AUTO` | [Floor plans](Floor-Plans) on the minimap inside a building mapped floor by floor (the **Floor plans** button on the Instruments tab) |
+| `selectedField` | a field id | empty | The field picked in the world map's Layers panel (empty: none). Not part of presets |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | layer ids | empty | Your per-layer choices from the world map's Layers panel (overrides of each layer's default) |
 | `preset` | a preset name | `explorer` | The preset last applied |
 

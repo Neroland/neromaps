@@ -145,9 +145,17 @@ public final class MapStore implements TileLookup {
         t.lastUse = clock;
     }
 
-    /** Drops the cave slice (slice moved, cave mode off, dimension left). */
+    /** Drops the cave slice (cave mode off, dimension left). */
     public void clearCave() {
         caveTiles.clear();
+    }
+
+    /**
+     * Keeps the cave slice's tiles within one tile of {@code (keepTx, keepTz)} (the minimap's widest window) and drops
+     * the rest: the slice moved, and the kept tiles stay on screen until their chunks are rescanned at the new slice.
+     */
+    public void trimCave(int keepTx, int keepTz) {
+        caveTiles.removeIf(k -> Math.abs(TileKey.tx(k) - keepTx) > 1 || Math.abs(TileKey.tz(k) - keepTz) > 1);
     }
 
     /** Main-thread housekeeping: installs loads, evicts beyond the memory budget. {@code keep*} is the player. */

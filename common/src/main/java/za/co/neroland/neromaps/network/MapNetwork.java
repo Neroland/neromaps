@@ -73,6 +73,28 @@ public final class MapNetwork {
                 za.co.neroland.neromaps.survival.SurvivalHandlers::deskLabel);
         serverbound(Payloads.SignpostEdit.TYPE, Payloads.SignpostEdit.STREAM_CODEC,
                 za.co.neroland.neromaps.survival.SurvivalHandlers::signpostEdit);
+        serverbound(Payloads.DeskChartMark.TYPE, Payloads.DeskChartMark.STREAM_CODEC,
+                za.co.neroland.neromaps.survival.SurvivalHandlers::deskChartMark);
+        // protocol 2 (NeroMaps 1.0); a client sends these only to a server whose hello said 2
+        serverbound(Payloads.ClientHello.TYPE, Payloads.ClientHello.STREAM_CODEC, ServerHandlers::clientHello);
+        serverbound(Payloads.FieldRequest.TYPE, Payloads.FieldRequest.STREAM_CODEC, ServerHandlers::fieldRequest);
+        serverbound(Payloads.SystemRequest.TYPE, Payloads.SystemRequest.STREAM_CODEC, ServerHandlers::systemRequest);
+        serverbound(Payloads.CardRequest.TYPE, Payloads.CardRequest.STREAM_CODEC, ServerHandlers::cardRequest);
+        serverbound(Payloads.CardAction.TYPE, Payloads.CardAction.STREAM_CODEC, ServerHandlers::cardAction);
+        serverbound(Payloads.Ping.TYPE, Payloads.Ping.STREAM_CODEC, ServerHandlers::ping);
+        // map ink (protocol 2; refused, and nothing sent, while the mapInk policy is off)
+        serverbound(Payloads.InkEdit.TYPE, Payloads.InkEdit.STREAM_CODEC, ServerHandlers::inkEdit);
+        serverbound(Payloads.InkAdd.TYPE, Payloads.InkAdd.STREAM_CODEC, ServerHandlers::inkAdd);
+        serverbound(Payloads.InkPrint.TYPE, Payloads.InkPrint.STREAM_CODEC,
+                za.co.neroland.neromaps.survival.SurvivalHandlers::inkPrint);
+        // time-lapse (protocol 2; nothing answered while the timelapse policy is off)
+        serverbound(Payloads.HistoryDatesRequest.TYPE, Payloads.HistoryDatesRequest.STREAM_CODEC,
+                ServerHandlers::historyDates);
+        serverbound(Payloads.HistoryTileRequest.TYPE, Payloads.HistoryTileRequest.STREAM_CODEC,
+                ServerHandlers::historyTiles);
+        // wall maps with pooled charts (protocol 2; nothing answered while the charts policy is off)
+        serverbound(Payloads.WallTileRequest.TYPE, Payloads.WallTileRequest.STREAM_CODEC,
+                ServerHandlers::wallTileRequest);
 
         clientbound(Payloads.Hello.TYPE, Payloads.Hello.STREAM_CODEC, p -> ClientSink.Holder.get().hello(p));
         clientbound(Payloads.Waypoints.TYPE, Payloads.Waypoints.STREAM_CODEC,
@@ -92,6 +114,34 @@ public final class MapNetwork {
         clientbound(Payloads.SignpostOpen.TYPE, Payloads.SignpostOpen.STREAM_CODEC,
                 p -> ClientSink.Holder.get().signpostOpen(p));
         clientbound(Payloads.Export.TYPE, Payloads.Export.STREAM_CODEC, p -> ClientSink.Holder.get().export(p));
+        // protocol 2 (NeroMaps 1.0); the server sends these only to a client that announced 2
+        clientbound(Payloads.LayerDeltaV2.TYPE, Payloads.LayerDeltaV2.STREAM_CODEC,
+                p -> ClientSink.Holder.get().layerDelta(p.asDelta()));
+        clientbound(Payloads.FieldCatalogue.TYPE, Payloads.FieldCatalogue.STREAM_CODEC,
+                p -> ClientSink.Holder.get().fieldCatalogue(p));
+        clientbound(Payloads.FieldData.TYPE, Payloads.FieldData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().fieldData(p));
+        clientbound(Payloads.Ranges.TYPE, Payloads.Ranges.STREAM_CODEC, p -> ClientSink.Holder.get().ranges(p));
+        clientbound(Payloads.SystemChart.TYPE, Payloads.SystemChart.STREAM_CODEC,
+                p -> ClientSink.Holder.get().systemChart(p));
+        clientbound(Payloads.LocatedAlert.TYPE, Payloads.LocatedAlert.STREAM_CODEC,
+                p -> ClientSink.Holder.get().locatedAlert(p));
+        clientbound(Payloads.CardAnswer.TYPE, Payloads.CardAnswer.STREAM_CODEC,
+                p -> ClientSink.Holder.get().cardAnswer(p));
+        clientbound(Payloads.CardResult.TYPE, Payloads.CardResult.STREAM_CODEC,
+                p -> ClientSink.Holder.get().cardResult(p));
+        clientbound(Payloads.Pinged.TYPE, Payloads.Pinged.STREAM_CODEC, p -> ClientSink.Holder.get().pinged(p));
+        clientbound(Payloads.InkIndex.TYPE, Payloads.InkIndex.STREAM_CODEC, p -> ClientSink.Holder.get().inkIndex(p));
+        clientbound(Payloads.InkSheetData.TYPE, Payloads.InkSheetData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().inkSheet(p));
+        clientbound(Payloads.InkPrintOpen.TYPE, Payloads.InkPrintOpen.STREAM_CODEC,
+                p -> ClientSink.Holder.get().inkPrintOpen(p));
+        clientbound(Payloads.HistoryDates.TYPE, Payloads.HistoryDates.STREAM_CODEC,
+                p -> ClientSink.Holder.get().historyDates(p));
+        clientbound(Payloads.HistoryTile.TYPE, Payloads.HistoryTile.STREAM_CODEC,
+                p -> ClientSink.Holder.get().historyTile(p));
+        clientbound(Payloads.WallTileData.TYPE, Payloads.WallTileData.STREAM_CODEC,
+                p -> ClientSink.Holder.get().wallTile(p));
     }
 
     /** Sends to one player; false when the client has no NeroMaps channel. Never throws. */

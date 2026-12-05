@@ -42,20 +42,42 @@ public final class ServerHandlers {
     static final RateLimiter VIEWS = new RateLimiter(10, 200);
     /** About 4 tile requests a second, bursts of 8: wall maps ask once a second, the world map once a second. */
     static final RateLimiter TILES = new RateLimiter(8, 250);
+    /** Protocol announcements: one per Hello (join, dimension change, policy reload). */
+    static final RateLimiter HELLOS = new RateLimiter(4, 2_000);
+    /** About 4 field requests a second, bursts of 4 (one per visible field while the map moves). */
+    static final RateLimiter FIELDS = new RateLimiter(4, 250);
+    static final RateLimiter SYSTEM = new RateLimiter(2, 1_000);
+    /** Marker cards: 2 a second, for requests and actions each. */
+    static final RateLimiter CARDS = new RateLimiter(2, 500);
+    static final RateLimiter CARD_ACTIONS = new RateLimiter(2, 500);
+    /** Map ink: adds 8 a second, every other ink edit 4 a second. */
+    static final RateLimiter INK_ADDS = new RateLimiter(8, 125);
+    static final RateLimiter INK_EDITS = new RateLimiter(4, 250);
+    /** Time-lapse: tile requests at the live tile request's rate, date lists once a second. */
+    static final RateLimiter HISTORY_TILES = new RateLimiter(8, 250);
+    static final RateLimiter HISTORY_DATES = new RateLimiter(1, 1_000);
+    /** Pings: one every 2 seconds. */
+    static final RateLimiter PINGS = new RateLimiter(1, 2_000);
 
     private ServerHandlers() {
     }
 
     static void reset() {
-        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES)) {
+        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES, PINGS)) {
             r.forgetAll();
         }
+        PingService.reset();
+        InkService.reset();
     }
 
     public static void forget(UUID id) {
-        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES)) {
+        for (RateLimiter r : List.of(WAYPOINTS, OFFERS, ANSWERS, PRIVACY, VIEWS, TILES, HELLOS, FIELDS, SYSTEM, CARDS,
+                CARD_ACTIONS, INK_ADDS, INK_EDITS, HISTORY_TILES, HISTORY_DATES, PINGS)) {
             r.forget(id);
         }
+        PingService.forget(id);
+        InkService.forget(id);
     }
 
     private static @Nullable MinecraftServer server(ServerPlayer p) {
@@ -219,6 +241,10 @@ public final class ServerHandlers {
             tell(p, "neromaps.share.no_player");
             return false;
         }
+        if (scope.kind() == ShareScope.Kind.INK_SHEET && !MapServer.policy().mapInk()) {
+            tell(p, "gui.neromaps.locked.map_ink");
+            return false;
+        }
         ConsentLedger ledger = MapServer.ledger(s);
         long[] id = new long[1];
         ConsentLedger.Offer o = ledger.offer(p.getUUID(), target.getUUID(), scope, MapServer.today(), id);
@@ -226,6 +252,7 @@ public final class ServerHandlers {
             case SELF -> tell(p, "neromaps.share.self");
             case ALREADY_SHARED -> tell(p, "neromaps.share.already");
             case NO_SUCH_WAYPOINT -> tell(p, "neromaps.waypoint.not_found");
+            case NO_SUCH_SHEET -> tell(p, "neromaps.ink.not_found");
             case SENT -> {
                 tell(p, "neromaps.share.sent", target.getGameProfile().name());
                 if (id[0] != 0) {
@@ -245,6 +272,7 @@ public final class ServerHandlers {
             case WAYPOINT -> "waypoint";
             case EXPLORED_MAP -> "map";
             case LIVE_POSITION -> "position";
+            case INK_SHEET -> "ink";
         };
     }
 
@@ -270,6 +298,10 @@ public final class ServerHandlers {
             }
             MapServer.syncWaypoints(s, p);
             LayerService.sharesChanged(p.getUUID());
+            if (q.scope().kind() == ShareScope.Kind.INK_SHEET) {
+                InkService.syncAll(s, p);
+                za.co.neroland.neromaps.link.MapsLinkEvents.ink(p.getUUID());
+            }
         } else {
             tell(p, "neromaps.share.declined_you", who);
         }
@@ -313,6 +345,8 @@ public final class ServerHandlers {
         MapServer.refresh(s, b);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(a);
         za.co.neroland.neromaps.link.MapsLinkEvents.shares(b);
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(a);
+        za.co.neroland.neromaps.link.MapsLinkEvents.ink(b);
         TileService.dropViewer(a);
         TileService.dropViewer(b);
         LayerService.sharesChanged(a);
@@ -397,5 +431,106 @@ public final class ServerHandlers {
             return;
         }
         TileService.request(p, msg);
+    }
+
+    /** Tiles for a wall-map array with pooled charts (protocol 2; shares the tile limiter). */
+    public static void wallTileRequest(Payloads.WallTileRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !TILES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        TileService.requestWall(p, msg);
+    }
+
+    // --- protocol 2 (NeroMaps 1.0) ---------------------------------------------------------------------------
+
+    /** The client's protocol: from now on its layer state goes in the form it understands, with the field catalogue. */
+    public static void clientHello(Payloads.ClientHello msg, ServerPlayer p) {
+        if (!HELLOS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        LayerService.clientHello(p, msg.protocol());
+        MinecraftServer s = server(p);
+        if (s != null) {
+            InkService.hello(s, p);
+        }
+        za.co.neroland.neromaps.server.layers.RangeService.forget(p.getUUID());
+        za.co.neroland.neromaps.server.layers.FieldService.sendCatalogue(p);
+    }
+
+    // --- map ink -------------------------------------------------------------------------------------------------
+
+    public static void inkEdit(Payloads.InkEdit msg, ServerPlayer p) {
+        MinecraftServer s = server(p);
+        if (s == null || LayerService.protocol(p.getUUID()) < 2 || !INK_EDITS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        InkService.edit(s, p, msg);
+    }
+
+    public static void inkAdd(Payloads.InkAdd msg, ServerPlayer p) {
+        MinecraftServer s = server(p);
+        if (s == null || LayerService.protocol(p.getUUID()) < 2 || !INK_ADDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        InkService.add(s, p, msg);
+    }
+
+    /**
+     * True while {@code p} speaks protocol 2 and may spend one ink edit (the wall-map print shares the edit budget).
+     */
+    public static boolean inkEditAllowed(ServerPlayer p) {
+        return LayerService.protocol(p.getUUID()) >= 2 && INK_EDITS.tryAcquire(p.getUUID());
+    }
+
+    // --- time-lapse -------------------------------------------------------------------------------------------
+
+    public static void historyDates(Payloads.HistoryDatesRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !HISTORY_DATES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.tiles.HistoryService.dates(p, msg);
+    }
+
+    public static void historyTiles(Payloads.HistoryTileRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !HISTORY_TILES.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.tiles.HistoryService.tiles(p, msg);
+    }
+
+    public static void fieldRequest(Payloads.FieldRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !FIELDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.FieldService.request(p, msg);
+    }
+
+    public static void systemRequest(Payloads.SystemRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !SYSTEM.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.SystemService.request(p);
+    }
+
+    public static void cardRequest(Payloads.CardRequest msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !CARDS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.CardService.request(p, msg);
+    }
+
+    /** A ping: relayed by {@link PingService} only to mutual live-position sharers; nothing is stored. */
+    public static void ping(Payloads.Ping msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !PINGS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        PingService.ping(p, msg);
+    }
+
+    public static void cardAction(Payloads.CardAction msg, ServerPlayer p) {
+        if (LayerService.protocol(p.getUUID()) < 2 || !CARD_ACTIONS.tryAcquire(p.getUUID())) {
+            return;
+        }
+        za.co.neroland.neromaps.server.layers.CardService.action(p, msg);
     }
 }

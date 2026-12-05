@@ -12,7 +12,9 @@ import org.jetbrains.annotations.Nullable;
 import za.co.neroland.neromaps.client.ClientMap;
 import za.co.neroland.neromaps.client.ClientState;
 import za.co.neroland.neromaps.client.ClientWaypoints;
+import za.co.neroland.neromaps.client.NeroChrome;
 import za.co.neroland.neromaps.colour.MapPalette;
+import za.co.neroland.neromaps.engine.ControlStyle;
 import za.co.neroland.neromaps.store.Waypoint;
 import za.co.neroland.neromaps.text.NameFilter;
 
@@ -34,6 +36,9 @@ public final class WaypointEditScreen extends Screen {
     private @Nullable EditBox y;
     private @Nullable EditBox z;
     private final @Nullable Screen parent;
+
+    /** Every button of this screen, drawn in the Neroland look; text fields get a plate. */
+    private final NeroChrome.Controls controls = new NeroChrome.Controls();
 
     public WaypointEditScreen(Waypoint w, boolean create, boolean temporary) {
         this(w, create, temporary, null);
@@ -63,48 +68,52 @@ public final class WaypointEditScreen extends Screen {
     protected void init() {
         int cx = width / 2;
         int top = Math.max(20, height / 2 - 90);
+        controls.clear();
         name = new EditBox(font, cx - 100, top + 12, 200, 20, Component.translatable("gui.neromaps.waypoint.name"));
         name.setMaxLength(NameFilter.MAX_NAME);
         name.setValue(original.name());
-        addRenderableWidget(name);
+        controls.field(addRenderableWidget(name));
         x = coord(cx - 100, top + 46, original.x());
         y = coord(cx - 32, top + 46, original.y());
         z = coord(cx + 36, top + 46, original.z());
         int row = top + 74;
-        addRenderableWidget(Button.builder(colourLabel(), b -> {
+        button(Button.builder(colourLabel(), b -> {
             colour = (colour + 1) % ClientWaypoints.PALETTE.length;
             b.setMessage(colourLabel());
         }).bounds(cx - 100, row, 98, 20).build());
-        addRenderableWidget(Button.builder(glyphLabel(), b -> {
+        button(Button.builder(glyphLabel(), b -> {
             glyph = (glyph + 1) % ClientWaypoints.GLYPHS.length;
             b.setMessage(glyphLabel());
         }).bounds(cx + 2, row, 98, 20).build());
         row += 24;
-        addRenderableWidget(Button.builder(toggle("gui.neromaps.waypoint.beam", beam), b -> {
+        controls.live(button(Button.builder(toggle("gui.neromaps.waypoint.beam", beam), b -> {
             beam = !beam;
             b.setMessage(toggle("gui.neromaps.waypoint.beam", beam));
-        }).bounds(cx - 100, row, 98, 20).build());
-        addRenderableWidget(Button.builder(toggle("gui.neromaps.waypoint.show_label", label), b -> {
+        }).bounds(cx - 100, row, 98, 20).build()),
+                () -> beam ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
+        controls.live(button(Button.builder(toggle("gui.neromaps.waypoint.show_label", label), b -> {
             label = !label;
             b.setMessage(toggle("gui.neromaps.waypoint.show_label", label));
-        }).bounds(cx + 2, row, 98, 20).build());
+        }).bounds(cx + 2, row, 98, 20).build()),
+                () -> label ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
         row += 24;
         if (create && ClientState.INSTANCE.serverHasMod()) {
-            addRenderableWidget(Button.builder(toggle("gui.neromaps.waypoint.temporary", temporary), b -> {
+            controls.live(button(Button.builder(toggle("gui.neromaps.waypoint.temporary", temporary), b -> {
                 temporary = !temporary;
                 b.setMessage(toggle("gui.neromaps.waypoint.temporary", temporary));
-            }).bounds(cx - 100, row, 200, 20).build());
+            }).bounds(cx - 100, row, 200, 20).build()),
+                    () -> temporary ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
             row += 24;
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.waypoint.save"), b -> save())
+        button(Button.builder(Component.translatable("gui.neromaps.waypoint.save"), b -> save())
                 .bounds(cx - 100, row, 64, 20).build());
         if (!create) {
-            addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.waypoint.delete"), b -> {
+            button(Button.builder(Component.translatable("gui.neromaps.waypoint.delete"), b -> {
                 ClientWaypoints.delete(original);
                 close();
             }).bounds(cx - 32, row, 64, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.neromaps.waypoint.cancel"), b -> close())
+        button(Button.builder(Component.translatable("gui.neromaps.waypoint.cancel"), b -> close())
                 .bounds(cx + 36, row, 64, 20).build());
     }
 
@@ -112,7 +121,7 @@ public final class WaypointEditScreen extends Screen {
         EditBox b = new EditBox(font, bx, by, 64, 20, Component.literal(""));
         b.setMaxLength(9);
         b.setValue(Integer.toString(value));
-        addRenderableWidget(b);
+        controls.field(addRenderableWidget(b));
         return b;
     }
 
@@ -163,7 +172,14 @@ public final class WaypointEditScreen extends Screen {
         return false;
     }
 
-    private void drawLabels(GuiGraphicsExtractor g) {
+    /** Adds a button the screen handles and {@link #controls} draws. */
+    private Button button(Button b) {
+        return controls.add(addWidget(b));
+    }
+
+    private void drawLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        controls.drawFieldPlates(g);
+        controls.draw(g, font, mouseX, mouseY);
         int cx = width / 2;
         int top = Math.max(20, height / 2 - 90);
         g.text(font, title.getString(), cx - 100, top - 4, MapPalette.TEXT);
@@ -174,19 +190,20 @@ public final class WaypointEditScreen extends Screen {
         g.text(font, "Z", cx + 36, top + 36, MapPalette.TEXT);
         int sw = ClientWaypoints.PALETTE[colour];
         g.fill(cx + 104, top + 74, cx + 124, top + 94, 0xFF000000 | sw);
+        controls.drawHint(g, font, mouseX, mouseY, width, height);
     }
 
     //? if >=26.1 {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        drawLabels(g);
+        drawLabels(g, mouseX, mouseY);
     }
     //?} else {
     /*@Override
     public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        drawLabels(g);
+        drawLabels(g, mouseX, mouseY);
     }
     *///?}
 }

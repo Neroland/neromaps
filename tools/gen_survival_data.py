@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes NeroMaps' hand-shaped survival-layer JSON (no datagen): blockstates, 1.21.4+ item model definitions,
-loot tables, recipes, recipe-unlock advancements and tags for the five blocks and the atlas items.
+loot tables, recipes, recipe-unlock advancements and tags for the six blocks, the atlas items and the Survey Kit.
 
 Models and textures are Fable's (assets/neromaps/models, textures) and are never written here.
 Run from the repository root:  python3 tools/gen_survival_data.py  (add --check to fail on drift).
@@ -55,6 +55,7 @@ def blockstates():
     put(A / "blockstates/signpost.json", {"multipart": parts})
 
     put(A / "blockstates/map_table.json", {"variants": {"": {"model": "neromaps:block/map_table"}}})
+    put(A / "blockstates/planet_globe.json", {"variants": {"": {"model": "neromaps:block/planet_globe"}}})
 
     v = {}
     for f, y in FACING_Y.items():
@@ -67,8 +68,8 @@ def blockstates():
     put(A / "blockstates/trail_marker.json", {"variants": v})
 
 
-ITEM_MODELS = ["cartography_desk", "wall_map", "signpost", "map_table", "trail_marker", "atlas_blank", "atlas",
-               "atlas_upgrade_pages", "atlas_upgrade_binding"]
+ITEM_MODELS = ["cartography_desk", "wall_map", "signpost", "map_table", "trail_marker", "planet_globe", "atlas_blank", "atlas",
+               "atlas_upgrade_pages", "atlas_upgrade_binding", "survey_kit", "chart", "chart_fragment"]
 
 
 def item_definitions():
@@ -76,7 +77,7 @@ def item_definitions():
         put(A / f"items/{i}.json", {"model": {"type": "minecraft:model", "model": f"neromaps:item/{i}"}})
 
 
-BLOCKS = ["cartography_desk", "wall_map", "signpost", "map_table", "trail_marker"]
+BLOCKS = ["cartography_desk", "wall_map", "signpost", "map_table", "trail_marker", "planet_globe"]
 
 
 def loot():
@@ -121,6 +122,9 @@ RECIPES = {
                                                   "I": "minecraft:iron_ingot"}, "map_table"), "minecraft:map"),
     "trail_marker": (shaped(["G", "N", "R"], {"G": "minecraft:glowstone_dust", "N": "minecraft:iron_nugget",
                                               "R": "minecraft:stick"}, "trail_marker", 4), "minecraft:glowstone_dust"),
+    "planet_globe": (shaped([" G ", "GMG", "NIN"], {"G": "minecraft:glass_pane", "M": "minecraft:map",
+                                                     "N": "minecraft:iron_nugget", "I": "#c:ingots/nero_alloy"},
+                            "planet_globe"), "minecraft:map"),
     "atlas_blank": (shaped(["NPN", "PBP", "NPN"], {"N": "minecraft:iron_nugget", "P": "minecraft:paper",
                                                     "B": "minecraft:book"}, "atlas_blank", 1, "equipment"),
                     "minecraft:book"),
@@ -130,6 +134,10 @@ RECIPES = {
                              "result": {"id": "neromaps:atlas_upgrade_pages", "count": 1}}, "neromaps:atlas_blank"),
     "atlas_upgrade_binding": (shaped(["NIN", "I I", "NIN"], {"N": "minecraft:iron_nugget", "I": "minecraft:iron_ingot"},
                                      "atlas_upgrade_binding"), "neromaps:atlas_blank"),
+    "survey_kit": (shaped([" A ", "ICI", "SRS"], {"A": "minecraft:amethyst_shard", "I": "minecraft:copper_ingot",
+                                                  "C": "minecraft:compass", "R": "minecraft:redstone",
+                                                  "S": "minecraft:stick"}, "survey_kit", 1, "equipment"),
+                   "minecraft:amethyst_shard"),
 }
 
 
@@ -155,9 +163,11 @@ def tag(path, ids):
 
 def tags():
     tag(D / "minecraft/tags/block/mineable/pickaxe.json", [f"neromaps:{b}" for b in BLOCKS])
-    tag(D / "neroland/tags/item/highlight/machines.json", ["neromaps:cartography_desk", "neromaps:map_table"])
+    tag(D / "neroland/tags/item/highlight/machines.json", ["neromaps:cartography_desk", "neromaps:map_table",
+                                                                 "neromaps:planet_globe"])
     tag(D / "neroland/tags/item/highlight/tools.json",
-        ["neromaps:waypoint_compass", "neromaps:atlas_blank", "neromaps:atlas"])
+        ["neromaps:waypoint_compass", "neromaps:atlas_blank", "neromaps:atlas", "neromaps:survey_kit",
+         "neromaps:chart", "neromaps:chart_fragment"])
     tag(D / "neroland/tags/item/highlight/upgrades.json",
         ["neromaps:atlas_upgrade_pages", "neromaps:atlas_upgrade_binding"])
 

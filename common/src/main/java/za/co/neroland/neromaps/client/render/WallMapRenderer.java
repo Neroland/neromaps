@@ -18,7 +18,9 @@ import za.co.neroland.neromaps.block.WallMapBlockEntity;
 
 /**
  * Draws one wall-map panel's share of its array's printed area over the panel glass, inset 2 px on framed sides and
- * flush on joined sides. The terrain comes only from fog-checked server tiles.
+ * flush on joined sides. The terrain comes only from fog-checked server tiles; ink printed on the array is drawn over
+ * it (the copies on the panel, which name nobody). An array with pooled charts asks for its own tiles, which the
+ * server masks to the viewer's own visibility or the array's pool.
  *
  * <p><b>Culling — never blanket true:</b> only within {@value #RANGE} blocks of the panel and only when the camera is
  * in front of it; NeoForge also frustum-tests {@link #getRenderBoundingBox}. CLIENT-ONLY.
@@ -65,6 +67,7 @@ public class WallMapRenderer implements BlockEntityRenderer<WallMapBlockEntity, 
             Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(be, s, partialTick, cameraPos, breakProgress);
         s.draws = 0;
+        s.inkQuads = 0;
         s.table = false;
         WallPrint p = be.print();
         BlockState state = be.getBlockState();
@@ -77,13 +80,25 @@ public class WallMapRenderer implements BlockEntityRenderer<WallMapBlockEntity, 
         float h1 = (mask & 2) != 0 ? 1f : 1f - INSET;
         float v0 = (mask & 1) != 0 ? 0f : INSET;
         float v1 = (mask & 4) != 0 ? 1f : 1f - INSET;
-        MapSurfaces.fill(s, p.dimension(), p.lod(), p.panelMinX(be.col(), be.cols()), p.panelMinZ(be.row(), be.rows()),
-                p.span(), h0, h1, v0, v1);
+        int wx0 = p.panelMinX(be.col(), be.cols());
+        int wz0 = p.panelMinZ(be.row(), be.rows());
+        if (be.pooledChunks() > 0 && za.co.neroland.neromaps.client.ClientState.INSTANCE.extras().serverProtocol() >= 2) {
+            // pooled charts: this array's own tiles (own visibility or the pool), keyed by its top-left panel
+            Direction right = za.co.neroland.neromaps.block.WallMapBlock.right(state.getValue(MapBlockProperties.FACING));
+            long anchor = be.getBlockPos().relative(right, -be.col()).above(be.row()).asLong();
+            MapSurfaces.fill(s, anchor, be.pooledChunks(), p.dimension(), p.lod(), wx0, wz0, p.span(), h0, h1, v0, v1);
+        } else {
+            MapSurfaces.fill(s, p.dimension(), p.lod(), wx0, wz0, p.span(), h0, h1, v0, v1);
+        }
+        if (be.inkShown()) {
+            MapSurfaces.fillInk(s, be.ink(), wx0, wz0, p.span(), h0, h1, v0, v1);
+        }
     }
 
     @Override
     public void submit(MapSurfaceRenderState s, PoseStack poseStack, SubmitNodeCollector collector,
             CameraRenderState camera) {
         MapSurfaces.submit(s, poseStack, collector);
+        MapSurfaces.submitInk(s, poseStack, collector);
     }
 }

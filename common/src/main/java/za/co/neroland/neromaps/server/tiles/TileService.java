@@ -5,10 +5,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import za.co.neroland.neromaps.atlas.PooledCoverage;
 import za.co.neroland.neromaps.fog.TileMask;
 import za.co.neroland.neromaps.fog.Visibility;
 import za.co.neroland.neromaps.network.MapNetwork;
@@ -41,7 +43,7 @@ public final class TileService {
     /** Tile jobs all viewers together may hold on the capture worker (its queue is {@link CaptureService#QUEUE}). */
     public static final int MAX_QUEUED = CaptureService.QUEUE / 4;
 
-    private record Answer(UUID viewer, int generation, Payloads.TileData data) { }
+    private record Answer(UUID viewer, int generation, CustomPacketPayload data, int size) { }
 
     /** What one tile request is answered with: the etag the viewer sees and the bytes (empty = "you have it"). */
     public record Reply(long etag, byte[] bytes) { }
@@ -97,6 +99,58 @@ public final class TileService {
     }
 
     public static void request(ServerPlayer p, Payloads.TileRequest msg) {
+        serve(p, msg, null, Long.MIN_VALUE);
+    }
+
+    /** How far a viewer may stand from a wall whose pooled tiles they ask for (the wall renderer's range, plus a margin). */
+    public static final double WALL_REACH = 64.0;
+
+    /**
+     * {@code WallTileRequest}: tiles for one wall-map array that has pooled charts. Only a viewer within
+     * {@link #WALL_REACH} of a loaded wall-map panel in their own level, while the {@code charts} policy is on, for the
+     * dimension that wall shows and for tiles inside its printed area; masked to the viewer's own visibility or the
+     * wall's pool ({@link za.co.neroland.neromaps.fog.WallMask}). Anything else gets no answer.
+     */
+    public static void requestWall(ServerPlayer p, Payloads.WallTileRequest msg) {
+        if (!MapServer.policy().charts()) {
+            return;
+        }
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.of(msg.pos());
+        ServerLevel level = p.level();
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > WALL_REACH * WALL_REACH
+                || !level.isLoaded(pos)
+                || !(level.getBlockEntity(pos) instanceof za.co.neroland.neromaps.block.WallMapBlockEntity be)) {
+            return;
+        }
+        za.co.neroland.neromaps.atlas.WallPrint print = be.print();
+        Payloads.TileRequest tiles = msg.tiles();
+        if (print == null || !print.dimension().equals(tiles.dimension()) || !be.pool().appliesTo(print.dimension())
+                || tiles.lod() != Math.min(MAX_LOD, print.lod())) {
+            return;
+        }
+        int[] area = za.co.neroland.neromaps.block.WallMapBlockEntity.chunkArea(print, be.cols(), be.rows());
+        int chunksPerTile = 16 << tiles.lod();
+        int minTx = Math.floorDiv(area[0], chunksPerTile);
+        int minTz = Math.floorDiv(area[1], chunksPerTile);
+        int maxTx = Math.floorDiv(area[2], chunksPerTile);
+        int maxTz = Math.floorDiv(area[3], chunksPerTile);
+        long[] keys = tiles.tiles();
+        for (long key : keys) {
+            int tx = TileKey.tx(key);
+            int tz = TileKey.tz(key);
+            if (tx < minTx || tx > maxTx || tz < minTz || tz > maxTz) {
+                return; // only the wall's own area
+            }
+        }
+        serve(p, tiles, be.pool(), msg.pos());
+    }
+
+    /**
+     * The shared read path. With a {@code pool}, the mask is the viewer's own visibility or the pool, and the answers go
+     * out as {@code WallTileData} for the wall at {@code wallPos}.
+     */
+    private static void serve(ServerPlayer p, Payloads.TileRequest msg,
+            @org.jetbrains.annotations.Nullable PooledCoverage pool, long wallPos) {
         ServerLevel level = p.level();
         MinecraftServer s = level.getServer();
         CaptureService.PERF.tileRequests.incrementAndGet();
@@ -115,6 +169,10 @@ public final class TileService {
         }
         CaptureService.ensureRunning(s);
         Visibility v = Visibility.of(PlayerStore.get(s), viewer, dim, MapServer.policy().publicMap());
+        if (pool != null) {
+            v = za.co.neroland.neromaps.fog.WallMask.forWall(v, pool, MapServer.policy().charts());
+        }
+        Visibility view = v;
         int gen = GENERATION.getOrDefault(viewer, 0);
         for (int i = 0; i < msg.tiles().length; i++) {
             long key = msg.tiles()[i];
@@ -124,7 +182,7 @@ public final class TileService {
                 continue;
             }
             long t0 = System.nanoTime();
-            TileMask mask = TileMask.of(v, lod, tx, tz);
+            TileMask mask = TileMask.of(view, lod, tx, tz);
             CaptureService.PERF.maskNanos.addAndGet(System.nanoTime() - t0);
             CaptureService.PERF.masks.incrementAndGet();
             if (mask.none()) {
@@ -142,7 +200,9 @@ public final class TileService {
                     ServerTileStore.Encoded e = store.encoded(lod, tx, tz);
                     Reply r = e == null ? null : answer(e, mask, clientEtag);
                     if (r != null) {
-                        OUTBOX.add(new Answer(viewer, gen, new Payloads.TileData(dim, lod, tx, tz, r.etag(), r.bytes())));
+                        Payloads.TileData data = new Payloads.TileData(dim, lod, tx, tz, r.etag(), r.bytes());
+                        OUTBOX.add(new Answer(viewer, gen, pool == null ? data : new Payloads.WallTileData(wallPos, data),
+                                r.bytes().length));
                         sent = true;
                     }
                 } catch (TileCorruptException ex) {
@@ -161,6 +221,19 @@ public final class TileService {
         }
     }
 
+    /**
+     * Queues an answer from the worker for {@code viewer} (time-lapse answers share the outbox, the generation and the
+     * budget, so a revocation drops them too). The job that makes it must have been reserved with {@link #BUDGET}.
+     */
+    static void queue(UUID viewer, int generation, CustomPacketPayload data, int size) {
+        OUTBOX.add(new Answer(viewer, generation, data, size));
+    }
+
+    /** The viewer's current answer generation (revocation, erasure and logout bump it). */
+    static int generation(UUID viewer) {
+        return GENERATION.getOrDefault(viewer, 0);
+    }
+
     /** Server tick: sends finished answers to viewers still online with an unchanged generation. */
     public static void drain(MinecraftServer s) {
         Answer a;
@@ -173,7 +246,7 @@ public final class TileService {
             }
             ServerPlayer p = s.getPlayerList().getPlayer(a.viewer);
             if (p != null && MapNetwork.send(p, a.data)) {
-                BUDGET.sent(a.viewer, a.data.data().length + 64L, now);
+                BUDGET.sent(a.viewer, a.size + 64L, now);
                 CaptureService.PERF.tilesSent.incrementAndGet();
                 sent++;
             }

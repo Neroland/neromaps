@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GMG",
+    "NIN"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "M": "minecraft:map",
+    "N": "minecraft:iron_nugget",
+    "I": "#c:ingots/nero_alloy"
+  },
+  "result": {
+    "id": "neromaps:planet_globe",
+    "count": 1
+  }
+}

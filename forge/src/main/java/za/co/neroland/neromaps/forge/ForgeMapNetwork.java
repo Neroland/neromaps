@@ -112,7 +112,8 @@ import za.co.neroland.nerolandcore.network.legacy.LegacyPayload;
 import za.co.neroland.neromaps.platform.NetworkPlatform;
 
 public final class ForgeMapNetwork implements NetworkPlatform {
-    private static final int PROTOCOL_VERSION = 1;
+    // Messages are numbered by position: version 2 since the 1.0 payloads moved every serverbound index.
+    private static final int PROTOCOL_VERSION = 2;
     private static SimpleChannel channel;
 
     public static void register() {

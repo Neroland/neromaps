@@ -23,8 +23,9 @@ import za.co.neroland.neromaps.store.ShareScope;
 import za.co.neroland.neromaps.store.Waypoint;
 
 /**
- * The write side of the {@code neromaps} link module: waypoint add / edit / delete and share offer / accept /
- * decline / revoke, for the requesting player's own record only, validated exactly as in game (name filter, limit,
+ * The write side of the {@code neromaps} link module: waypoint add / edit / delete, share offer / accept /
+ * decline / revoke (ink-sheet shares included since schema 2) and an own ink sheet's visibility, for the requesting
+ * player's own record only, validated exactly as in game (name filter, limit,
  * dimension, coordinate clamp, consent rules) and limited to {@value #PER_MINUTE} actions a minute per
  * player (offers also to 10 a minute). All of them touch only the store, so they work while the player is offline.
  * No teleport, no world change. Refusals are {@code VALIDATION} with a short reason. Server thread only.
@@ -85,6 +86,7 @@ public final class MapsLinkActions implements LinkActionHandler {
             case "share_accept" -> shareAnswer(w, playerId, p, true);
             case "share_decline" -> shareAnswer(w, playerId, p, false);
             case "share_revoke" -> shareRevoke(w, playerId, p);
+            case "ink_visible" -> inkVisible(w, playerId, p);
             default -> refuse("unknown_action");
         };
     }
@@ -266,6 +268,9 @@ public final class MapsLinkActions implements LinkActionHandler {
             return refuse("no_player");
         }
         ShareScope scope = scope(p);
+        if (scope != null && scope.kind() == ShareScope.Kind.INK_SHEET && !w.policy().mapInk()) {
+            return refuse("locked"); // as in game: no ink shares while the mapInk policy is off
+        }
         if (scope == null || (scope.kind() == ShareScope.Kind.EXPLORED_MAP && !ShareScope.ALL.equals(scope.arg())
                 && !MapsLinkSnapshots.knownDimension(w, scope.arg()))) {
             return refuse("bad_scope"); // a map share names "*" or one of the server's dimensions, nothing else
@@ -279,6 +284,7 @@ public final class MapsLinkActions implements LinkActionHandler {
             case ALREADY_SHARED:
                 return refuse("already_shared");
             case NO_SUCH_WAYPOINT:
+            case NO_SUCH_SHEET:
                 return refuse("not_found");
             default:
                 break;
@@ -307,6 +313,10 @@ public final class MapsLinkActions implements LinkActionHandler {
             }
             case "LIVE_POSITION":
                 return ShareScope.livePosition();
+            case "INK_SHEET": {
+                int id = MapsLinkV2.sheetId(str(p, "sheetId"));
+                return id < 0 ? null : ShareScope.inkSheet(id);
+            }
             default:
                 return null;
         }
@@ -378,6 +388,32 @@ public final class MapsLinkActions implements LinkActionHandler {
         w.changed(MapsLinkWorld.Change.REVOKED, found[0], found[1]);
         JsonObject out = new JsonObject();
         out.addProperty("revoked", true);
+        return LinkActionResult.ok(out);
+    }
+
+    // --- ink ----------------------------------------------------------------------------------------------------
+
+    /** Shows or hides one of the requester's own sheets on their own map (only their view changes, as in game). */
+    private static LinkActionResult inkVisible(MapsLinkWorld w, UUID me, JsonObject p) {
+        if (!w.policy().mapInk()) {
+            return refuse("locked");
+        }
+        int id = MapsLinkV2.sheetId(str(p, "sheet"));
+        Boolean visible = boolOf(p, "visible");
+        if (id < 0) {
+            return refuse("not_found");
+        }
+        if (visible == null) {
+            return refuse("bad_request");
+        }
+        MapPlayerState.Result r = w.state().inkSetVisible(me, id, visible);
+        if (r != MapPlayerState.Result.OK) {
+            return result(r);
+        }
+        w.inkVisibilityChanged(me, id);
+        JsonObject out = new JsonObject();
+        out.addProperty("sheet", MapsLinkV2.sheetId(id));
+        out.addProperty("visible", visible);
         return LinkActionResult.ok(out);
     }
 

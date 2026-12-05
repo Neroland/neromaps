@@ -4,6 +4,9 @@ import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -25,6 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -32,6 +36,8 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.registry.BlockCodecs;
 
+import za.co.neroland.neromaps.network.MapNetwork;
+import za.co.neroland.neromaps.network.Payloads;
 import za.co.neroland.neromaps.registry.ModBlockEntities;
 
 /**
@@ -151,6 +157,39 @@ public class WallMapBlock extends Block implements EntityBlock {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof WallMapBlockEntity be) {
             be.placed(stack);
         }
+    }
+
+    /**
+     * Using a printed wall map with an empty hand opens the map-ink print chooser (when the server allows map ink).
+     * The print itself is validated again on the server when the player picks a sheet.
+     */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+            BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof WallMapBlockEntity be)) {
+            return InteractionResult.PASS;
+        }
+        if (player.getMainHandItem().getItem() instanceof za.co.neroland.neromaps.item.ChartItem) {
+            return InteractionResult.PASS; // the chart pins itself to the wall (ChartItem#useOn)
+        }
+        if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && be.pooledChunks() > 0) {
+            // sneak-use with an empty hand takes the pinned charts down (same permission check as pinning)
+            if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+                za.co.neroland.neromaps.survival.SurvivalHandlers.clearPool(sp, pos, be);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        za.co.neroland.neromaps.atlas.WallPrint print = be.print();
+        if (print == null) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (player instanceof ServerPlayer sp && za.co.neroland.neromaps.server.MapServer.policy().mapInk()) {
+            MapNetwork.send(sp, new Payloads.InkPrintOpen(pos.asLong(), print.dimension(), be.arrayHasInk()));
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

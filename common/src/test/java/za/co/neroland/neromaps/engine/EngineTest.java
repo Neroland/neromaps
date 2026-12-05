@@ -2,6 +2,7 @@ package za.co.neroland.neromaps.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,6 +80,58 @@ class EngineTest {
         c.retarget(101, -50, r, 1);
         assertEquals(256, c.dirtyCount());
         assertEquals(Math.floorMod(101, 16) * 16, c.texelX(101));
+    }
+
+    @Test
+    void clipmapNeverBlanksTerrainWhileUpdating() {
+        Clipmap c = new Clipmap(256);
+        int[] rev = {1};
+        Clipmap.Revisions r = (x, z) -> rev[0];
+        c.retarget(0, 0, r, 1);
+        while (c.pollNearest() != Long.MIN_VALUE) {
+            // every slot now shows terrain
+        }
+        // the data leaves memory (cave slice moved, tile dropped): the terrain on screen stays, nothing is redrawn
+        rev[0] = -1;
+        c.retarget(0, 0, r, 1);
+        assertEquals(0, c.dirtyCount(), "no slot is redrawn as fog over the terrain it shows");
+        // a style change still leaves held terrain alone until its data is back
+        c.retarget(0, 0, r, 2);
+        assertEquals(0, c.dirtyCount());
+        // the new data arrives: every slot is redrawn once, straight from the old pixels to the new
+        rev[0] = 5;
+        c.retarget(0, 0, r, 2);
+        assertEquals(256, c.dirtyCount());
+        // marked, then its data left memory before the upload: it is skipped, the old pixels stay
+        rev[0] = -1;
+        c.retarget(0, 0, r, 2);
+        assertEquals(Long.MIN_VALUE, c.pollNearest(), "nothing is uploaded as fog over held terrain");
+        // moving one chunk: only the column that now belongs to new chunks is redrawn (fog is right there)
+        rev[0] = 6;
+        c.retarget(0, 0, r, 2);
+        while (c.pollNearest() != Long.MIN_VALUE) {
+            // drain
+        }
+        rev[0] = -1;
+        c.retarget(1, 0, r, 2);
+        assertEquals(16, c.dirtyCount());
+        // a new source (another dimension, cave mode switched) redraws every slot, fog included
+        while (c.pollNearest() != Long.MIN_VALUE) {
+            // drain
+        }
+        c.retarget(1, 0, r, 2, 1);
+        assertEquals(256, c.dirtyCount());
+    }
+
+    @Test
+    void clipmapRevisionFollowsAllFourNeighbours() {
+        int base = Clipmap.combine(3, 1, 1, 1, 1);
+        assertTrue(base >= 0);
+        assertEquals(-1, Clipmap.combine(-1, 4, 4, 4, 4), "no data of its own: negative whatever the neighbours");
+        assertNotEquals(base, Clipmap.combine(3, 1, 1, 2, 1), "the east neighbour's arrival redraws the edge");
+        assertNotEquals(base, Clipmap.combine(3, 1, 1, 1, 2), "the south neighbour's arrival redraws the edge");
+        assertNotEquals(base, Clipmap.combine(3, -1, 1, 1, 1));
+        assertTrue(Clipmap.combine(Integer.MAX_VALUE, 9, 9, 9, 9) >= 0);
     }
 
     private static ScanResult result(int cx, int cz, String block, int height, boolean cave) {
@@ -195,7 +248,7 @@ class EngineTest {
         MinimapSettings s = new MinimapSettings();
         MinimapLayout l = new MinimapLayout();
         l.compute(s, 480, 270, 0, 2, 3);
-        assertEquals(480 - 4 - 3 - 96, l.left);
+        assertEquals(480 - 4 - 3 - 128, l.left);
         assertEquals(4 + 3, l.top);
         l.compute(s, 480, 270, 2, 2, 3);
         assertEquals(4 + 3 + 52, l.top, "two effect rows push the map down");
@@ -234,7 +287,7 @@ class EngineTest {
         Files.writeString(f, "size=abc\nshape=triangle\n");
         MinimapSettings c = new MinimapSettings();
         c.load(f);
-        assertEquals(96, c.size);
+        assertEquals(128, c.size, "a bad size falls back to the default");
         assertEquals(MinimapSettings.Shape.SQUARE, c.shape);
     }
 }

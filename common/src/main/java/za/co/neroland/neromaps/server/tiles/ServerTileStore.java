@@ -35,6 +35,15 @@ public final class ServerTileStore implements LinkTiles.Source {
     /** One encoded tile and its content etag. */
     public record Encoded(byte[] bytes, long etag) { }
 
+    /** Told before a LOD-0 tile's stored bytes are replaced (time-lapse, {@link TileHistory}); worker thread. */
+    public interface HistorySink {
+        /** True when a change to this tile could keep a snapshot today (the old file is read only then). */
+        boolean wants(int tx, int tz);
+
+        /** The stored bytes {@code previous} (null: none) are about to be replaced with {@code next}. */
+        void captured(int tx, int tz, byte @Nullable [] previous, byte[] next);
+    }
+
     private final TileDiskCache disk;
     private final Path dir;
     private final LongConsumer recapture;
@@ -46,6 +55,7 @@ public final class ServerTileStore implements LinkTiles.Source {
     private long memoryBudget;
     private final CapturePerf perf;
     private LinkTiles.@Nullable Listener listener;
+    private @Nullable HistorySink history;
 
     /**
      * @param recapture told the packed chunk key ({@link DirtyMarks#key}) of every chunk of a corrupt LOD-0 tile
@@ -69,6 +79,11 @@ public final class ServerTileStore implements LinkTiles.Source {
     /** Tells the link module about every tile written or dropped (worker thread). */
     public void setListener(LinkTiles.@Nullable Listener l) {
         listener = l;
+    }
+
+    /** Keeps time-lapse snapshots of replaced LOD-0 tiles (worker thread); null for none. */
+    public void setHistory(@Nullable HistorySink h) {
+        history = h;
     }
 
     // --- writes ------------------------------------------------------------------------------------------------
@@ -184,6 +199,10 @@ public final class ServerTileStore implements LinkTiles.Source {
         perf.encodeNanos.addAndGet(System.nanoTime() - t0);
         perf.encodes.incrementAndGet();
         try {
+            HistorySink h = history;
+            if (h != null && TileKey.lod(key) == 0) {
+                keepHistory(h, key, bytes);
+            }
             disk.write(file(key), bytes);
             perf.writes.incrementAndGet();
             t.unsaved = false;
@@ -195,6 +214,22 @@ public final class ServerTileStore implements LinkTiles.Source {
                 l.written(key, bytes, etag);
             }
         } catch (IOException | TileCorruptException e) {
+            perf.writeErrors.incrementAndGet();
+        }
+    }
+
+    /** Hands the bytes being replaced to the time-lapse history when it may keep them; never fails the write. */
+    private void keepHistory(HistorySink h, long key, byte[] next) {
+        int tx = TileKey.tx(key);
+        int tz = TileKey.tz(key);
+        try {
+            if (!h.wants(tx, tz)) {
+                return;
+            }
+            Path f = file(key);
+            byte[] previous = disk.exists(f) ? disk.read(f) : null;
+            h.captured(tx, tz, previous, next);
+        } catch (RuntimeException e) {
             perf.writeErrors.incrementAndGet();
         }
     }

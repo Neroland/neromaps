@@ -206,6 +206,35 @@ public final class LinkTiles {
         return epoch;
     }
 
+    /** The viewer's current one-minute spend window {startMs, bytes} (server thread). */
+    private long[] window(UUID viewer, long nowMs) {
+        long[] window = spend.computeIfAbsent(viewer, k -> new long[] {nowMs, 0L});
+        if (nowMs - window[0] >= 60_000L) {
+            window[0] = nowMs;
+            window[1] = 0;
+        }
+        return window;
+    }
+
+    /**
+     * Server thread: true while {@code viewer} has spent this minute's {@link #VIEWER_BYTES_PER_MINUTE}. The one budget
+     * the live {@code tiles} pages and the {@code history} pages ({@link LinkHistory}) draw from together.
+     */
+    public boolean overBudget(UUID viewer, long nowMs) {
+        return window(viewer, nowMs)[1] >= VIEWER_BYTES_PER_MINUTE;
+    }
+
+    /** Server thread: counts {@code bytes} of tile payload against the viewer's minute. */
+    public void charge(UUID viewer, long bytes, long nowMs) {
+        window(viewer, nowMs)[1] += bytes;
+        bytesServed.addAndGet(bytes);
+    }
+
+    /** Server thread: how long until the viewer's minute starts again (at least {@link #RETRY_MS}). */
+    public int retryAfterMs(UUID viewer, long nowMs) {
+        return (int) Math.max(RETRY_MS, 60_000L - (nowMs - window(viewer, nowMs)[0]));
+    }
+
     private DimIndex dim(String dim) {
         return dims.computeIfAbsent(dim, k -> new DimIndex());
     }
@@ -548,11 +577,7 @@ public final class LinkTiles {
         if (!d.learned) {
             learn(dim);
         }
-        long[] window = spend.computeIfAbsent(viewer, k -> new long[] {nowMs, 0L});
-        if (nowMs - window[0] >= 60_000L) {
-            window[0] = nowMs;
-            window[1] = 0;
-        }
+        long[] window = window(viewer, nowMs);
         boolean overBudget = window[1] >= VIEWER_BYTES_PER_MINUTE;
         TileMask[] masks = masks(v, lod, bx, bz);
         JsonObject tiles = new JsonObject();

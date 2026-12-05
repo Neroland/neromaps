@@ -61,7 +61,9 @@ public final class CoreExport {
         JsonArray waypoints = new JsonArray();
         JsonArray deaths = new JsonArray();
         JsonObject explored = new JsonObject();
+        JsonObject measured = new JsonObject();
         JsonArray given = new JsonArray();
+        JsonArray ink = new JsonArray();
         if (r != null) {
             for (Waypoint w : r.waypoints()) {
                 JsonObject o = new JsonObject();
@@ -85,6 +87,25 @@ public final class CoreExport {
             for (String dim : r.explored().dimensions()) {
                 explored.addProperty(dim, r.explored().chunkCount(dim));
             }
+            for (String field : r.measured().fieldIds()) {
+                ExploredMap m = r.measured().field(field);
+                if (m == null) {
+                    continue;
+                }
+                JsonObject byDim = new JsonObject();
+                for (String dim : m.dimensions()) {
+                    byDim.addProperty(dim, m.chunkCount(dim));
+                }
+                measured.add(field, byDim);
+            }
+            for (InkSheet sh : r.ink().sheets()) {
+                JsonObject o = new JsonObject();
+                o.addProperty("name", sh.name());
+                o.addProperty("dimension", sh.dimension());
+                o.addProperty("items", sh.items().size());
+                o.addProperty("points", sh.pointTotal());
+                ink.add(o);
+            }
             for (Grant g : r.grants()) {
                 JsonObject o = new JsonObject();
                 o.addProperty("scope", g.scope().kind().name());
@@ -98,11 +119,14 @@ public final class CoreExport {
         out.add("waypoints", waypoints);
         out.add("deathPoints", deaths);
         out.add("exploredChunksByDimension", explored);
+        out.add("measuredChunksByFieldAndDimension", measured);
+        out.add("inkSheets", ink);
         out.add("sharesYouGave", given);
         out.add("sharesGivenToYou", receivedScopes);
         out.addProperty("shareOffersYouMadeStillWaiting", offered[0]);
-        out.addProperty("note", "Live position is never stored. /neromaps export gives the complete record, "
-                + "including the explored-map bitsets.");
+        out.addProperty("note", "Live position is never stored. Measured fields keep only which chunks you "
+                + "measured, never a reading or a time. Ink sheets are listed as counts. /neromaps export gives the "
+                + "complete record, including the explored-map and measured-map bitsets and every ink point.");
         return out;
     }
 }

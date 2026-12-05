@@ -11,14 +11,17 @@ import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.map.MapArea;
 import za.co.neroland.nerolandcore.map.MapBounds;
+import za.co.neroland.nerolandcore.map.MapCard;
 import za.co.neroland.nerolandcore.map.MapLabel;
+import za.co.neroland.nerolandcore.map.MapLine;
 import za.co.neroland.nerolandcore.map.MapMarker;
 
 import za.co.neroland.neromaps.network.Payloads;
 
 /**
  * Conversion of Core map items to the wire form, and the per-viewer delta (consumer side). Pure:
- * no server, no player. Detail lines are not sent in 0.1.0 (the label is).
+ * no server, no player. Detail lines are not sent (the label is). A marker's {@link MapCard} never leaves the server:
+ * the wire carries only a flag and the card's action ids, and the card itself stays with the viewer's last-sent state.
  */
 public final class LayerItems {
 
@@ -26,11 +29,39 @@ public final class LayerItems {
     }
 
     public static Payloads.LayerItem of(MapMarker m, @Nullable Identifier layerIcon) {
+        return of(m, layerIcon, false);
+    }
+
+    /**
+     * A marker on the wire; with {@code cards} on (the {@code markerCards} policy) a marker with a card carries the
+     * card flag and its action ids, never its module, section or parameters.
+     */
+    public static Payloads.LayerItem of(MapMarker m, @Nullable Identifier layerIcon, boolean cards) {
         Identifier icon = m.icon() != null ? m.icon() : layerIcon;
         MapLabel l = m.label();
-        return new Payloads.LayerItem(m.layer().toString(), m.id(), 0, m.x(), m.y(), m.z(),
+        MapCard card = cards ? m.card() : null;
+        return new Payloads.LayerItem(m.layer().toString(), m.id(), Payloads.LayerItem.MARKER, m.x(), m.y(), m.z(),
                 icon == null ? "" : icon.toString(), l == null ? "" : l.text(), l != null && l.literal(),
-                l == null ? List.of() : l.args(), m.argb(), 0, 0, new int[0], badge(m.details()));
+                l == null ? List.of() : l.args(), m.argb(), 0, 0, new int[0], badge(m.details()), false, 0, 0, false,
+                0, card != null, card == null ? List.of() : card.actions());
+    }
+
+    /**
+     * A line on the wire (shape {@link Payloads.LayerItem#LINE}): its points as {@code x,z} pairs, the centre of its
+     * box as the position, whether it is directed and its flow (the {@code MapFlow} ordinal).
+     */
+    public static Payloads.LayerItem of(MapLine line) {
+        MapBounds b = line.bounds();
+        MapLabel l = line.label();
+        return new Payloads.LayerItem(line.layer().toString(), line.id(), Payloads.LayerItem.LINE, b.centreX(), 0,
+                b.centreZ(), "", l == null ? "" : l.text(), l != null && l.literal(), l == null ? List.of() : l.args(),
+                line.argb(), 0, 0, line.xz(), "", false, 0, 0, line.directed(), line.flow().ordinal(), false,
+                List.of());
+    }
+
+    /** A Core label on the wire; {@link Payloads.Label#NONE} for none. */
+    public static Payloads.Label label(@Nullable MapLabel l) {
+        return l == null ? Payloads.Label.NONE : new Payloads.Label(l.text(), l.literal(), l.args());
     }
 
     /**
@@ -101,7 +132,8 @@ public final class LayerItems {
         }
         return new Payloads.LayerItem(a.layer().toString(), a.id(), shape, b.centreX(), 0, b.centreZ(), "",
                 l == null ? "" : l.text(), l != null && l.literal(), l == null ? List.of() : l.args(), 0,
-                a.style().fillArgb(), a.style().borderArgb(), coords, "");
+                a.style().fillArgb(), a.style().borderArgb(), coords, "", a.hasHeight(),
+                a.hasHeight() ? a.minY() : 0, a.hasHeight() ? a.maxY() : 0, false, 0, false, List.of());
     }
 
     /** The changes from {@code sent} to {@code now}: upserts (new or changed) and removed keys. */

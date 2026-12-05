@@ -1,6 +1,7 @@
 # Wall Maps, Map Tables, Signposts and Trail Markers
 
-Four blocks that put the map into the world. None of them stores an owner, a player name or a player position.
+Four blocks that put the map into the world. None of them stores an owner, a player name or a player position. The
+fifth, the [Planet Globe](Planet-Globe), has its own page.
 
 ## Recipes
 
@@ -21,9 +22,35 @@ desk's Print tab) and the whole array shows its area, north up, centred on the a
 chose on the desk (32, 64 or 128 blocks per panel). The newest print in an array wins.
 
 **Each viewer sees only the part of the area they may already see**: what they explored, what was shared with them,
-atlases they merged, or everything on a public-map server. A wall map never shows anyone new ground. The map updates as
+atlases they merged, or everything on a public-map server. A wall map never shows anyone new ground, except the ground of charts pinned to it (below). The map updates as
 the land changes. A wall map stores an area and a dimension, never an owner. It is drawn only within 48 blocks and only
 from the front.
+
+### Ink on a wall map
+
+Use a printed wall map with an empty hand to print one of your [map ink](Map-Ink) sheets of that dimension onto the
+whole array, or to clear the ink on it. You need to be within reach and allowed to build there. The wall copies the
+lines, area outlines and note dots that fall on its area (no fill and no note text on the wall), with no sheet name
+and no author, and everyone who looks at it sees them. The ink shows while the array shows the print it was made on;
+a new print hides it. It is part of the world, so it stays if you later erase your data.
+
+### Pinned charts
+
+Use a [Chart](Charts) on a printed wall map to **pin** it to the whole array. The chart is not used up. From then on
+**everyone** who looks at that wall sees the chart's ground on it, on top of what they may already see. That is the
+point of pinning: it is a deliberate, physical way to show a survey to a room. Pin a chart only if you mean everyone
+who comes by to see its ground.
+
+- Only the chart's chunks inside the wall's printed area are pinned. A chart of another world is refused, and a wall
+  with no print takes no chart.
+- An array holds at most 64 regions of 32 x 32 chunks of pinned ground. Charts pinned to the panels of two arrays join
+  when the arrays join.
+- Pinned ground shows **only on that wall**. It never joins anyone's own explored map, minimap, world map or the
+  companion app; to get a chart's ground on your own map, read the chart.
+- The wall keeps only the pinned chunks: no list of who pinned them, no count of people, no dates. It is part of the
+  world, so it stays if you later erase your data.
+- Pinning needs the server's `charts` policy and permission to build at the wall. **Sneak-use** the wall with an empty
+  hand to take every pinned chart off it (the same permission). A new print of another world also clears it.
 
 ## Map Table
 

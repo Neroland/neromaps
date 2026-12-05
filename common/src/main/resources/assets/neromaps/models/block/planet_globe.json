@@ -1,0 +1,265 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "neromaps:block/planet_globe",
+    "body": "neromaps:block/planet_globe"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        2,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            4,
+            0,
+            12,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            0,
+            2,
+            8,
+            10
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            2,
+            8,
+            10
+          ],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        2,
+        7
+      ],
+      "to": [
+        9,
+        5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            8,
+            2,
+            10,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            8,
+            2,
+            10,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            8,
+            2,
+            10,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            8,
+            2,
+            10,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        5,
+        6
+      ],
+      "to": [
+        10,
+        6,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            10,
+            8,
+            14,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        7.5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        12.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            10,
+            2,
+            15,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

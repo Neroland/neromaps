@@ -49,4 +49,26 @@ class HandlerGuardsTest {
         String branch = revoke.substring(empty, revoke.indexOf('}', empty));
         assertTrue(branch.contains("return 0;"));
     }
+
+    @Test
+    void pinningAndClearingChartsNeedBuildPermissionFirst() {
+        String code = IdentityFreeTest.stripComments(RepoFiles.read(RepoFiles.java().resolve("survival/SurvivalHandlers.java")));
+        String pool = body(code, "public static void poolChart(");
+        int guard = pool.indexOf("mayEdit(p, pos)");
+        int policy = pool.indexOf("policy().charts()");
+        int write = pool.indexOf("be.poolChart(");
+        assertTrue(guard > 0 && guard < policy && policy < write, "permission, then the charts policy, then the pool");
+        String clear = body(code, "public static void clearPool(");
+        assertTrue(clear.indexOf("mayEdit(p, pos)") > 0 && clear.indexOf("mayEdit(p, pos)") < clear.indexOf("be.clearPool("));
+    }
+
+    @Test
+    void turningAGlobeIsRateLimitedAndProtected() {
+        String code = IdentityFreeTest.stripComments(RepoFiles.read(RepoFiles.java().resolve("survival/GlobeService.java")));
+        String cycle = body(code, "public static void cycle(");
+        int limit = cycle.indexOf("GLOBES.tryAcquire(");
+        int guard = cycle.indexOf("mayEdit(p, pos)");
+        int write = cycle.indexOf("be.show(");
+        assertTrue(limit > 0 && limit < guard && guard < write, "rate limit, permission, then the write");
+    }
 }

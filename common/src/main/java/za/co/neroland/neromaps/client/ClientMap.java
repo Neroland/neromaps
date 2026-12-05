@@ -227,6 +227,7 @@ public final class ClientMap {
         }
         ClientState.INSTANCE.tick(mc);
         handleKeys(mc);
+        alertSound(mc);
         ClientLevel lvl = mc.level;
         if (reopen) {
             reopen = false;
@@ -270,6 +271,12 @@ public final class ClientMap {
                 setScreen(mc, new WorldMapScreen());
             }
         }
+        while (MapKeys.STAR_CHART.consumeClick()) {
+            if (screen(mc) == null && mc.level != null
+                    && za.co.neroland.neromaps.client.screen.StarChartScreen.allowed()) {
+                setScreen(mc, new za.co.neroland.neromaps.client.screen.StarChartScreen());
+            }
+        }
         while (MapKeys.TOGGLE_MINIMAP.consumeClick()) {
             SETTINGS.enabled = !SETTINGS.enabled;
             SETTINGS.changed();
@@ -302,6 +309,11 @@ public final class ClientMap {
                 setScreen(mc, new za.co.neroland.neromaps.client.screen.MapSettingsScreen(null));
             }
         }
+        while (MapKeys.PING.consumeClick()) {
+            if (screen(mc) == null) {
+                ClientPings.key(mc);
+            }
+        }
     }
 
     // --- the screen and the HUD flag moved to Gui in 26.2 ---------------------------------------------------
@@ -328,6 +340,15 @@ public final class ClientMap {
         *///?} else {
         return mc.gui.hud.isHidden();
         //?}
+    }
+
+    /** One short UI sound for a new alert or ping, at most one per five seconds, only with the setting on. */
+    private static void alertSound(Minecraft mc) {
+        if (ClientState.INSTANCE.extras().takeSound(SETTINGS.alertSound, System.currentTimeMillis())
+                && mc.player != null) {
+            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.4f, 0.5f));
+        }
     }
 
     private static void say(Minecraft mc, Component c) {
@@ -467,9 +488,9 @@ public final class ClientMap {
         MapStore s = store;
         if (!want) {
             if (caveActive && s != null) {
+                // the minimap sees the source change (cave off) and redraws from the surface data itself
                 s.clearCave();
                 CAVE_DIRTY.clear();
-                MinimapHud.reset();
             }
             caveActive = false;
             caveSlice = Integer.MIN_VALUE;
@@ -480,7 +501,10 @@ public final class ClientMap {
             caveActive = true;
             caveSlice = slice;
             if (s != null) {
-                s.clearCave();
+                // The slice moved: the old slice stays on the minimap until each chunk's new scan replaces it (clearing
+                // it here blanked the whole minimap to fog and refilled it square by square on every 4 blocks of
+                // climb). Only tiles too far to be on the minimap are dropped, to bound memory.
+                s.trimCave(pcx >> 4, pcz >> 4);
             }
             CAVE_DIRTY.clear();
             epochCave++;
@@ -493,7 +517,6 @@ public final class ClientMap {
                     }
                 }
             }
-            MinimapHud.reset();
         }
     }
 

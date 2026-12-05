@@ -65,6 +65,37 @@ public final class NeroMapsConfig {
                     + "already-loaded chunks are read; nothing is ever loaded or generated for the map");
     private static final ConfigValue<Boolean> DEBUG_OVERLAYS = SCHEMA.bool("debugOverlays", false, true,
             "allow the grid, chunk-border and slime-chunk debug overlays (server policy)");
+    private static final ConfigValue<Boolean> FIELDS = SCHEMA.bool("fields", true, true,
+            "send heat-map fields (pollution, radiation, ...) to players, cut to what each player may see: their fog "
+                    + "of war, and for a measured-only field the chunks they measured (server policy)");
+    private static final ConfigValue<Boolean> RANGES = SCHEMA.bool("ranges", true, true,
+            "send each player their own travel ranges (oxygen, battery, fuel), memory only (server policy)");
+    private static final ConfigValue<Boolean> SYSTEM_CHART = SCHEMA.bool("systemChart", true, true,
+            "answer system-chart requests (worlds, the player's own stations and routes), memory only (server policy)");
+    private static final ConfigValue<Boolean> LOCATED_ALERTS = SCHEMA.bool("locatedAlerts", true, true,
+            "pass located alerts (a stalled duct, a hot reactor) to their owner's map while online; never stored "
+                    + "or queued (server policy)");
+    private static final ConfigValue<Boolean> MARKER_CARDS = SCHEMA.bool("markerCards", true, true,
+            "show marker cards: a mod's link-module section for a selected marker, asked as that player, and its "
+                    + "listed actions (server policy)");
+    private static final ConfigValue<Boolean> MAP_INK = SCHEMA.bool("mapInk", true, true,
+            "allow map ink: players draw sheets of lines, zones and notes on their maps, share them by consent and "
+                    + "print them on wall maps; off refuses edits and sends no ink, and keeps stored ink (server policy)");
+    private static final ConfigValue<Boolean> TIMELAPSE = SCHEMA.bool("timelapse", true, true,
+            "time-lapse: keep dated snapshots of captured terrain and let players view earlier dates on the world map, "
+                    + "cut by the same fog of war as live tiles; off writes no snapshots and serves no history, and "
+                    + "keeps the files already written (server policy)");
+    private static final ConfigValue<Boolean> PINGS = SCHEMA.bool("pings", true, true,
+            "allow pings: a player marks a spot for the players they share live positions with both ways; checked "
+                    + "when sent, shown for 30 seconds, never stored (server policy)");
+    private static final ConfigValue<Boolean> FIELDS_PUBLIC = SCHEMA.bool("fieldsPublic", false, true,
+            "show measured-only fields (radiation, ore richness, ...) wherever a player's fog of war allows, without "
+                    + "measuring first (server policy; off by default: a measured-only field shows only the chunks "
+                    + "each player measured)");
+    private static final ConfigValue<Boolean> CHARTS = SCHEMA.bool("charts", true, true,
+            "allow reading Charts: a chart's coverage joins the reader's own explored map and its mark becomes one of "
+                    + "the reader's waypoints; off refuses reading and drawing charts, and leaves chart items as they are "
+                    + "(server policy)");
     private static final ConfigValue<String> NAME_DENY_LIST = SCHEMA.string("nameDenyList", "", false,
             "comma-separated words rejected in waypoint and signpost names (case-insensitive; empty = none)");
 
@@ -80,6 +111,11 @@ public final class NeroMapsConfig {
             false, "memory for decoded and encoded server tiles, in MB");
     private static final ConfigValue<Integer> TILE_DISK_MB = SCHEMA.intRange("serverTileDiskMb", 2048, 16, 65536,
             false, "disk cap for server tiles under the world's data folder, in MB (least recently read go first)");
+    private static final ConfigValue<Integer> TIMELAPSE_INTERVAL = SCHEMA.intRange("timelapseIntervalDays", 7, 1, 365,
+            false, "days between two time-lapse snapshots of one terrain tile (a changed tile keeps its previous look "
+                    + "when its newest snapshot is at least this old)");
+    private static final ConfigValue<Integer> TIMELAPSE_MAX_MB = SCHEMA.intRange("timelapseMaxMegabytes", 256, 16,
+            4096, false, "disk cap for time-lapse snapshots per world, in MB (oldest snapshots go first)");
     private static final ConfigValue<Integer> MAX_EXPLORED_REGIONS = SCHEMA.intRange("maxExploredRegions", 4096, 16,
             65536, false, "most explored 32 x 32-chunk regions recorded per player per dimension (128 bytes each)");
 
@@ -149,6 +185,58 @@ public final class NeroMapsConfig {
 
     public static boolean debugOverlays() {
         return DEBUG_OVERLAYS.get();
+    }
+
+    public static boolean fields() {
+        return FIELDS.get();
+    }
+
+    public static boolean ranges() {
+        return RANGES.get();
+    }
+
+    public static boolean systemChart() {
+        return SYSTEM_CHART.get();
+    }
+
+    public static boolean locatedAlerts() {
+        return LOCATED_ALERTS.get();
+    }
+
+    public static boolean markerCards() {
+        return MARKER_CARDS.get();
+    }
+
+    public static boolean mapInk() {
+        return MAP_INK.get();
+    }
+
+    /** Server policy: time-lapse snapshots are written and served. */
+    public static boolean timelapse() {
+        return TIMELAPSE.get();
+    }
+
+    /** Server policy: pings are relayed between players with mutual live-position grants. */
+    public static boolean pings() {
+        return PINGS.get();
+    }
+
+    /** Server policy: measured-only fields are shown without measuring, still cut to fog of war. */
+    public static boolean fieldsPublic() {
+        return FIELDS_PUBLIC.get();
+    }
+
+    /** Server policy: Charts may be read (coverage and mark) and drawn at the Cartography Desk. */
+    public static boolean charts() {
+        return CHARTS.get();
+    }
+
+    public static int timelapseIntervalDays() {
+        return TIMELAPSE_INTERVAL.get();
+    }
+
+    public static int timelapseMaxMegabytes() {
+        return TIMELAPSE_MAX_MB.get();
     }
 
     public static String nameDenyList() {
