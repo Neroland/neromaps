@@ -390,14 +390,34 @@ public final class StarChartScreen extends Screen {
     }
 
     //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
+    *///?} else {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    //?}
         draw(g, mouseX, mouseY);
     }
 
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
+    *///?} else {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    //?}
+        //? if >=26.4 {
+        /*super.extractRenderState(g);
+        *///?} else {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+        //?}
         drawOverlay(g, mouseX, mouseY);
     }
     //?} else if >=1.20.2 {

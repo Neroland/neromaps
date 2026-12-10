@@ -3,7 +3,11 @@ package za.co.neroland.neromaps.registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
+//? if >=26.4 {
+/*import net.minecraft.world.level.block.sounds.BlockSoundSets;
+*///?} else {
 import net.minecraft.world.level.block.SoundType;
+//?}
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -42,7 +46,11 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties metal(ResourceKey<Block> key, float strength) {
         return BlockBehaviour.Properties.of().setId(key).mapColor(MapColor.COLOR_GRAY).strength(strength, 6.0F)
+                //? if >=26.4 {
+                /*.sound(BlockSoundSets.METAL);
+                *///?} else {
                 .sound(SoundType.METAL);
+                //?}
     }
 
     /** Classload-forcing no-op (init step 3). */

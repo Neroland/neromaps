@@ -96,7 +96,11 @@ public final class ChunkSnapshot implements ColumnSource {
             for (int qx = 0; qx < 4; qx++) {
                 int y = mode == Mode.CAVE ? caveY : surface[((qz * 4) << 4) | (qx * 4)] - 1;
                 y = Math.max(minY, Math.min(maxY - 1, y));
+                //? if >=26.4 {
+                /*Holder<Biome> h = chunk.getBiome((chunkX << 4) + (qx << 2), y, (chunkZ << 4) + (qz << 2)); // block coords
+                *///?} else {
                 Holder<Biome> h = chunk.getNoiseBiome((chunkX << 2) + qx, y >> 2, (chunkZ << 2) + qz);
+                //?}
                 Integer k = seen.get(h);
                 if (k == null) {
                     k = ids.size();
