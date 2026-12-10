@@ -4,6 +4,8 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
 ## [1.1.2] - 2026-12-10
 
 ### Fixed
@@ -16,6 +18,7 @@ All notable changes to NeroMaps are documented here. The format follows
 ### Changed
 
 - Dependencies: Neroland Core 1.32.0.
+- Store page: the NeroLink app is out of beta, so the description now links to the app instead of the beta sign-up.
 
 ## [1.1.1] - 2026-12-10
 
