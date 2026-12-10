@@ -4,6 +4,19 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-12-10
+
+### Fixed
+
+- Minecraft 26.4: creating or loading a world no longer stops on "Preparing for world creation". Minecraft 26.4
+  accepts only its own command argument types, and this mod's commands used Brigadier's text and number arguments,
+  which crashed the command setup. They now use Neroland Core's `CommandArguments`, which picks the right type for
+  each Minecraft version; the commands work as before.
+
+### Changed
+
+- Dependencies: Neroland Core 1.32.0.
+
 ## [1.1.1] - 2026-12-10
 
 ### Fixed
