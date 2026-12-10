@@ -14,7 +14,7 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ### Changed
 
-- Dependencies: Neroland Core 1.29.0 (now the minimum), neroland-gradle convention plugins 0.2.1.
+- Dependencies: Neroland Core 1.30.1 (now the minimum), neroland-gradle convention plugins 0.3.0.
 
 ## [1.0.1] - 2026-12-05
 

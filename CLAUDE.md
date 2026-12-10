@@ -6,7 +6,7 @@ NeroMaps is the minimap and world-map mod of the Neroland mod family, built on *
 the heart of the mod and is on by default; the world map, waypoints, sharing and the companion-app map follow.
 It has to be performant, highly customisable, and show features from the other Nero mods.
 
-**Status: 1.0.2 (`mod_version=1.0.2`, untagged). Requires Core 1.29.0.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
+**Status: 1.0.2 (`mod_version=1.0.2`, untagged). Requires Core 1.30.1.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
 `neromaps:main` payloads, server commands, the Waypoint Compass, server terrain capture with fog of war, consent-only
 sharing, Core's map layer API, the survival blocks and screens, compliance and the link module), 1.0 adds network
 protocol 2, map ink, time-lapse, flow lines and the Lifeline, located alerts and pings, marker cards, instrument maps and
