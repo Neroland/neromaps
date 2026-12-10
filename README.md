@@ -15,7 +15,7 @@ Nero mods drawn on the map.
 
 ## Requirements
 
-- Minecraft 26.4 on NeoForge and Fabric (Forge has not released 26.4 yet)
+- Minecraft 26.4 on NeoForge, Fabric and Forge
 - Minecraft 26.3 (also built for 26.2, 26.1.2, 26.1.1, 26.1 and 1.21.1 / 1.21.3 / 1.21.4 / 1.21.5 / 1.21.7-1.21.8 /
   1.21.9-1.21.10 / 1.21.11)
 - Fabric (with Fabric API), NeoForge or Forge

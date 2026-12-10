@@ -32,7 +32,23 @@ public final class ForgeClientSetup {
 
     public static void init(FMLJavaModLoadingContext context) {
         za.co.neroland.neromaps.client.ClientState.install();
-        //? if >=1.21.9 {
+        //? if >=26.4 {
+        /*// Forge 26.4 fires no register event for the client registries (menu screens, block entity renderers),
+        // so this mod's entries are added in client setup.
+        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() -> {
+            registerClient(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+                    net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(ModMenus.CARTOGRAPHY_DESK.get()),
+                    (net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<
+                            za.co.neroland.neromaps.menu.CartographyDeskMenu, CartographyDeskScreen>)
+                            CartographyDeskScreen::new);
+            blockEntityRenderer(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
+            blockEntityRenderer(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
+            blockEntityRenderer(ModBlockEntities.PLANET_GLOBE.get(), ctx -> new PlanetGlobeRenderer());
+        }));
+        RegisterKeyMappingsEvent.BUS.addListener(event -> MapKeys.all().forEach(event::register));
+        TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientMap.tick());
+        RegisterClientCommandsEvent.BUS.addListener(event -> ClientCommands.register(event.getDispatcher()));
+        *///?} else if >=1.21.9 {
         FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() ->
                 net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(),
                         CartographyDeskScreen::new)));
@@ -97,4 +113,30 @@ public final class ForgeClientSetup {
                 za.co.neroland.neromaps.client.hud.MinimapHud.render(event.getGuiGraphics()));
         *///?}
     }
+
+    //? if >=26.4 {
+    /*private static <T extends net.minecraft.world.level.block.entity.BlockEntity,
+            S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState>
+            void blockEntityRenderer(net.minecraft.world.level.block.entity.BlockEntityType<? extends T> type,
+                    net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T, S> provider) {
+        registerClient(net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type), provider);
+    }
+
+    // 26.4 keeps screens/renderers in client registries. Forge 26.4 freezes them before mods load and fires no
+    // register event for them, so each registry is opened just long enough to add this mod's entries.
+    @SuppressWarnings("unchecked")
+    private static <T> void registerClient(net.minecraft.core.Registry<T> registry,
+            net.minecraft.resources.Identifier id, T value) {
+        net.minecraft.core.MappedRegistry<T> mapped = (net.minecraft.core.MappedRegistry<T>) registry;
+        synchronized (mapped) {
+            mapped.unfreeze();
+            try {
+                net.minecraft.core.Registry.register(mapped, id, value);
+            } finally {
+                mapped.freeze();
+            }
+        }
+    }
+    *///?}
 }

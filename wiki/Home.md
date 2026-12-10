@@ -6,7 +6,7 @@ blocks, map layers from the other Nero mods, and a 2D and 3D map in the NeroLink
 
 ## Requirements
 
-- Minecraft 26.4 on NeoForge and Fabric (Forge has not released 26.4 yet)
+- Minecraft 26.4 on NeoForge, Fabric and Forge
 - Minecraft 26.3 (also built for 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.8, 1.21.5, 1.21.4, 1.21.3 and 1.21.1)
 - NeoForge, Forge or Fabric (Fabric also needs Fabric API)
 - Minecraft 1.20 through 1.20.6 on Fabric, 1.20 through 1.20.4 and 1.20.6 on Forge, and 1.20.2 through 1.20.6 on NeoForge. Minecraft 1.20.5 on NeoForge requires loader 20.5.21-beta. NeoForge 1.20.1 uses the Forge 1.20.1 jar.
