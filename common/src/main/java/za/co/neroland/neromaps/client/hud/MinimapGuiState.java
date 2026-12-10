@@ -1,6 +1,8 @@
 package za.co.neroland.neromaps.client.hud;
 
-//? if >=26.3 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else if >=26.3 {
 /*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 *///?} else if >=1.21.6 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -10,6 +12,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
+//?}
+//? if >=1.21.6 <26.4 {
 import net.minecraft.client.renderer.RenderPipelines;
 //?}
 //? if >=26.1 {
@@ -96,10 +100,17 @@ public final class MinimapGuiState implements GuiElementRenderState {
     }
     *///?}
 
+    //? if >=26.4 {
+    /*@Override
+    public GuiPipeline pipeline() {
+        return GuiPipeline.TEXTURED;
+    }
+    *///?} else {
     @Override
     public RenderPipeline pipeline() {
         return RenderPipelines.GUI_TEXTURED;
     }
+    //?}
 
     @Override
     public TextureSetup textureSetup() {
