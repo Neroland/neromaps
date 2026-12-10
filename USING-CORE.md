@@ -5,7 +5,7 @@ through Core's APIs.
 
 ## Version pin and floor
 
-`nerolandcore_version` in `gradle.properties` (currently **1.28.0**) is the Core version NeroMaps compiles
+`nerolandcore_version` in `gradle.properties` (currently **1.30.1**) is the Core version NeroMaps compiles
 against. Every manifest derives its floor from it, so the loader refuses a Core older than the one NeroMaps was
 built against:
 

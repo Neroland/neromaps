@@ -4,6 +4,18 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-10
+
+### Fixed
+
+- Crash reporting could crash the game: when another mod logged an error whose exception chain loops back on itself,
+  the log listener followed the loop until the stack overflowed and the log call threw. It now walks each chain once,
+  stops after 64 exceptions, and never lets its own failure reach the code that was logging.
+
+### Changed
+
+- Dependencies: Neroland Core 1.31.1.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
