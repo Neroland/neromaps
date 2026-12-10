@@ -175,7 +175,12 @@ public final class MapGallery {
             source.sendFailure(Component.translatable("neromaps.gallery.player_only"));
             return null;
         }
+        //? if >=26.4 {
+        /*if (!Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+                net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)).test(source) || !player.isCreative()) {
+        *///?} else {
         if (!Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source) || !player.isCreative()) {
+        //?}
             source.sendFailure(Component.translatable("neromaps.gallery.creative_op"));
             return null;
         }
