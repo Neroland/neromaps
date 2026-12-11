@@ -12,7 +12,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 //?}
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-//? if >=1.20.5 {
+//? if >=1.20.5 <26.4 {
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 //?}
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -36,13 +36,12 @@ public final class NeoForgeClientSetup {
 
     public static void init(IEventBus modEventBus) {
         za.co.neroland.neromaps.client.ClientState.install();
-        //? if >=1.20.5 {
+        //? if >=26.4 {
+        /*modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterHudLayersEvent event) -> event.registerAboveAll(
+                Identifier.fromNamespaceAndPath(NeroMapsCommon.MOD_ID, "minimap"), g -> MinimapHud.render(g)));
+        *///?} else if >=1.20.5 {
         modEventBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(
-                //? if >=26.4 {
-                /*Identifier.fromNamespaceAndPath(NeroMapsCommon.MOD_ID, "minimap"), g -> MinimapHud.render(g)));
-                *///?} else {
                 Identifier.fromNamespaceAndPath(NeroMapsCommon.MOD_ID, "minimap"), (g, delta) -> MinimapHud.render(g)));
-                //?}
         //?} else {
         /*modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiOverlaysEvent event) ->
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(NeroMapsCommon.MOD_ID, "minimap"),
