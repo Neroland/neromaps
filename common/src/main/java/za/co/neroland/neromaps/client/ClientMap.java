@@ -348,10 +348,10 @@ public final class ClientMap {
                 && mc.player != null) {
             mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                     //? if >=26.4 {
-                    /*net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL, 1.4f, 0.5f));
-                    *///?} else {
-                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.4f, 0.5f));
-                    //?}
+                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL, 1.4f, 0.5f));
+                    //?} else {
+                    /*net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.4f, 0.5f));
+                    *///?}
         }
     }
 

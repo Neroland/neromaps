@@ -9,10 +9,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import net.minecraft.client.Minecraft;
 //? if >=26.4 {
-/*import net.minecraft.client.renderer.texture.TextureResources;
-*///?} else {
-import net.minecraft.client.renderer.texture.DynamicTexture;
-//?}
+import net.minecraft.client.renderer.texture.TextureResources;
+//?} else {
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
+*///?}
 import net.minecraft.resources.Identifier;
 
 import za.co.neroland.neromaps.engine.RgbaStaging;
@@ -36,12 +36,12 @@ public final class MapTexture {
     public final Identifier id;
     public final int size;
     //? if >=26.4 {
-    /*// 26.4 has no DynamicTexture: a GPU texture plus a CPU image, registered through an external texture provider.
+    // 26.4 has no DynamicTexture: a GPU texture plus a CPU image, registered through an external texture provider.
     private final TextureResources texture;
     private final NativeImage pixels;
-    *///?} else {
-    private final DynamicTexture texture;
-    //?}
+    //?} else {
+    /*private final DynamicTexture texture;
+    *///?}
     private final ByteBuffer staging;
     private boolean closed;
 
@@ -49,7 +49,7 @@ public final class MapTexture {
         this.id = Identifier.fromNamespaceAndPath("neromaps", "dynamic/" + name);
         this.size = size;
         //? if >=26.4 {
-        /*pixels = new NativeImage(size, size, true);
+        pixels = new NativeImage(size, size, true);
         com.mojang.renderpearl.api.device.GpuDevice device = RenderSystem.getDevice();
         com.mojang.renderpearl.api.textures.GpuTexture gpu = device.createTexture("neromaps " + name,
                 com.mojang.renderpearl.api.textures.GpuTexture.USAGE_COPY_DST
@@ -60,14 +60,14 @@ public final class MapTexture {
         pixels.writeToGpuTexture(device.createCommandEncoder(), gpu);
         Minecraft.getInstance().getTextureManager().registerProvider(id,
                 new net.minecraft.client.renderer.texture.ExternalTextureProvider(texture));
-        *///?} else if >=1.21.5 {
-        texture = new DynamicTexture("neromaps " + name, size, size, true);
-        //?} else {
+        //?} else if >=1.21.5 {
+        /*texture = new DynamicTexture("neromaps " + name, size, size, true);
+        *///?} else {
         /*texture = new DynamicTexture(size, size, true);
         *///?}
         //? if <26.4 {
-        Minecraft.getInstance().getTextureManager().register(id, texture);
-        //?}
+        /*Minecraft.getInstance().getTextureManager().register(id, texture);
+        *///?}
         staging = RgbaStaging.allocate(16, 16);
         PerfCounters.textureBytes += bytes();
     }
@@ -78,24 +78,24 @@ public final class MapTexture {
     }
 
     //? if >=26.4 {
-    /*public TextureResources texture() {
+    public TextureResources texture() {
         return texture;
     }
-    *///?} else {
-    public DynamicTexture texture() {
+    //?} else {
+    /*public DynamicTexture texture() {
         return texture;
     }
-    //?}
+    *///?}
 
     /** Uploads a 16 x 16 patch {@code argb[off..]} (row stride {@code stride}) to texel {@code (x, y)}. */
     public void upload16(int[] argb, int off, int stride, int x, int y) {
         //? if >=26.4 {
-        /*RgbaStaging.copy(argb, off, stride, 16, 16, staging);
-        RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(), staging, 0, 0, x, y, 16, 16);
-        *///?} else if >=26.2 {
         RgbaStaging.copy(argb, off, stride, 16, 16, staging);
+        RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(), staging, 0, 0, x, y, 16, 16);
+        //?} else if >=26.2 {
+        /*RgbaStaging.copy(argb, off, stride, 16, 16, staging);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), staging, 0, 0, x, y, 16, 16);
-        //?} else if >=1.21.8 {
+        *///?} else if >=1.21.8 {
         /*copyToImage(argb, off, stride, x, y);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), texture.getPixels(), 0, 0, x, y, 16, 16, x, y);
         *///?} else if >=1.21.5 {
@@ -115,10 +115,10 @@ public final class MapTexture {
     /** Writes the whole image from {@code argb} (size x size) and uploads it (small sprite sheets only). */
     public void uploadAll(int[] argb) {
         //? if >=26.4 {
-        /*NativeImage image = pixels;
-        *///?} else {
-        NativeImage image = texture.getPixels();
-        //?}
+        NativeImage image = pixels;
+        //?} else {
+        /*NativeImage image = texture.getPixels();
+        *///?}
         if (image == null) {
             return;
         }
@@ -132,10 +132,10 @@ public final class MapTexture {
             }
         }
         //? if >=26.4 {
-        /*image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
-        *///?} else {
-        texture.upload();
-        //?}
+        image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
+        //?} else {
+        /*texture.upload();
+        *///?}
     }
 
     //? if >=1.21.2 && <26.2 {
@@ -165,9 +165,9 @@ public final class MapTexture {
             closed = true;
             Minecraft.getInstance().getTextureManager().release(id);
             //? if >=26.4 {
-            /*texture.close();
+            texture.close();
             pixels.close();
-            *///?}
+            //?}
             PerfCounters.textureBytes -= bytes();
         }
     }

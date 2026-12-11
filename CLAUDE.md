@@ -89,10 +89,10 @@ the cells explicitly, 26.x first, then 1.21.11 down to 1.21.1:
 ```text
 ./gradlew :neoforge:26.3:build :fabric:26.3:build :forge:26.3:build \
           :neoforge:26.2:build :fabric:26.2:build :forge:26.2:build ...
-./gradlew :fabric:26.3:ecjCheck
+./gradlew :fabric:26.4:ecjCheck
 ```
 
-All cells must build and `:fabric:26.3:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
+All cells must build and `:fabric:26.4:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
 analyzer with `tools/ecj.prefs` (the same settings VS Code uses) and fails only on errors. Any unit tests in
 `common/src/test/java` run as part of every NeoForge cell build.
 

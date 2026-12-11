@@ -14,6 +14,7 @@ All notable changes to NeroMaps are documented here. The format follows
 - Map colours: the `nerospace:sentry_test` entry is gone from the Nerospace colour table (client and server copies).
   Nerospace no longer ships that block; Neroland Core's own `nerolandcore:sentry_test` keeps its colour in the Core
   table.
+- Build: the main development target is now Minecraft 26.4 (settings plugin 0.4.0); older lines are backports.
 
 ## [1.1.3] - 2026-12-11
 

@@ -5,10 +5,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 //? if >=26.4 {
-/*import net.minecraft.client.gui.GuiPipeline;
-*///?} else {
-import net.minecraft.client.renderer.RenderPipelines;
-//?}
+import net.minecraft.client.gui.GuiPipeline;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -152,29 +152,29 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
         int mode = menu.mode();
         if (markButton != null) {
             //? if >=26.4 {
-            /*markButton.setVisible(mode == CartographyDeskMenu.MODE_CHART);
+            markButton.setVisible(mode == CartographyDeskMenu.MODE_CHART);
             markButton.active = markButton.isVisible() && !markCandidates().isEmpty();
-            *///?} else {
-            markButton.visible = mode == CartographyDeskMenu.MODE_CHART;
+            //?} else {
+            /*markButton.visible = mode == CartographyDeskMenu.MODE_CHART;
             markButton.active = markButton.visible && !markCandidates().isEmpty();
-            //?}
+            *///?}
             markButton.setMessage(markLabel());
         }
         if (labelBox != null) {
             //? if >=26.4 {
-            /*labelBox.setVisible(mode == CartographyDeskMenu.MODE_LABEL);
+            labelBox.setVisible(mode == CartographyDeskMenu.MODE_LABEL);
             labelBox.active = labelBox.isVisible();
-            *///?} else {
-            labelBox.visible = mode == CartographyDeskMenu.MODE_LABEL;
+            //?} else {
+            /*labelBox.visible = mode == CartographyDeskMenu.MODE_LABEL;
             labelBox.active = labelBox.visible;
-            //?}
+            *///?}
         }
         if (spanButton != null) {
             //? if >=26.4 {
-            /*spanButton.setVisible(mode == CartographyDeskMenu.MODE_PRINT);
-            *///?} else {
-            spanButton.visible = mode == CartographyDeskMenu.MODE_PRINT;
-            //?}
+            spanButton.setVisible(mode == CartographyDeskMenu.MODE_PRINT);
+            //?} else {
+            /*spanButton.visible = mode == CartographyDeskMenu.MODE_PRINT;
+            *///?}
             spanButton.setMessage(spanLabel());
         }
     }
@@ -188,25 +188,25 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     private static void blit(GuiGraphicsExtractor g, int x, int y, int u, int v, int w, int h) {
         //? if >=1.21.2 {
         //? if >=26.4 {
-        /*g.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, u, v, w, h, w, h, 256, 256);
-        *///?} else {
-        g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, v, w, h, w, h, 256, 256);
-        //?}
+        g.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, u, v, w, h, w, h, 256, 256);
+        //?} else {
+        /*g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, u, v, w, h, w, h, 256, 256);
+        *///?}
         //?} else {
         /*g.blit(TEXTURE, x, y, w, h, u, v, w, h, 256, 256);
         *///?}
     }
 
     //? if >=26.4 {
-    /*@Override
+    @Override
     public void extractContents(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX();
         int mouseY = g.mouseY();
         float partialTick = g.partialTicks();
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-    //?}
+    *///?}
         int x = leftPos;
         int y = topPos;
         blit(g, x, y, 0, 0, CartographyDeskMenu.WIDTH, CartographyDeskMenu.HEIGHT);
@@ -233,10 +233,10 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
             drawPreview(g, x + PREVIEW_X, y + PREVIEW_Y, mode);
         }
         //? if >=26.4 {
-        /*super.extractContents(g);
-        *///?} else {
-        super.extractContents(g, mouseX, mouseY, partialTick);
-        //?}
+        super.extractContents(g);
+        //?} else {
+        /*super.extractContents(g, mouseX, mouseY, partialTick);
+        *///?}
         controls.drawFieldPlates(g);
         controls.draw(g, font, mouseX, mouseY);
         controls.drawHint(g, font, mouseX, mouseY, width, height);
@@ -355,14 +355,14 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     }
 
     //? if >=26.4 {
-    /*@Override
+    @Override
     protected void extractLabels(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX();
         int mouseY = g.mouseY();
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-    //?}
+    *///?}
         g.text(font, title, 8, 6, MapPalette.TEXT, false);
         g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MapPalette.TEXT_SECONDARY, false);
         int mode = menu.mode();
@@ -395,10 +395,10 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         //? if >=26.4 {
-        /*if (labelBox != null && labelBox.isVisible() && labelBox.isFocused() && !event.isEscape()) {
-        *///?} else {
-        if (labelBox != null && labelBox.visible && labelBox.isFocused() && !event.isEscape()) {
-        //?}
+        if (labelBox != null && labelBox.isVisible() && labelBox.isFocused() && !event.isEscape()) {
+        //?} else {
+        /*if (labelBox != null && labelBox.visible && labelBox.isFocused() && !event.isEscape()) {
+        *///?}
             labelBox.keyPressed(event);
             return true; // typing "e" never closes the desk
         }
