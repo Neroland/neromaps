@@ -167,10 +167,10 @@ public final class NeroChrome {
     public static void button(GuiGraphicsExtractor g, Font font, AbstractWidget w, String label, ControlStyle.Kind kind,
             boolean hovered) {
         //? if >=26.4 {
-        /*if (!w.isVisible()) {
-        *///?} else {
-        if (!w.visible) {
-        //?}
+        if (!w.isVisible()) {
+        //?} else {
+        /*if (!w.visible) {
+        *///?}
             return;
         }
         int x0 = w.getX();
@@ -211,10 +211,10 @@ public final class NeroChrome {
     /** True when the pointer is over a shown control (enabled or not). */
     public static boolean over(AbstractWidget w, int mouseX, int mouseY) {
         //? if >=26.4 {
-        /*return w.isVisible() && mouseX >= w.getX() && mouseX < w.getX() + w.getWidth() && mouseY >= w.getY()
-        *///?} else {
-        return w.visible && mouseX >= w.getX() && mouseX < w.getX() + w.getWidth() && mouseY >= w.getY()
-        //?}
+        return w.isVisible() && mouseX >= w.getX() && mouseX < w.getX() + w.getWidth() && mouseY >= w.getY()
+        //?} else {
+        /*return w.visible && mouseX >= w.getX() && mouseX < w.getX() + w.getWidth() && mouseY >= w.getY()
+        *///?}
                 && mouseY < w.getY() + w.getHeight();
     }
 
@@ -367,10 +367,10 @@ public final class NeroChrome {
             for (Entry e : entries) {
                 AbstractWidget w = e.widget;
                 //? if >=26.4 {
-                /*if (e.mode == FIELD && w.isVisible()) {
-                *///?} else {
-                if (e.mode == FIELD && w.visible) {
-                //?}
+                if (e.mode == FIELD && w.isVisible()) {
+                //?} else {
+                /*if (e.mode == FIELD && w.visible) {
+                *///?}
                     int x0 = w.getX();
                     int y0 = w.getY();
                     int x1 = x0 + w.getWidth();
@@ -393,10 +393,10 @@ public final class NeroChrome {
             for (Entry e : entries) {
                 AbstractWidget w = e.widget;
                 //? if >=26.4 {
-                /*if (!w.isVisible()) {
-                *///?} else {
-                if (!w.visible) {
-                //?}
+                if (!w.isVisible()) {
+                //?} else {
+                /*if (!w.visible) {
+                *///?}
                     continue;
                 }
                 if (e.mode == PLAIN) {

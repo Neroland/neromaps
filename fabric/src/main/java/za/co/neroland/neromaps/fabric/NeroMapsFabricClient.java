@@ -4,8 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 //? if <26.4 {
-import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
-//?}
+/*import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+*///?}
 //? if >=26.1 {
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 //?} else {
@@ -38,10 +38,10 @@ public final class NeroMapsFabricClient implements ClientModInitializer {
         //? if >=1.21.6 {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(NeroMapsCommon.MOD_ID, "minimap"),
                 //? if >=26.4 {
-                /*graphics -> MinimapHud.render(graphics));
-                *///?} else {
-                (graphics, delta) -> MinimapHud.render(graphics));
-                //?}
+                graphics -> MinimapHud.render(graphics));
+                //?} else {
+                /*(graphics, delta) -> MinimapHud.render(graphics));
+                *///?}
         //?} else {
         /*HudRenderCallback.EVENT.register((graphics, delta) -> MinimapHud.render(graphics));
         *///?}
@@ -51,19 +51,19 @@ public final class NeroMapsFabricClient implements ClientModInitializer {
         /*MapKeys.all().forEach(KeyBindingHelper::registerKeyBinding);
         *///?}
         //? if >=26.4 {
-        /*// 26.4 keeps menu screens and block entity renderers in client registries, open until mod init ends.
+        // 26.4 keeps menu screens and block entity renderers in client registries, open until mod init ends.
         menuScreen(ModMenus.CARTOGRAPHY_DESK.get(), CartographyDeskScreen::new);
         blockEntityRenderer(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
         blockEntityRenderer(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
         blockEntityRenderer(ModBlockEntities.PLANET_GLOBE.get(),
                 ctx -> new za.co.neroland.neromaps.client.render.PlanetGlobeRenderer());
-        *///?} else {
-        net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(), CartographyDeskScreen::new);
+        //?} else {
+        /*net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(), CartographyDeskScreen::new);
         BlockEntityRendererRegistry.register(ModBlockEntities.WALL_MAP.get(), ctx -> new WallMapRenderer());
         BlockEntityRendererRegistry.register(ModBlockEntities.MAP_TABLE.get(), ctx -> new MapTableRenderer());
         BlockEntityRendererRegistry.register(ModBlockEntities.PLANET_GLOBE.get(),
                 ctx -> new za.co.neroland.neromaps.client.render.PlanetGlobeRenderer());
-        //?}
+        *///?}
         // Chunk layers: 26.x picks the layer per quad from the texture alpha; Fabric 1.21.x reads no model
         // render_type, so the glow-layered models go to the cutout layer here.
         //? if >=26.1 {
@@ -90,7 +90,7 @@ public final class NeroMapsFabricClient implements ClientModInitializer {
     }
     //? if >=26.4 {
 
-    /*private static <M extends net.minecraft.world.inventory.AbstractContainerMenu,
+    private static <M extends net.minecraft.world.inventory.AbstractContainerMenu,
             U extends net.minecraft.client.gui.screens.Screen & net.minecraft.client.gui.screens.inventory.MenuAccess<M>>
             void menuScreen(net.minecraft.world.inventory.MenuType<M> type,
                     net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor<M, U> constructor) {
@@ -106,5 +106,5 @@ public final class NeroMapsFabricClient implements ClientModInitializer {
                 net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
                 net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type), provider);
     }
-    *///?}
+    //?}
 }

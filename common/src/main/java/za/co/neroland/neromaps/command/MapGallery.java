@@ -176,11 +176,11 @@ public final class MapGallery {
             return null;
         }
         //? if >=26.4 {
-        /*if (!Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+        if (!Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)).test(source) || !player.isCreative()) {
-        *///?} else {
-        if (!Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source) || !player.isCreative()) {
-        //?}
+        //?} else {
+        /*if (!Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source) || !player.isCreative()) {
+        *///?}
             source.sendFailure(Component.translatable("neromaps.gallery.creative_op"));
             return null;
         }
@@ -293,10 +293,10 @@ public final class MapGallery {
         stand.setInvisible(true);
         stand.setNoGravity(true);
         //? if >=26.3 {
-        /*stand.setPermanentlyInvulnerable(true);
-        *///?} else {
-        stand.setInvulnerable(true);
-        //?}
+        stand.setPermanentlyInvulnerable(true);
+        //?} else {
+        /*stand.setInvulnerable(true);
+        *///?}
         level.addFreshEntity(stand);
     }
 }

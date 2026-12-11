@@ -6,7 +6,7 @@ NeroMaps is the minimap and world-map mod of the Neroland mod family, built on *
 the heart of the mod and is on by default; the world map, waypoints, sharing and the companion-app map follow.
 It has to be performant, highly customisable, and show features from the other Nero mods.
 
-**Status: 1.1.0 (`mod_version=1.1.0`, untagged; adds Minecraft 26.4 on NeoForge, Fabric and Forge). Requires Core 1.30.0.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
+**Status: 1.2.0 (`mod_version=1.2.0`, untagged; 1.1.0 added Minecraft 26.4 on NeoForge, Fabric and Forge). Requires Core 1.33.0.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
 `neromaps:main` payloads, server commands, the Waypoint Compass, server terrain capture with fog of war, consent-only
 sharing, Core's map layer API, the survival blocks and screens, compliance and the link module), 1.0 adds network
 protocol 2, map ink, time-lapse, flow lines and the Lifeline, located alerts and pings, marker cards, instrument maps and
@@ -89,10 +89,10 @@ the cells explicitly, 26.x first, then 1.21.11 down to 1.21.1:
 ```text
 ./gradlew :neoforge:26.3:build :fabric:26.3:build :forge:26.3:build \
           :neoforge:26.2:build :fabric:26.2:build :forge:26.2:build ...
-./gradlew :fabric:26.3:ecjCheck
+./gradlew :fabric:26.4:ecjCheck
 ```
 
-All cells must build and `:fabric:26.3:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
+All cells must build and `:fabric:26.4:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
 analyzer with `tools/ecj.prefs` (the same settings VS Code uses) and fails only on errors. Any unit tests in
 `common/src/test/java` run as part of every NeoForge cell build.
 

@@ -33,7 +33,7 @@ public final class ForgeClientSetup {
     public static void init(FMLJavaModLoadingContext context) {
         za.co.neroland.neromaps.client.ClientState.install();
         //? if >=26.4 {
-        /*// Forge 26.4 fires no register event for the client registries (menu screens, block entity renderers),
+        // Forge 26.4 fires no register event for the client registries (menu screens, block entity renderers),
         // so this mod's entries are added in client setup.
         FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() -> {
             registerClient(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
@@ -48,8 +48,8 @@ public final class ForgeClientSetup {
         RegisterKeyMappingsEvent.BUS.addListener(event -> MapKeys.all().forEach(event::register));
         TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientMap.tick());
         RegisterClientCommandsEvent.BUS.addListener(event -> ClientCommands.register(event.getDispatcher()));
-        *///?} else if >=1.21.9 {
-        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() ->
+        //?} else if >=1.21.9 {
+        /*FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() ->
                 net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(),
                         CartographyDeskScreen::new)));
         EntityRenderersEvent.RegisterRenderers.BUS.addListener(event -> {
@@ -60,7 +60,7 @@ public final class ForgeClientSetup {
         RegisterKeyMappingsEvent.BUS.addListener(event -> MapKeys.all().forEach(event::register));
         TickEvent.ClientTickEvent.Post.BUS.addListener(event -> ClientMap.tick());
         RegisterClientCommandsEvent.BUS.addListener(event -> ClientCommands.register(event.getDispatcher()));
-        //?} else if >=1.21.6 {
+        *///?} else if >=1.21.6 {
         /*FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(event -> event.enqueueWork(() ->
                 net.minecraft.client.gui.screens.MenuScreens.register(ModMenus.CARTOGRAPHY_DESK.get(),
                         CartographyDeskScreen::new)));
@@ -85,12 +85,12 @@ public final class ForgeClientSetup {
         //? if >=1.20.5 {
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent.Post event) -> ClientMap.tick());
         //?} else {
-        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+        /^MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END) {
                 ClientMap.tick();
             }
         });
-        //?}
+        ^///?}
         MinecraftForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
                 ClientCommands.register(event.getDispatcher()));
         *///?}
@@ -115,7 +115,7 @@ public final class ForgeClientSetup {
     }
 
     //? if >=26.4 {
-    /*private static <T extends net.minecraft.world.level.block.entity.BlockEntity,
+    private static <T extends net.minecraft.world.level.block.entity.BlockEntity,
             S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState>
             void blockEntityRenderer(net.minecraft.world.level.block.entity.BlockEntityType<? extends T> type,
                     net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<T, S> provider) {
@@ -138,5 +138,5 @@ public final class ForgeClientSetup {
             }
         }
     }
-    *///?}
+    //?}
 }

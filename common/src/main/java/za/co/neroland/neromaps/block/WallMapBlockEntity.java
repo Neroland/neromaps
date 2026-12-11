@@ -474,10 +474,10 @@ public class WallMapBlockEntity extends BlockEntity {
 
     @Override
     //? if >=26.4 {
-    /*public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
-    *///?} else {
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-    //?}
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
+    //?} else {
+    /*public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    *///?}
         CompoundTag tag = new CompoundTag();
         write(tag);
         return tag;
