@@ -142,6 +142,10 @@ public final class MapNetwork {
                 p -> ClientSink.Holder.get().historyTile(p));
         clientbound(Payloads.WallTileData.TYPE, Payloads.WallTileData.STREAM_CODEC,
                 p -> ClientSink.Holder.get().wallTile(p));
+        // protocol 3 (NeroMaps 1.3): sent only to a client that announced protocol 3; declared last so the
+        // Forge discriminators of every earlier payload stay the same
+        clientbound(Payloads.SpawnPoints.TYPE, Payloads.SpawnPoints.STREAM_CODEC,
+                p -> ClientSink.Holder.get().spawnPoints(p));
     }
 
     /** Sends to one player; false when the client has no NeroMaps channel. Never throws. */

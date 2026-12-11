@@ -327,7 +327,9 @@ add(19, 'neromaps:north', 'raw', None, 'MAP_ACCENT_BRIGHT', special='north')
 add(20, 'neromaps:offscreen_chevron', 'chevron', 'none', 'M_WHITE')
 for n, k in enumerate(['circle', 'tombstone', 'pennant', 'square', 'diamond', 'tri_up', 'tri_down', 'ring', 'arrow']):
     add(21 + n, f'neromaps:halo_{k}', k, None, 'MAP_ACCENT_BRIGHT', special='halo')
-# slots 30-31 spare
+# 30-31: the world spawn and the player's own respawn point (bed or respawn anchor)
+add(30, 'neromaps:world_spawn', 'square', 'star', 'M_YELLOW')
+add(31, 'neromaps:respawn', 'diamond', 'bed', 'M_SKY')
 
 # waypoint glyphs 32-47 (48-63 spare)
 WAYPOINT_GLYPHS = ['dot', 'home', 'bed', 'pickaxe', 'sword', 'chest', 'portal', 'anchor', 'wheat', 'tower', 'cave',

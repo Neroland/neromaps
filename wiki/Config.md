@@ -47,6 +47,7 @@ on [Customising](Customising); the waypoint display keys are:
 | `beamRange` | `1024` | How far away beams and labels show (blocks) |
 | `waypointsOnMinimap` | `true` | Waypoints on the minimap |
 | `deathPointsShown` | `true` | Death points on the maps |
+| `spawnPointsShown` | `true` | The world spawn and your own respawn point on the maps |
 | `layersOffWorld`, `layersOnWorld`, `layersOffMinimap`, `layersOnMinimap` | empty | Per-layer overrides from the world map's Layers panel |
 | `floorPlans` | `AUTO` | [Floor plans](Floor-Plans) on the minimap indoors (`AUTO` or `OFF`) |
 

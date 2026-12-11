@@ -46,6 +46,15 @@ control and direction-override characters are removed, and the server can reject
 When you die, the server marks the spot. Only the last three are kept. Turn them off for yourself with
 `/neromaps privacy deathpoints false` (this also deletes the stored ones). A server can turn them off for everyone.
 
+## Spawn points
+
+Both maps mark the **world spawn** (a square with a star) and **your own respawn point** (a diamond with a bed): the
+bed or respawn anchor you last set, in whatever dimension it is. Each shows in its own dimension only, and hovering it on
+the world map names it. The server sends your respawn point to you alone, when it changes, and stores nothing new: it
+is the point the game already keeps for you. A broken bed or an empty anchor stays marked until the game clears it,
+which happens the next time you respawn. Turn the markers off with the `spawnPointsShown` setting (Settings, Waypoints
+tab). They need NeroMaps 1.3.0 or later on both the server and your client.
+
 ## Waypoint Compass
 
 Craft it from a compass, an empty map and redstone. **Use** it to lock onto the next of your waypoints (or death

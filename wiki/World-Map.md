@@ -83,6 +83,7 @@ buttons it offers. Escape or a click elsewhere closes it. See [Marker Cards](Mar
 - **Your own exploration**, from your game's own cache.
 - On a server with NeroMaps: **terrain other players shared with you** (cut to what they explored, kept in memory
   only), **terrain from atlases you merged**, and everything when the server runs a public map.
+- **The world spawn and your own respawn point** (bed or respawn anchor), named when you hover them.
 - **Players who share their live position with you**, while you are both online. Nobody else.
 - The **Settings** button opens the settings screen ([Customising](Customising)).
 - The [Neroland frame](Neroland-Frame) round the view: corner clamps, a conduit pulse along the top edge, a title

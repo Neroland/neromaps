@@ -6,6 +6,20 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+### Added
+
+- Spawn points: the minimap and the world map mark the world spawn (a square with a star) and your own respawn point
+  (a diamond with a bed: the bed or respawn anchor you last set), each in its own dimension. The world map names them
+  on hover. The server sends your respawn point to you alone when it changes and stores nothing new. Turn the markers
+  off with the new `spawnPointsShown` setting (Settings, Waypoints tab). Network protocol 3; a client or server on an
+  older NeroMaps simply shows no spawn markers.
+
+### Changed
+
+- Dependencies: NeoForge 26.4.0.19-beta.
+
 ## [1.2.0] - 2026-12-11
 
 ### Changed

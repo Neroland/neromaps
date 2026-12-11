@@ -172,7 +172,7 @@ class Protocol2PayloadTest {
         Payloads.Hello h = PayloadCodecTest.trip(Payloads.Hello.STREAM_CODEC, new Payloads.Hello("w", on,
                 Payloads.Hello.PROTOCOL));
         assertEquals(on, h.policy());
-        assertEquals(2, h.protocol());
+        assertEquals(Payloads.Hello.PROTOCOL, h.protocol());
         PolicySnapshot old = new PolicySnapshot(2, true, true, true, true, true, true, true, true, true, 10, false,
                 8, true, true);
         assertFalse(old.fields() || old.ranges() || old.systemChart() || old.locatedAlerts() || old.markerCards());

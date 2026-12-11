@@ -73,6 +73,7 @@ Settings live in `config/neromaps-client.properties`:
 | `beamRange` | 16 to 8192 | 1024 | How far away beams and labels show |
 | `waypointsOnMinimap` | true / false | true | Waypoints on the minimap |
 | `deathPointsShown` | true / false | true | Death points on the maps |
+| `spawnPointsShown` | true / false | true | The world spawn and your respawn point on the maps ([Waypoints](Waypoints#spawn-points)) |
 | `showLinesOnMinimap` | true / false | true | Layer lines on the minimap ([Flow Lines](Flow-Lines)) |
 | `animateLines` | true / false | true | Map animations: moving dashes and pulses. `reduceMotion` turns them off as well |
 | `showRangeRing` | true / false | true | The [Lifeline](Lifeline) ring, readout and world map legend |

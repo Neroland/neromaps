@@ -84,6 +84,8 @@ public final class MinimapSettings {
     public int beamRange = 1024;
     public boolean waypointsOnMinimap = true;
     public boolean deathPointsShown = true;
+    /** Mark the world spawn and the player's own respawn point (bed or respawn anchor) on both maps. */
+    public boolean spawnPointsShown = true;
     /** Draw visible map ink (strokes and zone outlines) on the minimap too. */
     public boolean showInkOnMinimap = true;
     /** Draw layer lines (ducts, power lines, routes) on the minimap too; the world map always draws visible layers. */
@@ -255,6 +257,7 @@ public final class MinimapSettings {
         p.setProperty("beamRange", Integer.toString(beamRange));
         p.setProperty("waypointsOnMinimap", Boolean.toString(waypointsOnMinimap));
         p.setProperty("deathPointsShown", Boolean.toString(deathPointsShown));
+        p.setProperty("spawnPointsShown", Boolean.toString(spawnPointsShown));
         p.setProperty("showInkOnMinimap", Boolean.toString(showInkOnMinimap));
         p.setProperty("showLinesOnMinimap", Boolean.toString(showLinesOnMinimap));
         p.setProperty("animateLines", Boolean.toString(animateLines));
@@ -313,6 +316,7 @@ public final class MinimapSettings {
         beamRange = integer(p, "beamRange", beamRange);
         waypointsOnMinimap = bool(p, "waypointsOnMinimap", waypointsOnMinimap);
         deathPointsShown = bool(p, "deathPointsShown", deathPointsShown);
+        spawnPointsShown = bool(p, "spawnPointsShown", spawnPointsShown);
         showInkOnMinimap = bool(p, "showInkOnMinimap", showInkOnMinimap);
         showLinesOnMinimap = bool(p, "showLinesOnMinimap", showLinesOnMinimap);
         animateLines = bool(p, "animateLines", animateLines);
