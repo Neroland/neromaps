@@ -6,6 +6,15 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+### Changed
+
+- Dependencies: Neroland Core 1.33.0.
+- Map colours: the `nerospace:sentry_test` entry is gone from the Nerospace colour table (client and server copies).
+  Nerospace no longer ships that block; Neroland Core's own `nerolandcore:sentry_test` keeps its colour in the Core
+  table.
+
 ## [1.1.3] - 2026-12-11
 
 ### Fixed

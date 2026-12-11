@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Install **Neroland Core 1.30.1 or newer** and **NeroMaps** for the same Minecraft version and loader (on Fabric,
+1. Install **Neroland Core 1.33.0 or newer** and **NeroMaps** for the same Minecraft version and loader (on Fabric,
    Fabric API too).
 2. On a server, install both on the server **and** on every client. NeroMaps also works client-only: on a server
    without it you still get the minimap, the world map, cave mode and temporary waypoints, drawn from the chunks your
