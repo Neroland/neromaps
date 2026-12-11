@@ -52,6 +52,8 @@ public final class ClientState implements ClientSink {
     private final ClientHistory history = new ClientHistory();
     private List<Waypoint> own = List.of();
     private List<DeathPoint> deaths = List.of();
+    /** The world spawn and this player's own respawn point (protocol 3); memory only, cleared on disconnect. */
+    private Payloads.SpawnPoints spawnPoints = Payloads.SpawnPoints.NONE;
     private List<Payloads.SharedWaypoint> shared = List.of();
     private final List<Waypoint> temporary = new ArrayList<>();
     private int nextTemp = -1;
@@ -103,6 +105,11 @@ public final class ClientState implements ClientSink {
 
     public List<DeathPoint> deaths() {
         return deaths;
+    }
+
+    /** The world spawn and this player's own respawn point, as the server last sent them. */
+    public Payloads.SpawnPoints spawnPoints() {
+        return spawnPoints;
     }
 
     public List<Payloads.SharedWaypoint> shared() {
@@ -227,6 +234,7 @@ public final class ClientState implements ClientSink {
         policy = PolicySnapshot.CLIENT_ONLY;
         own = List.of();
         deaths = List.of();
+        spawnPoints = Payloads.SpawnPoints.NONE;
         shared = List.of();
         temporary.clear();
         shares = null;
@@ -275,6 +283,13 @@ public final class ClientState implements ClientSink {
         own = p.own();
         deaths = p.deaths();
         shared = p.shared();
+        version++;
+    }
+
+    @Override
+    public void spawnPoints(Payloads.SpawnPoints p) {
+        attach(Minecraft.getInstance());
+        spawnPoints = p;
         version++;
     }
 
@@ -680,6 +695,10 @@ public final class ClientState implements ClientSink {
                 }
             }
         }
+        if (s.spawnPointsShown) {
+            n = add(n, spawnPoints.worldSpawn(), dimension, 0xFFF0E442);
+            n = add(n, spawnPoints.respawn(), dimension, 0xFF56B4E9);
+        }
         for (Payloads.Position p : positions) {
             if (p.known() && p.dimension().equals(dimension) && n < MARKERS) {
                 markerX[n] = p.x() + 0.5;
@@ -705,6 +724,16 @@ public final class ClientState implements ClientSink {
             markerColour[k] = za.co.neroland.neromaps.colour.MapPalette.marker(markerColour[k], s.markerPalette);
         }
         markerCount = n;
+    }
+
+    private int add(int n, Payloads.SpawnMark m, String dimension, int argb) {
+        if (n < MARKERS && m.known() && m.dimension().equals(dimension)) {
+            markerX[n] = m.x() + 0.5;
+            markerZ[n] = m.z() + 0.5;
+            markerColour[n] = argb;
+            return n + 1;
+        }
+        return n;
     }
 
     private int add(int n, Waypoint w, String dimension, int argb) {

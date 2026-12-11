@@ -136,4 +136,18 @@ class PayloadCodecTest {
         r.forget(p);
         assertEquals(1, r.tracked());
     }
+
+    @Test
+    void spawnPointsRoundTrip() {
+        Payloads.SpawnPoints both = new Payloads.SpawnPoints(
+                Payloads.SpawnMark.at("minecraft:overworld", 16, 70, -32),
+                Payloads.SpawnMark.at("minecraft:the_nether", -5, 40, 9));
+        assertEquals(both, trip(Payloads.SpawnPoints.STREAM_CODEC, both));
+        Payloads.SpawnPoints worldOnly = new Payloads.SpawnPoints(Payloads.SpawnMark.at("minecraft:overworld", 0, 64, 0),
+                Payloads.SpawnMark.NONE);
+        Payloads.SpawnPoints back = trip(Payloads.SpawnPoints.STREAM_CODEC, worldOnly);
+        assertEquals(worldOnly, back);
+        assertFalse(back.respawn().known(), "no respawn point travels as none");
+        assertEquals(Payloads.SpawnPoints.NONE, trip(Payloads.SpawnPoints.STREAM_CODEC, Payloads.SpawnPoints.NONE));
+    }
 }

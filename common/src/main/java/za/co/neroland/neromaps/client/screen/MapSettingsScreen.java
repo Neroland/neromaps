@@ -274,6 +274,7 @@ public final class MapSettingsScreen extends Screen {
         toggle(p + "distance_labels", () -> s().distanceLabels, v -> s().distanceLabels = v, null);
         toggle(p + "death_points", () -> s().deathPointsShown, v -> s().deathPointsShown = v,
                 PolicySnapshot.Feature.DEATH_POINTS);
+        toggle(p + "spawn_points", () -> s().spawnPointsShown, v -> s().spawnPointsShown = v, null);
         toggle(p + "ink_on_minimap", () -> s().showInkOnMinimap, v -> s().showInkOnMinimap = v,
                 PolicySnapshot.Feature.MAP_INK);
         int limit = ClientState.INSTANCE.policy().waypointLimit();

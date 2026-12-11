@@ -1590,6 +1590,20 @@ public final class WorldMapScreen extends Screen {
                 }
             }
         }
+        if (s.spawnPointsShown) {
+            za.co.neroland.neromaps.network.Payloads.SpawnMark ws = st.spawnPoints().worldSpawn();
+            if (ws.known() && ws.dimension().equals(dim)) {
+                mark(g, ws.x(), ws.z(), atlas().uv("neromaps:world_spawn"),
+                        Component.translatable("neromaps.waypoint.world_spawn_label").getString(), left, top, ppb,
+                        mouseX, mouseY);
+            }
+            za.co.neroland.neromaps.network.Payloads.SpawnMark rs = st.spawnPoints().respawn();
+            if (rs.known() && rs.dimension().equals(dim)) {
+                mark(g, rs.x(), rs.z(), atlas().uv("neromaps:respawn"),
+                        Component.translatable("neromaps.waypoint.respawn_label").getString(), left, top, ppb,
+                        mouseX, mouseY);
+            }
+        }
         for (za.co.neroland.neromaps.network.Payloads.Position pos : st.positions()) {
             if (pos.known() && pos.dimension().equals(dim)) {
                 mark(g, pos.x(), pos.z(), atlas().uv("neromaps:shared_player"), pos.name(), left, top, ppb, mouseX,

@@ -46,7 +46,8 @@ public final class MapPresets {
             "zoom", "opacity", "border", "frameGlow", "frameReactions", "rotate", "style", "highContrast", "grid",
             "chunkBorders", "caveMode",
             "showCoords", "showFacing", "showBiome", "showDimension", "showTime", "showLight", "beams",
-            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "showInkOnMinimap",
+            "distanceLabels", "beamRange", "waypointsOnMinimap", "deathPointsShown", "spawnPointsShown",
+            "showInkOnMinimap",
             "showLinesOnMinimap", "animateLines", "showRangeRing", "showSafeArrow", "showAlertsOnMinimap", "alertSound",
             "fieldOpacity", "fieldOnMinimap", "floorPlans",
             "reduceMotion", "keyline", "solidPlates", "markerPalette", "nightDarkening", "layersOffWorld", "layersOnWorld", "layersOnMinimap",
@@ -85,6 +86,7 @@ public final class MapPresets {
                 s.showTime = true;
                 s.waypointsOnMinimap = true;
                 s.deathPointsShown = true;
+                s.spawnPointsShown = true;
                 s.beams = true;
                 s.grid = false;
                 s.chunkBorders = false;
@@ -117,6 +119,7 @@ public final class MapPresets {
                 s.beams = false;
                 s.distanceLabels = false;
                 s.deathPointsShown = false;
+                s.spawnPointsShown = false;
                 s.waypointsOnMinimap = true;
                 s.grid = false;
                 s.chunkBorders = false;

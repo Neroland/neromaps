@@ -46,6 +46,8 @@ public final class MapServer {
         int exploredCz;
         String exploredDim = "";
         int lastPositionsHash;
+        /** Hash of the spawn points last sent (0 = none sent yet). In memory only. */
+        int lastSpawnHash;
         /** Explored rungs already credited this session (-1 = not counted yet). In memory only. */
         int exploredRungs = -1;
     }
@@ -169,6 +171,7 @@ public final class MapServer {
         }
         explore(s, players);
         positions(s, players);
+        spawnPoints(s, players);
         LayerService.second(s, players);
         za.co.neroland.neromaps.server.layers.FieldService.drainMeasured(s);
         za.co.neroland.neromaps.link.MapsLinkEvents.fieldCatalogue(fieldsSignature(), System.currentTimeMillis());
@@ -339,6 +342,65 @@ public final class MapServer {
                 MapNetwork.send(viewer, new Payloads.Positions(out));
             }
         }
+    }
+
+    // --- spawn points ------------------------------------------------------------------------------------------
+
+    /**
+     * The world spawn and each player's own respawn point, to that player only, when either changed (protocol 3).
+     * Read from the game's own spawn data each second; nothing is stored, logged or sent to anyone else.
+     */
+    private static void spawnPoints(MinecraftServer s, List<ServerPlayer> players) {
+        for (ServerPlayer p : players) {
+            Session ss = SESSIONS.get(p.getUUID());
+            if (ss == null || LayerService.protocol(p.getUUID()) < 3) {
+                continue;
+            }
+            Payloads.SpawnPoints points;
+            try {
+                points = spawnPoints(s, p);
+            } catch (RuntimeException e) {
+                points = Payloads.SpawnPoints.NONE;
+            }
+            int hash = 31 * points.hashCode() + 1;
+            if (hash != ss.lastSpawnHash && MapNetwork.send(p, points)) {
+                ss.lastSpawnHash = hash;
+            }
+        }
+    }
+
+    /** The world spawn and {@code p}'s own respawn point (bed or respawn anchor), as the game records them. */
+    static Payloads.SpawnPoints spawnPoints(MinecraftServer s, ServerPlayer p) {
+        Payloads.SpawnMark world;
+        Payloads.SpawnMark own = Payloads.SpawnMark.NONE;
+        //? if >=1.21.9 {
+        net.minecraft.world.level.storage.LevelData.RespawnData w = s.getRespawnData();
+        world = mark(w.dimension(), w.pos());
+        ServerPlayer.RespawnConfig c = p.getRespawnConfig();
+        if (c != null) {
+            own = mark(c.respawnData().dimension(), c.respawnData().pos());
+        }
+        //?} else if >=1.21.5 {
+        /*// Before 1.21.9 the world spawn is always in the overworld.
+        world = mark(net.minecraft.world.level.Level.OVERWORLD, s.overworld().getSharedSpawnPos());
+        ServerPlayer.RespawnConfig c = p.getRespawnConfig();
+        if (c != null) {
+            own = mark(c.dimension(), c.pos());
+        }
+        *///?} else {
+        /*world = mark(net.minecraft.world.level.Level.OVERWORLD, s.overworld().getSharedSpawnPos());
+        net.minecraft.core.BlockPos bed = p.getRespawnPosition();
+        if (bed != null) {
+            own = mark(p.getRespawnDimension(), bed);
+        }
+        *///?}
+        return new Payloads.SpawnPoints(world, own);
+    }
+
+    private static Payloads.SpawnMark mark(
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+            net.minecraft.core.BlockPos pos) {
+        return Payloads.SpawnMark.at(dimension.identifier().toString(), pos.getX(), pos.getY(), pos.getZ());
     }
 
     // --- sync helpers ----------------------------------------------------------------------------------------

@@ -139,6 +139,7 @@ class MinimapSettingsTest {
         back.load(f);
         assertEquals(MinimapSettings.FloorPlanMode.OFF, back.floorPlans);
         assertTrue(MapPresets.KEYS.contains("floorPlans"));
+        assertTrue(MapPresets.KEYS.contains("spawnPointsShown"));
         // a junk value keeps the default
         Files.writeString(f, "floorPlans=SIDEWAYS\n", StandardCharsets.UTF_8);
         MinimapSettings junk = new MinimapSettings();

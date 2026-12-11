@@ -18,6 +18,8 @@ public interface ClientSink {
 
     default void notice(Payloads.Notice p) { }
 
+    default void spawnPoints(Payloads.SpawnPoints p) { }
+
     default void layerCatalogue(Payloads.LayerCatalogue p) { }
 
     default void layerDelta(Payloads.LayerDelta p) { }

@@ -72,6 +72,11 @@ shows for 30 seconds and is limited to your own dimension, 512 blocks from you, 
 forgets them when you leave, when your data is erased and when the server stops. No ping is written to disk, logged or
 put in telemetry. Operators can turn pings off for everyone (`pings`).
 
+**Spawn points.** The maps mark the world spawn and your own respawn point (your bed or respawn anchor). The server
+reads both from the game's own spawn data and sends your respawn point to you alone, when it changes. NeroMaps stores
+nothing for this: the respawn point is the one the game already keeps for you, and it is never logged, put in telemetry
+or sent to anyone else. Your game holds both in memory only and forgets them when you leave the server.
+
 ### Server terrain tiles
 
 When something needs server-side terrain (shared maps, wall maps, map tables, the NeroLink app, and time-lapse while a

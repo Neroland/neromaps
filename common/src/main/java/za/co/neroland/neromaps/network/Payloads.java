@@ -192,9 +192,10 @@ public final class Payloads {
         /**
          * 2 (NeroMaps 1.0): lines, height bands, cards, fields, ranges, the system chart and located alerts. A client
          * answers a hello of 2 or more with {@link ClientHello}; until it does, the server sends it protocol-1
-         * payloads only, and a client never sends a protocol-2 request to a server that said 1.
+         * payloads only, and a client never sends a protocol-2 request to a server that said 1. 3 (NeroMaps 1.3): the
+         * world spawn and the player's own respawn point ({@link SpawnPoints}), sent only to a client that said 3.
          */
-        public static final int PROTOCOL = 2;
+        public static final int PROTOCOL = 3;
         public static final Type<Hello> TYPE = Wire.type("hello");
         public static final StreamCodec<FriendlyByteBuf, Hello> STREAM_CODEC = StreamCodec.of(
                 (b, p) -> {
@@ -317,6 +318,57 @@ public final class Payloads {
 
         @Override
         public Type<Positions> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * A spawn point to mark on the map: a dimension id and a block position, or {@link #NONE}. Never stored; built
+     * from the server's own spawn data each time it is sent.
+     */
+    public record SpawnMark(boolean known, String dimension, int x, int y, int z) {
+        public static final SpawnMark NONE = new SpawnMark(false, "", 0, 0, 0);
+
+        public static SpawnMark at(String dimension, int x, int y, int z) {
+            return new SpawnMark(true, dimension, x, y, z);
+        }
+
+        static void write(FriendlyByteBuf b, SpawnMark m) {
+            b.writeBoolean(m.known);
+            if (m.known) {
+                Wire.string(b, m.dimension);
+                b.writeVarInt(m.x);
+                b.writeVarInt(m.y);
+                b.writeVarInt(m.z);
+            }
+        }
+
+        static SpawnMark read(FriendlyByteBuf b) {
+            if (!b.readBoolean()) {
+                return NONE;
+            }
+            String dim = Wire.string(b);
+            return new SpawnMark(true, dim, b.readVarInt(), b.readVarInt(), b.readVarInt());
+        }
+    }
+
+    /**
+     * The world spawn and the receiving player's own respawn point (bed or respawn anchor), protocol 3. Sent only to
+     * that player, when either changes; nothing about any other player.
+     */
+    public record SpawnPoints(SpawnMark worldSpawn, SpawnMark respawn) implements CustomPacketPayload {
+        public static final Type<SpawnPoints> TYPE = Wire.type("spawn_points");
+        public static final StreamCodec<FriendlyByteBuf, SpawnPoints> STREAM_CODEC = StreamCodec.of(
+                (b, p) -> {
+                    SpawnMark.write(b, p.worldSpawn);
+                    SpawnMark.write(b, p.respawn);
+                },
+                b -> new SpawnPoints(SpawnMark.read(b), SpawnMark.read(b)));
+
+        public static final SpawnPoints NONE = new SpawnPoints(SpawnMark.NONE, SpawnMark.NONE);
+
+        @Override
+        public Type<SpawnPoints> type() {
             return TYPE;
         }
     }

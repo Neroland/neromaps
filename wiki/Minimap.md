@@ -45,6 +45,8 @@ explored ground.
 - **You**, as an arrow in the centre.
 - **Your waypoints and death points** (switch them off with `waypointsOnMinimap` and `deathPointsShown`). Shared
   waypoints show too while the share lasts.
+- **The world spawn and your own respawn point** (your bed or respawn anchor), in their own dimension (switch them off
+  with `spawnPointsShown`). See [Waypoints](Waypoints#spawn-points).
 - **Players who share their live position with you**, while you are both online.
 - **Map layers** that are on for the minimap. Each layer has its own minimap switch in the world map's Layers panel;
   some start off on the minimap (for example nearby drone ports and security devices). See [Layers](Layers).

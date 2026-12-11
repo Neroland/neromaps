@@ -661,6 +661,48 @@
       "inverted": false,
       "shipped_layer": true
     },
+    "neromaps:world_spawn": {
+      "slot": 30,
+      "carrier": "square",
+      "glyph": "star",
+      "colour": "#F0E442",
+      "colour_name": "M_YELLOW",
+      "uv": [
+        224,
+        16,
+        16,
+        16
+      ],
+      "micro_uv": [
+        240,
+        192,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "neromaps:respawn": {
+      "slot": 31,
+      "carrier": "diamond",
+      "glyph": "bed",
+      "colour": "#56B4E9",
+      "colour_name": "M_SKY",
+      "uv": [
+        240,
+        16,
+        16,
+        16
+      ],
+      "micro_uv": [
+        248,
+        192,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
     "neromaps:glyph/dot": {
       "slot": 32,
       "carrier": "circle",
