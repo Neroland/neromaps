@@ -42,13 +42,13 @@ public final class NeroMapsForge {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
                 (net.minecraftforge.event.TickEvent.ServerTickEvent.Post event) -> MapServer.tick(event.getServer()));
         //?} else {
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+        /^net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
                 (net.minecraftforge.event.TickEvent.ServerTickEvent event) -> {
                     if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
                         MapServer.tick(event.getServer());
                     }
                 });
-        //?}
+        ^///?}
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
                 (net.minecraftforge.event.RegisterCommandsEvent event) -> MapCommands.register(event.getDispatcher()));
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(

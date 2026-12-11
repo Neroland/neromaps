@@ -79,7 +79,7 @@ server subcommand instead of forwarding it. The client-only fallback is `/neroma
 
 Stonecutter produces 57 cells from the `mc_versions` list in `gradle.properties` (1.20 to 1.20.6, 1.21.1, 1.21.3,
 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4): Fabric on every line, NeoForge from
-1.20.2, Forge on every line but 1.20.5. Source is written for 26.x (26.3 is the
+1.20.2, Forge on every line but 1.20.5. Source is written for 26.4 (the main
 target); older lines use `//?` blocks, `legacyRenames` in `stonecutter.gradle.kts` or `common/src/main/resources-<mc>`
 overlays. Java 25 for 26.x, Java 21 bytecode for 1.20.5 to 1.21.x, Java 17 for 1.20 to 1.20.4.
 
@@ -87,12 +87,12 @@ Never run a plain `build`: the root `:fabric`, `:forge` and `:neoforge` projects
 the cells explicitly, 26.x first, then 1.21.11 down to 1.21.1:
 
 ```text
-./gradlew :neoforge:26.3:build :fabric:26.3:build :forge:26.3:build \
-          :neoforge:26.2:build :fabric:26.2:build :forge:26.2:build ...
-./gradlew :fabric:26.3:ecjCheck
+./gradlew :neoforge:26.4:build :fabric:26.4:build :forge:26.4:build \
+          :neoforge:26.3:build :fabric:26.3:build :forge:26.3:build ...
+./gradlew :fabric:26.4:ecjCheck
 ```
 
-All cells must build and `:fabric:26.3:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
+All cells must build and `:fabric:26.4:ecjCheck` must pass at every gate. `ecjCheck` runs the Eclipse
 analyzer with `tools/ecj.prefs` (the same settings VS Code uses) and fails only on errors. Any unit tests in
 `common/src/test/java` run as part of every NeoForge cell build.
 

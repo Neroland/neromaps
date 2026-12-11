@@ -809,10 +809,10 @@ public final class MinimapHud {
 
     private static TextureSetup setup(MapTexture t) {
         //? if >=26.4 {
-        /*return TextureSetup.singleTexture(t.texture().textureView(), t.texture().sampler());
-        *///?} else if >=1.21.11 {
-        return TextureSetup.singleTexture(t.texture().getTextureView(), t.texture().getSampler());
-        //?} else {
+        return TextureSetup.singleTexture(t.texture().textureView(), t.texture().sampler());
+        //?} else if >=1.21.11 {
+        /*return TextureSetup.singleTexture(t.texture().getTextureView(), t.texture().getSampler());
+        *///?} else {
         /*return TextureSetup.singleTexture(t.texture().getTextureView());
         *///?}
     }

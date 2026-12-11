@@ -13,10 +13,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 //? if >=26.4 {
-/*import net.minecraft.client.gui.GuiPipeline;
-*///?} else {
-import net.minecraft.client.renderer.RenderPipelines;
-//?}
+import net.minecraft.client.gui.GuiPipeline;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -1497,10 +1497,10 @@ public final class WorldMapScreen extends Screen {
     private static void icon(GuiGraphicsExtractor g, int x, int y, int size, int[] uv) {
         //? if >=1.21.2 {
         //? if >=26.4 {
-        /*g.blit(GuiPipeline.TEXTURED, ICONS, x, y, uv[0], uv[1], size, size, uv[2], uv[3], 256, 256);
-        *///?} else {
-        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, x, y, uv[0], uv[1], size, size, uv[2], uv[3], 256, 256);
-        //?}
+        g.blit(GuiPipeline.TEXTURED, ICONS, x, y, uv[0], uv[1], size, size, uv[2], uv[3], 256, 256);
+        //?} else {
+        /*g.blit(RenderPipelines.GUI_TEXTURED, ICONS, x, y, uv[0], uv[1], size, size, uv[2], uv[3], 256, 256);
+        *///?}
         //?} else {
         /*g.blit(ICONS, x, y, size, size, uv[0], uv[1], uv[2], uv[3], 256, 256);
         *///?}
@@ -2591,10 +2591,10 @@ public final class WorldMapScreen extends Screen {
     private static void blit(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int tex) {
         //? if >=1.21.2 {
         //? if >=26.4 {
-        /*g.blit(GuiPipeline.TEXTURED, id, x, y, 0f, 0f, w, h, tex, tex, tex, tex);
-        *///?} else {
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, tex, tex, tex, tex);
-        //?}
+        g.blit(GuiPipeline.TEXTURED, id, x, y, 0f, 0f, w, h, tex, tex, tex, tex);
+        //?} else {
+        /*g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, tex, tex, tex, tex);
+        *///?}
         //?} else {
         /*g.blit(id, x, y, w, h, 0f, 0f, tex, tex, tex, tex);
         *///?}
@@ -2602,33 +2602,33 @@ public final class WorldMapScreen extends Screen {
 
     //? if >=26.1 {
     //? if >=26.4 {
-    /*@Override
+    @Override
     public void extractBackground(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX();
         int mouseY = g.mouseY();
         float partialTick = g.partialTicks();
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-    //?}
+    *///?}
         drawMap(g, mouseX, mouseY);
     }
 
     //? if >=26.4 {
-    /*@Override
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX();
         int mouseY = g.mouseY();
         float partialTick = g.partialTicks();
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-    //?}
+    *///?}
         //? if >=26.4 {
-        /*super.extractRenderState(g);
-        *///?} else {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
-        //?}
+        super.extractRenderState(g);
+        //?} else {
+        /*super.extractRenderState(g, mouseX, mouseY, partialTick);
+        *///?}
         drawOverlay(g, mouseX, mouseY);
     }
     //?} else if >=1.20.2 {

@@ -102,20 +102,20 @@ public final class InkNoteScreen extends Screen {
 
     //? if >=26.1 {
     //? if >=26.4 {
-    /*@Override
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mouseX = g.mouseX();
         int mouseY = g.mouseY();
         float partialTick = g.partialTicks();
-    *///?} else {
-    @Override
+    //?} else {
+    /*@Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-    //?}
+    *///?}
         //? if >=26.4 {
-        /*super.extractRenderState(g);
-        *///?} else {
-        super.extractRenderState(g, mouseX, mouseY, partialTick);
-        //?}
+        super.extractRenderState(g);
+        //?} else {
+        /*super.extractRenderState(g, mouseX, mouseY, partialTick);
+        *///?}
         drawLabels(g, mouseX, mouseY);
     }
     //?} else {

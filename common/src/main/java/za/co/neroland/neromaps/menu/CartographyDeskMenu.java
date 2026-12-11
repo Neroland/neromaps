@@ -122,10 +122,10 @@ public class CartographyDeskMenu extends AbstractContainerMenu {
         this.player = inventory.player;
         data.set(DATA_SPAN, 1);
         //? if >=26.4 {
-        /*addSlot(new Slot(input, SLOT_A, 15, 41, Slot.Section.INPUT) {
-        *///?} else {
-        addSlot(new Slot(input, SLOT_A, 15, 41) {
-        //?}
+        addSlot(new Slot(input, SLOT_A, 15, 41, Slot.Section.INPUT) {
+        //?} else {
+        /*addSlot(new Slot(input, SLOT_A, 15, 41) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof AtlasItem;
@@ -137,30 +137,30 @@ public class CartographyDeskMenu extends AbstractContainerMenu {
             }
         });
         //? if >=26.4 {
-        /*addSlot(new Slot(input, SLOT_B, 15, 63, Slot.Section.INPUT) {
-        *///?} else {
-        addSlot(new Slot(input, SLOT_B, 15, 63) {
-        //?}
+        addSlot(new Slot(input, SLOT_B, 15, 63, Slot.Section.INPUT) {
+        //?} else {
+        /*addSlot(new Slot(input, SLOT_B, 15, 63) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof AtlasItem;
             }
         });
         //? if >=26.4 {
-        /*addSlot(new Slot(input, SLOT_PAPER, 37, 63, Slot.Section.INPUT) {
-        *///?} else {
-        addSlot(new Slot(input, SLOT_PAPER, 37, 63) {
-        //?}
+        addSlot(new Slot(input, SLOT_PAPER, 37, 63, Slot.Section.INPUT) {
+        //?} else {
+        /*addSlot(new Slot(input, SLOT_PAPER, 37, 63) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(Items.PAPER) || stack.is(ItemTags.SIGNS);
             }
         });
         //? if >=26.4 {
-        /*addSlot(new Slot(result, 0, 151, 61, Slot.Section.RESULT) {
-        *///?} else {
-        addSlot(new Slot(result, 0, 151, 61) {
-        //?}
+        addSlot(new Slot(result, 0, 151, 61, Slot.Section.RESULT) {
+        //?} else {
+        /*addSlot(new Slot(result, 0, 151, 61) {
+        *///?}
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -175,27 +175,27 @@ public class CartographyDeskMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 //? if >=26.4 {
-                /*addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 106 + row * 18, Slot.Section.INVENTORY));
-                *///?} else {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 106 + row * 18));
-                //?}
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 106 + row * 18, Slot.Section.INVENTORY));
+                //?} else {
+                /*addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 106 + row * 18));
+                *///?}
             }
         }
         for (int col = 0; col < 9; col++) {
             //? if >=26.4 {
-            /*addSlot(new Slot(inventory, col, 8 + col * 18, 164, Slot.Section.HOTBAR));
-            *///?} else {
-            addSlot(new Slot(inventory, col, 8 + col * 18, 164));
-            //?}
+            addSlot(new Slot(inventory, col, 8 + col * 18, 164, Slot.Section.HOTBAR));
+            //?} else {
+            /*addSlot(new Slot(inventory, col, 8 + col * 18, 164));
+            *///?}
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 //? if >=26.4 {
-                /*addSlot(new Slot(fragments, col + row * 3, FRAGMENT_X + col * 18, FRAGMENT_Y + row * 18,
+                addSlot(new Slot(fragments, col + row * 3, FRAGMENT_X + col * 18, FRAGMENT_Y + row * 18,
                         Slot.Section.CONTAINER) {
-                *///?} else {
-                addSlot(new Slot(fragments, col + row * 3, FRAGMENT_X + col * 18, FRAGMENT_Y + row * 18) {
-                //?}
+                //?} else {
+                /*addSlot(new Slot(fragments, col + row * 3, FRAGMENT_X + col * 18, FRAGMENT_Y + row * 18) {
+                *///?}
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return stack.getItem() instanceof ChartFragmentItem;

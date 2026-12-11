@@ -99,12 +99,12 @@ public class PlanetGlobeRenderer implements BlockEntityRenderer<PlanetGlobeBlock
         poseStack.pushPose();
         poseStack.translate(0.5f, CENTRE_Y, 0.5f);
         //? if >=26.3 {
-        /*poseStack.rotate(Axis.ZP.rotationDegrees(TILT));
+        poseStack.rotate(Axis.ZP.rotationDegrees(TILT));
         poseStack.rotate(Axis.YP.rotationDegrees(s.spin));
-        *///?} else {
-        poseStack.mulPose(Axis.ZP.rotationDegrees(TILT));
+        //?} else {
+        /*poseStack.mulPose(Axis.ZP.rotationDegrees(TILT));
         poseStack.mulPose(Axis.YP.rotationDegrees(s.spin));
-        //?}
+        *///?}
         poseStack.scale(RADIUS, RADIUS, RADIUS);
         collector.order(1).submitCustomGeometry(poseStack, MapSurfaces.type(skin), (pose, c) -> {
             for (int i = 0; i < GlobeGeometry.VERTICES; i++) {

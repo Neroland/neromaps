@@ -115,36 +115,36 @@ public final class MapCommands {
                 .then(Commands.literal("export").executes(MapCommands::export))
                 .then(Commands.literal("policy")
                         //? if >=26.4 {
-                        /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+                        .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-                        *///?} else {
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        //?}
+                        //?} else {
+                        /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        *///?}
                         .executes(MapCommands::policy))
                 .then(Commands.literal("reload")
                         //? if >=26.4 {
-                        /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+                        .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-                        *///?} else {
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        //?}
+                        //?} else {
+                        /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        *///?}
                         .executes(MapCommands::reload))
                 .then(Commands.literal("timelapse")
                         //? if >=26.4 {
-                        /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+                        .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-                        *///?} else {
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        //?}
+                        //?} else {
+                        /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        *///?}
                         .then(Commands.literal("status").executes(MapCommands::timelapseStatus))
                         .then(Commands.literal("clear").executes(MapCommands::timelapseClear)))
                 .then(Commands.literal("gallery")
                         //? if >=26.4 {
-                        /*.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+                        .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-                        *///?} else {
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        //?}
+                        //?} else {
+                        /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        *///?}
                         .executes(MapGallery::build)
                         .then(Commands.literal("clear").executes(MapGallery::clear)))
                 .then(Commands.literal("perf")
@@ -399,11 +399,11 @@ public final class MapCommands {
     private static int perf(CommandContext<CommandSourceStack> c, int op) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         //? if >=26.4 {
-        /*boolean operator = Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+        boolean operator = Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)).test(c.getSource());
-        *///?} else {
-        boolean operator = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(c.getSource());
-        //?}
+        //?} else {
+        /*boolean operator = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(c.getSource());
+        *///?}
         List<String> lines = operator ? MapServer.perfLines() : List.of();
         if (op == Payloads.Perf.RESET && operator) {
             za.co.neroland.neromaps.server.tiles.CaptureService.resetCounters();
