@@ -35,6 +35,12 @@ public final class MapStore implements TileLookup {
     private final LongObjMap<Boolean> lodRequested = new LongObjMap<>();
     private final Set<Long> stale = ConcurrentHashMap.newKeySet();
     private final ConcurrentLinkedQueue<Object[]> loaded = new ConcurrentLinkedQueue<>();
+    /**
+     * The newest copy waiting to be written, per tile. A save already queued for a tile picks up the newest copy
+     * when it runs, so a slow disk or a long LOD build queue holds at most one copy per tile instead of one per
+     * flush (each copy is about half a megabyte).
+     */
+    private final ConcurrentHashMap<Long, Tile> pendingSaves = new ConcurrentHashMap<>();
     private final @Nullable TileDiskCache cache;
     private final @Nullable Path dir;
     private final Executor io;
@@ -268,13 +274,23 @@ public final class MapStore implements TileLookup {
         }
         TileDiskCache c = cache;
         Path file = TileDiskCache.tileFile(dir, 0, TileKey.tx(key), TileKey.tz(key));
-        submit(() -> {
+        if (pendingSaves.put(key, t) != null) {
+            return; // a queued save for this tile will write this newer copy
+        }
+        boolean queued = submit(() -> {
+            Tile latest = pendingSaves.remove(key);
+            if (latest == null) {
+                return;
+            }
             try {
-                c.write(file, TileCodec.encode(t));
+                c.write(file, TileCodec.encode(latest));
             } catch (IOException | RuntimeException e) {
                 // cache only: the next session recaptures
             }
         });
+        if (!queued) {
+            pendingSaves.remove(key, t);
+        }
     }
 
     private void requestLoad(int tx, int tz) {
@@ -303,9 +319,10 @@ public final class MapStore implements TileLookup {
         }
     }
 
-    private void submit(Runnable r) {
+    /** Queues I/O work; false when the store is closed or the executor refused it. */
+    private boolean submit(Runnable r) {
         if (closed) {
-            return;
+            return false;
         }
         try {
             PerfCounters.ioQueue.incrementAndGet();
@@ -316,8 +333,10 @@ public final class MapStore implements TileLookup {
                     PerfCounters.ioQueue.decrementAndGet();
                 }
             });
+            return true;
         } catch (RejectedExecutionException e) {
             PerfCounters.ioQueue.decrementAndGet();
+            return false;
         }
     }
 

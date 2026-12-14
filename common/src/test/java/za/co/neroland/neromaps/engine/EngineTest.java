@@ -188,6 +188,35 @@ class EngineTest {
     }
 
     @Test
+    void repeatedFlushesQueueOneSavePerTileAndWriteTheNewestCopy() throws Exception {
+        TileDiskCache cache = new TileDiskCache(tmp.resolve("c5"), 64L << 20);
+        Path dir = cache.dimensionDir("k", "default", "minecraft", "overworld");
+        java.util.ArrayDeque<Runnable> io = new java.util.ArrayDeque<>();
+        MapStore s = new MapStore(cache, dir, io::add, 16);
+        s.apply(result(0, 0, "minecraft:stone", 70, false));
+        while (!io.isEmpty()) {
+            io.poll().run(); // the load of the (missing) disk tile
+        }
+        s.tick(0, 0);
+        s.flush();
+        assertEquals(1, io.size(), "one save queued");
+        s.apply(result(0, 0, "minecraft:dirt", 81, false));
+        s.flush();
+        s.apply(result(0, 0, "minecraft:sand", 92, false));
+        s.flush();
+        assertEquals(1, io.size(), "later flushes ride on the queued save instead of piling up copies");
+        while (!io.isEmpty()) {
+            io.poll().run();
+        }
+        MapStore s2 = new MapStore(cache, dir, Runnable::run, 16);
+        assertNull(s2.request(0, 0, 0));
+        s2.tick(0, 0);
+        Tile t = s2.request(0, 0, 0);
+        assertNotNull(t);
+        assertEquals(92, t.height[Tile.index(0, 0)], "the newest copy was written");
+    }
+
+    @Test
     void scansWaitForTheDiskTileAndLiveChunksWin() throws Exception {
         TileDiskCache cache = new TileDiskCache(tmp.resolve("c2"), 64L << 20);
         Path dir = cache.dimensionDir("k", "default", "minecraft", "overworld");
