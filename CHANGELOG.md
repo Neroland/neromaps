@@ -6,6 +6,21 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-14
+
+### Fixed
+
+- Creative inventory: on Forge, joining a server that does not run NeroMaps no longer crashes the creative tab. The
+  minimap runs client-side, and registry sync removes NeroMaps' items on such a server; the NeroMaps tab now skips
+  them instead.
+- Memory: the minimap's tile saves no longer pile up while the disk or the world map's background work is busy. Each
+  periodic save used to queue a fresh half-megabyte copy of every changed tile; now a tile has at most one save
+  waiting, which writes its newest copy. This stops a slow out-of-memory crash on long sessions.
+
+### Changed
+
+- Dependencies: Neroland Core 1.35.2.
+
 ## [1.3.1] - 2026-12-14
 
 ### Changed
