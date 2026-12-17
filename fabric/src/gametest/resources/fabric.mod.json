@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "neromaps_gallery",
+  "version": "0.0.0",
+  "name": "NeroMaps Gallery Capture (dev only)",
+  "description": "Dev-only client game test that captures the NeroMaps gallery images. Lives in the Fabric 26.4 gametest source set and is never part of the release jar.",
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "za.co.neroland.neromaps.gallery.GalleryCaptureClientGameTest"
+    ]
+  },
+  "depends": {
+    "neromaps": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

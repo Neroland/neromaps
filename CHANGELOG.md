@@ -6,6 +6,13 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-17
+
+### Added
+
+- Gallery images in `art/gallery/`, taken by the new `captureGallery` Gradle task (a Fabric 26.4 client game test that
+  builds the gallery scene and saves 1920x1080 screenshots; see `art/gallery/README.md`).
+
 ## [1.3.3] - 2026-12-17
 
 ### Fixed
