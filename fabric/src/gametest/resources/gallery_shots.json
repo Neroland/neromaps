@@ -1,0 +1,130 @@
+{
+  "prefix": "neromaps",
+  "origin": {
+    "pos": [
+      0.5,
+      200.0,
+      0.5
+    ],
+    "yaw": 0.0,
+    "pitch": 0.0
+  },
+  "setup": [
+    "fill 1 200 -9 29 200 8 minecraft:smooth_basalt",
+    "wait 10",
+    "/neromaps gallery",
+    "wait 20",
+    "kill @e[type=minecraft:armor_stand,x=2,y=199,z=-7,dx=26,dy=10,dz=14]",
+    "wait 100"
+  ],
+  "shots": [
+    {
+      "slug": "overview",
+      "camera": [
+        21.0,
+        204.5,
+        9.0
+      ],
+      "yaw": 151.4,
+      "pitch": 18.0,
+      "settleTicks": 100
+    },
+    {
+      "slug": "world_map",
+      "camera": [
+        21.0,
+        204.5,
+        9.0
+      ],
+      "yaw": 151.4,
+      "pitch": 18.0,
+      "settleTicks": 100,
+      "screen": "za.co.neroland.neromaps.client.screen.WorldMapScreen",
+      "screenTicks": 60
+    },
+    {
+      "slug": "minimap_settings",
+      "camera": [
+        21.0,
+        204.5,
+        9.0
+      ],
+      "yaw": 151.4,
+      "pitch": 18.0,
+      "screen": "za.co.neroland.neromaps.client.screen.MapSettingsScreen",
+      "screenTicks": 40
+    },
+    {
+      "slug": "map_blocks",
+      "camera": [
+        13.5,
+        202.5,
+        7.0
+      ],
+      "yaw": 180.0,
+      "pitch": 17.0
+    },
+    {
+      "slug": "planet_globe",
+      "camera": [
+        15.0,
+        201.0,
+        2.0
+      ],
+      "yaw": 149.0,
+      "pitch": 19.0,
+      "settleTicks": 100
+    },
+    {
+      "slug": "map_table",
+      "camera": [
+        10.8,
+        202.3,
+        1.6
+      ],
+      "yaw": 148.2,
+      "pitch": 42.0,
+      "settleTicks": 100
+    },
+    {
+      "slug": "charts_and_atlases",
+      "camera": [
+        20.0,
+        203.5,
+        2.5
+      ],
+      "yaw": 180.0,
+      "pitch": 22.0
+    },
+    {
+      "slug": "cartography_desk_screen",
+      "camera": [
+        5.5,
+        201.0,
+        1.5
+      ],
+      "yaw": 180.0,
+      "pitch": 15.0,
+      "open": [
+        5,
+        201,
+        -1
+      ]
+    },
+    {
+      "slug": "signpost_screen",
+      "camera": [
+        17.5,
+        201.0,
+        1.5
+      ],
+      "yaw": 180.0,
+      "pitch": 15.0,
+      "open": [
+        17,
+        201,
+        -1
+      ]
+    }
+  ]
+}
