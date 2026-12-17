@@ -10,69 +10,145 @@
     "pitch": 0.0
   },
   "setup": [
-    "fill 1 200 -9 29 200 8 minecraft:smooth_basalt",
-    "wait 10",
     "/neromaps gallery",
     "wait 20",
     "kill @e[type=minecraft:armor_stand,x=2,y=199,z=-7,dx=26,dy=10,dz=14]",
-    "wait 100"
+    "setblock 13 201 3 minecraft:air",
+    "fill -110 -61 -65 -66 -61 -8 minecraft:sand",
+    "fill -100 -60 -55 -86 -57 -42 minecraft:sandstone",
+    "fill -82 -61 -30 -70 -61 -14 minecraft:red_sand",
+    "fill -66 -61 -58 -12 -61 -4 minecraft:sand",
+    "fill -60 -63 -52 -18 -61 -10 minecraft:water",
+    "fill -48 -61 -38 -36 -61 -26 minecraft:sand",
+    "fill -45 -60 -35 -39 -58 -29 minecraft:oak_leaves[persistent=true]",
+    "fill -18 -61 -35 108 -61 -23 minecraft:sand",
+    "fill -18 -62 -32 108 -61 -26 minecraft:water",
+    "fill 62 -60 -18 108 -58 34 minecraft:stone",
+    "fill 67 -57 -13 105 -55 29 minecraft:stone",
+    "fill 72 -54 -7 101 -52 23 minecraft:andesite",
+    "fill 77 -51 -1 97 -49 17 minecraft:stone",
+    "fill 82 -48 4 92 -47 12 minecraft:snow_block",
+    "fill -110 -60 4 -22 -57 65 minecraft:oak_leaves[persistent=true]",
+    "fill -60 -60 30 -38 -55 52 minecraft:birch_leaves[persistent=true]",
+    "fill -100 -60 10 -76 -56 30 minecraft:dark_oak_leaves[persistent=true]",
+    "fill -95 -60 42 -70 -54 62 minecraft:spruce_leaves[persistent=true]",
+    "fill -22 -61 10 60 -61 13 minecraft:gravel",
+    "fill 30 -61 13 33 -61 65 minecraft:gravel",
+    "fill 5 -60 17 12 -56 24 minecraft:oak_planks",
+    "fill 16 -60 17 24 -55 23 minecraft:bricks",
+    "fill 37 -60 17 44 -56 24 minecraft:spruce_planks",
+    "fill 37 -60 29 45 -57 36 minecraft:red_terracotta",
+    "fill 18 -60 29 26 -57 37 minecraft:cobblestone",
+    "fill 37 -60 41 43 -56 47 minecraft:white_terracotta",
+    "fill 18 -60 43 26 -56 49 minecraft:blue_terracotta",
+    "fill 5 -61 30 13 -61 50 minecraft:hay_block",
+    "fill 48 -61 18 58 -61 32 minecraft:hay_block",
+    "fill 48 -61 38 75 -61 48 minecraft:moss_block",
+    "fill 48 -61 52 80 -61 62 minecraft:hay_block",
+    "neromaps waypoint add -42 -57 -32 Lake Camp",
+    "neromaps waypoint add 87 -46 8 Summit",
+    "neromaps waypoint add 31 -60 30 Village",
+    "neromaps waypoint add -50 -54 40 Old Forest",
+    "neromaps waypoint add -93 -56 -48 Desert Ruin",
+    "item replace entity @s hotbar.0 with neromaps:waypoint_compass",
+    "give @s neromaps:atlas",
+    "give @s neromaps:chart",
+    "give @s neromaps:chart_fragment 3",
+    "give @s neromaps:atlas_blank 8",
+    "give @s neromaps:survey_kit",
+    "give @s neromaps:atlas_upgrade_pages 4",
+    "give @s neromaps:atlas_upgrade_binding 2",
+    "give @s neromaps:cartography_desk",
+    "give @s neromaps:map_table",
+    "give @s neromaps:planet_globe",
+    "give @s neromaps:signpost 4",
+    "give @s neromaps:trail_marker 16",
+    "give @s neromaps:wall_map 12",
+    "give @s minecraft:paper 32",
+    "give @s minecraft:compass",
+    "wait 120"
   ],
   "shots": [
     {
       "slug": "overview",
       "camera": [
-        21.0,
-        204.5,
-        9.0
+        23.5,
+        202.5,
+        3.5
       ],
-      "yaw": 151.4,
-      "pitch": 18.0,
+      "yaw": 130.0,
+      "pitch": 14.0,
       "settleTicks": 100
     },
     {
       "slug": "world_map",
       "camera": [
-        21.0,
-        204.5,
-        9.0
+        0.5,
+        202.0,
+        0.5
       ],
-      "yaw": 151.4,
-      "pitch": 18.0,
-      "settleTicks": 100,
+      "yaw": 180.0,
+      "pitch": 10.0,
+      "settleTicks": 300,
       "screen": "za.co.neroland.neromaps.client.screen.WorldMapScreen",
-      "screenTicks": 60
+      "screenTicks": 60,
+      "invoke": [
+        [
+          "mouseScrolled",
+          240.0,
+          142.0,
+          0.0,
+          1.0
+        ],
+        [
+          "wait",
+          20
+        ]
+      ]
+    },
+    {
+      "slug": "minimap_hud",
+      "camera": [
+        13.5,
+        201.0,
+        4.5
+      ],
+      "yaw": 180.0,
+      "pitch": 8.0,
+      "settleTicks": 100,
+      "hud": true
     },
     {
       "slug": "minimap_settings",
       "camera": [
-        21.0,
-        204.5,
-        9.0
+        14.5,
+        202.0,
+        0.5
       ],
-      "yaw": 151.4,
-      "pitch": 18.0,
+      "yaw": 180.0,
+      "pitch": 10.0,
       "screen": "za.co.neroland.neromaps.client.screen.MapSettingsScreen",
       "screenTicks": 40
     },
     {
       "slug": "map_blocks",
       "camera": [
-        13.5,
-        202.5,
-        7.0
+        7.5,
+        201.0,
+        2.5
       ],
       "yaw": 180.0,
-      "pitch": 17.0
+      "pitch": 25.0
     },
     {
       "slug": "planet_globe",
       "camera": [
-        15.0,
+        14.0,
         201.0,
         2.0
       ],
-      "yaw": 149.0,
-      "pitch": 19.0,
+      "yaw": 160.0,
+      "pitch": 22.0,
       "settleTicks": 100
     },
     {
@@ -89,12 +165,12 @@
     {
       "slug": "charts_and_atlases",
       "camera": [
-        20.0,
-        203.5,
-        2.5
+        19.5,
+        201.5,
+        0.8
       ],
       "yaw": 180.0,
-      "pitch": 22.0
+      "pitch": 8.0
     },
     {
       "slug": "cartography_desk_screen",
@@ -109,7 +185,18 @@
         5,
         201,
         -1
-      ]
+      ],
+      "invoke": [
+        [
+          "click",
+          5
+        ],
+        [
+          "wait",
+          10
+        ]
+      ],
+      "screenTicks": 30
     },
     {
       "slug": "signpost_screen",
@@ -124,6 +211,12 @@
         17,
         201,
         -1
+      ],
+      "invoke": [
+        [
+          "label.setValue",
+          "North Harbour"
+        ]
       ]
     }
   ]
