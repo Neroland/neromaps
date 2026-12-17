@@ -6,12 +6,18 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.3.3] - 2026-12-17
+## [1.3.4] - 2026-12-17
 
 ### Added
 
 - Gallery images in `art/gallery/`, taken by the new `captureGallery` Gradle task (a Fabric 26.4 client game test that
   builds the gallery scene and saves 1920x1080 screenshots; see `art/gallery/README.md`).
+
+## [1.3.3] - 2026-12-17
+
+### Fixed
+
+- Forge 1.21 and newer: block changes did not mark map tiles for a redraw. Forge reads mixin configs only from the jar manifest, which did not name them, so these mixins never ran there. The jar now lists them (Neroland convention plugins 0.6.0).
 
 ## [1.3.2] - 2026-12-14
 
