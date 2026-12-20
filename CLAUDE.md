@@ -77,7 +77,7 @@ server subcommand instead of forwarding it. The client-only fallback is `/neroma
 
 ## Build
 
-Stonecutter produces 57 cells from the `mc_versions` list in `gradle.properties` (1.20 to 1.20.6, 1.21.1, 1.21.3,
+Stonecutter produces 60 cells from the `mc_versions` list in `gradle.properties` (1.20 to 1.20.6, 1.21.1, 1.21.3,
 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4): Fabric on every line, NeoForge from
 1.20.2, Forge on every line but 1.20.5. Source is written for 26.4 (the main
 target); older lines use `//?` blocks, `legacyRenames` in `stonecutter.gradle.kts` or `common/src/main/resources-<mc>`

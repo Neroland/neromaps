@@ -6,6 +6,18 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-20
+
+### Added
+
+- Minecraft 26.4.1 on NeoForge, Fabric and Forge.
+
+### Changed
+
+- The Minecraft 26.4 builds now declare 26.4 only; 26.4.1 has its own builds.
+- Requires Neroland Core 1.37.0.
+- Updated NeoForge for 26.4 to 26.4.0.34-beta and Forge for 26.4 to 26.4-67.0.8.
+
 ## [1.3.5] - 2026-12-20
 
 ### Fixed
