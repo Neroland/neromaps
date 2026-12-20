@@ -30,6 +30,11 @@ import za.co.neroland.neromaps.perf.PerfCounters;
  * </ul>
  * Backed by a {@code DynamicTexture} on every line, which keeps a CPU copy: memory is charged twice (GPU + CPU),
  * exactly as the texture budget accounts for the fallback. Render thread only.
+ *
+ * <p>Below 26.4 the texture manager owns the {@code DynamicTexture} and may close it behind our back (a texture
+ * registered under the same id, or the manager closing its textures); a closed {@code DynamicTexture} has no pixels.
+ * {@link #ensureLive()} notices that and builds a fresh texture under the same id, so an upload never touches a
+ * closed image.
  */
 public final class MapTexture {
 
@@ -40,18 +45,21 @@ public final class MapTexture {
     private final TextureResources texture;
     private final NativeImage pixels;
     //?} else {
-    /*private final DynamicTexture texture;
+    /*private DynamicTexture texture;
     *///?}
+    private final String label;
     private final ByteBuffer staging;
     private boolean closed;
+    private boolean lost;
 
     public MapTexture(String name, int size) {
         this.id = Identifier.fromNamespaceAndPath("neromaps", "dynamic/" + name);
         this.size = size;
+        this.label = "neromaps " + name;
         //? if >=26.4 {
         pixels = new NativeImage(size, size, true);
         com.mojang.renderpearl.api.device.GpuDevice device = RenderSystem.getDevice();
-        com.mojang.renderpearl.api.textures.GpuTexture gpu = device.createTexture("neromaps " + name,
+        com.mojang.renderpearl.api.textures.GpuTexture gpu = device.createTexture(label,
                 com.mojang.renderpearl.api.textures.GpuTexture.USAGE_COPY_DST
                         | com.mojang.renderpearl.api.textures.GpuTexture.USAGE_TEXTURE_BINDING,
                 com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, size, size, 1, 1);
@@ -60,16 +68,48 @@ public final class MapTexture {
         pixels.writeToGpuTexture(device.createCommandEncoder(), gpu);
         Minecraft.getInstance().getTextureManager().registerProvider(id,
                 new net.minecraft.client.renderer.texture.ExternalTextureProvider(texture));
-        //?} else if >=1.21.5 {
-        /*texture = new DynamicTexture("neromaps " + name, size, size, true);
-        *///?} else {
-        /*texture = new DynamicTexture(size, size, true);
-        *///?}
-        //? if <26.4 {
-        /*Minecraft.getInstance().getTextureManager().register(id, texture);
+        //?} else {
+        /*texture = newTexture(label, size);
+        Minecraft.getInstance().getTextureManager().register(id, texture);
         *///?}
         staging = RgbaStaging.allocate(16, 16);
         PerfCounters.textureBytes += bytes();
+    }
+
+    //? if <26.4 && >=1.21.5 {
+    /*private static DynamicTexture newTexture(String debugName, int size) {
+        return new DynamicTexture(debugName, size, size, true);
+    }
+    *///?} else if <1.21.5 {
+    /*private static DynamicTexture newTexture(String debugName, int size) {
+        return new DynamicTexture(size, size, true);
+    }
+    *///?}
+
+    /**
+     * True when this texture can take an upload now. Below 26.4, if the texture manager closed the backing
+     * {@code DynamicTexture}, a fresh one is built and registered under the same id; the content is then blank, and
+     * {@link #takeLost()} answers true once so the owner can redraw it. False only after {@link #close()}.
+     */
+    public boolean ensureLive() {
+        if (closed) {
+            return false;
+        }
+        //? if <26.4 {
+        /*if (texture.getPixels() == null) {
+            texture = newTexture(label, size);
+            Minecraft.getInstance().getTextureManager().register(id, texture);
+            lost = true;
+        }
+        *///?}
+        return true;
+    }
+
+    /** True once after {@link #ensureLive()} rebuilt a closed texture (its content is blank). */
+    public boolean takeLost() {
+        boolean l = lost;
+        lost = false;
+        return l;
     }
 
     /** Bytes charged to the texture budget: GPU texture plus the CPU-side copy. */
@@ -89,6 +129,9 @@ public final class MapTexture {
 
     /** Uploads a 16 x 16 patch {@code argb[off..]} (row stride {@code stride}) to texel {@code (x, y)}. */
     public void upload16(int[] argb, int off, int stride, int x, int y) {
+        if (!ensureLive()) {
+            return;
+        }
         //? if >=26.4 {
         RgbaStaging.copy(argb, off, stride, 16, 16, staging);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.texture(), staging, 0, 0, x, y, 16, 16);
@@ -114,6 +157,9 @@ public final class MapTexture {
 
     /** Writes the whole image from {@code argb} (size x size) and uploads it (small sprite sheets only). */
     public void uploadAll(int[] argb) {
+        if (!ensureLive()) {
+            return;
+        }
         //? if >=26.4 {
         NativeImage image = pixels;
         //?} else {
@@ -141,6 +187,9 @@ public final class MapTexture {
     //? if >=1.21.2 && <26.2 {
     /*private void copyToImage(int[] argb, int off, int stride, int x0, int y0) {
         NativeImage image = texture.getPixels();
+        if (image == null) {
+            return;
+        }
         for (int y = 0; y < 16; y++) {
             int row = off + y * stride;
             for (int x = 0; x < 16; x++) {
@@ -151,6 +200,9 @@ public final class MapTexture {
     *///?} else if <1.21.2 {
     /*private void copyToImage(int[] argb, int off, int stride, int x0, int y0) {
         NativeImage image = texture.getPixels();
+        if (image == null) {
+            return;
+        }
         for (int y = 0; y < 16; y++) {
             int row = off + y * stride;
             for (int x = 0; x < 16; x++) {

@@ -65,6 +65,9 @@ public final class FieldTextures {
             entries.put(key, e);
         }
         e.lastUse = frame;
+        if (e.texture.ensureLive() && e.texture.takeLost()) {
+            e.stamp = Long.MIN_VALUE; // the texture manager closed it: redraw into the fresh one
+        }
         if (e.stamp != stamp) {
             if (budget <= 0) {
                 return e.stamp == Long.MIN_VALUE ? null : e.texture; // stale for a frame or two
