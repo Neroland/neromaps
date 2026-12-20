@@ -159,6 +159,11 @@ public final class MinimapHud {
             clipmap = clip;
             terrain = tex;
             lastChunkX = Integer.MIN_VALUE;
+        } else if (tex.ensureLive() && tex.takeLost()) {
+            // the texture manager closed the terrain texture: a fresh, blank one stands in; redraw every slot
+            clip = new Clipmap(window);
+            clipmap = clip;
+            lastChunkX = Integer.MIN_VALUE;
         }
         MapTexture spr = sprites;
         if (spr == null) {
@@ -169,6 +174,9 @@ public final class MinimapHud {
         boolean hcFrame = s.highContrast || s.style == MapStyle.HIGH_CONTRAST;
         int frameKey = s.shape.ordinal() | MinimapFrame.snapRound(s.size) << 2 | s.border.ordinal() << 12
                 | (hcFrame ? 1 << 16 : 0) | ColourTables.current().version() << 17;
+        if (spr.ensureLive() && spr.takeLost()) {
+            spriteKey = -1;
+        }
         if (frameKey != spriteKey) {
             // only when the shape, round size, border or resources change: Fable's frame art for this frame
             spr.uploadAll(spritePixels(mc, s.shape == MinimapSettings.Shape.ROUND, MinimapFrame.snapRound(s.size),

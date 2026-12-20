@@ -6,6 +6,19 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-20
+
+### Fixed
+
+- Below Minecraft 26.4: a map texture closed by the game's texture manager (for example when another texture was
+  registered under the same id, as the world map and wall map pools could do before 1.0.0) no longer crashes the
+  client with a `NullPointerException` in `MapTexture.copyToImage` when a map table, wall map or the world map draws.
+  The texture is rebuilt under the same id and its owner redraws it; an upload never touches a closed image.
+
+### Changed
+
+- Built against Neroland Core 1.36.0.
+
 ## [1.3.4] - 2026-12-17
 
 ### Added

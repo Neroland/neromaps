@@ -68,6 +68,9 @@ public final class GlobeTextures {
             SKINS.put(key, e);
         }
         long now = System.currentTimeMillis();
+        if (e.texture.ensureLive() && e.texture.takeLost()) {
+            e.builtAt = Long.MIN_VALUE; // the texture manager closed it: redraw into the fresh one
+        }
         boolean due = e.builtAt == Long.MIN_VALUE || now - e.builtAt >= REFRESH_MS
                 || (present > e.tilesSeen && now - e.builtAt >= FILL_MS);
         if (due) {

@@ -81,7 +81,10 @@ public final class WorldMapTextures {
             entries.put(key, e);
         }
         e.lastUse = frame;
-        if (e.source != tile || e.rasterVersion != rasterVersion) {
+        if (!e.texture.ensureLive()) {
+            return null;
+        }
+        if (e.texture.takeLost() || e.source != tile || e.rasterVersion != rasterVersion) {
             e.source = tile;
             e.rasterVersion = rasterVersion;
             java.util.Arrays.fill(e.revisions, Integer.MIN_VALUE);
