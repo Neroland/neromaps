@@ -6,6 +6,10 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Rewritten store page description: shorter, current, with a first-hour guide.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added
