@@ -23,9 +23,11 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ### Changed
 
-- Requires Neroland Core 1.37.2.
+- Requires Neroland Core 1.37.3.
+- Updated the Neroland build plugins to 0.6.1.
 - Updated NeoForge, Forge and Fabric API to their latest builds.
 - Crash reports name two tags differently (`mc_side` and `build`), because Sentry reserves the old names.
+- Rewritten store page description: shorter, current, with a first-hour guide.
 
 ## [1.4.0] - 2026-12-20
 
