@@ -51,6 +51,9 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     private static final int PREVIEW_Y = 37;
     private static final int PREVIEW = 64;
 
+    /** The whole tab row: six tabs, one pixel apart. */
+    private static final int TABS_WIDTH = 166;
+
     private final Button[] tabs = new Button[TABS.length];
     private @Nullable Button markButton;
     /** The Chart tab's chosen mark: a waypoint id, or -1 for none. */
@@ -67,13 +70,19 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
     public CartographyDeskScreen(CartographyDeskMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, CartographyDeskMenu.WIDTH, CartographyDeskMenu.HEIGHT);
         this.inventoryLabelX = 8;
-        this.inventoryLabelY = 95;
+        this.inventoryLabelY = 98;
     }
 
     @Override
     protected void init() {
         super.init();
         controls.clear();
+        int[] widths = new int[TABS.length];
+        for (int i = 0; i < TABS.length; i++) {
+            widths[i] = font.width(Component.translatable("gui.neromaps.desk.tab." + TABS[i]));
+        }
+        widths = ControlStyle.tabWidths(widths, TABS_WIDTH - (TABS.length - 1));
+        int tabX = leftPos + (CartographyDeskMenu.WIDTH - TABS_WIDTH) / 2;
         for (int i = 0; i < TABS.length; i++) {
             int id = i;
             tabs[i] = controls.add(addWidget(Button.builder(Component.translatable("gui.neromaps.desk.tab." + TABS[i]),
@@ -81,7 +90,8 @@ public class CartographyDeskScreen extends AbstractContainerScreen<CartographyDe
                         if (menu.mode() != id) {
                             click(id);
                         }
-                    }).bounds(leftPos + 7 + i * 27, topPos + 19, 26, 14).build()));
+                    }).bounds(tabX, topPos + 19, widths[i], 14).build()));
+            tabX += widths[i] + 1;
             controls.live(tabs[i], () -> menu.mode() == id ? ControlStyle.Kind.ON : ControlStyle.Kind.OFF);
             controls.hint(tabs[i], Component.translatable("gui.neromaps.desk.tab." + TABS[i] + ".tooltip"));
         }

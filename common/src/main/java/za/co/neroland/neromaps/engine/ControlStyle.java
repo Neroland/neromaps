@@ -78,4 +78,34 @@ public final class ControlStyle {
         out[BAR] = bar;
         out[OUTLINE] = focused ? NeroPalette.CORE_WHITE : 0;
     }
+
+    /** The pixels a button keeps around its label: the edges, the state bar and a gap. */
+    public static final int LABEL_MARGIN = 7;
+
+    /** How large a label is drawn that does not fit its control at full size; it is cut only when this is too wide. */
+    public static final float SMALL_TEXT = 0.75f;
+
+    /** The scale that fits a label {@code textWidth} wide into {@code room} pixels: 1, or {@link #SMALL_TEXT}. */
+    public static float textScale(int textWidth, int room) {
+        return textWidth <= room ? 1f : SMALL_TEXT;
+    }
+
+    /**
+     * The widths of a row of tabs that share {@code total} pixels: each as wide as its label at {@link #SMALL_TEXT}
+     * needs, the pixels over (or missing) spread evenly from the left.
+     */
+    public static int[] tabWidths(int[] textWidths, int total) {
+        int n = textWidths.length;
+        int[] out = new int[n];
+        int sum = 0;
+        for (int i = 0; i < n; i++) {
+            out[i] = (int) Math.ceil(textWidths[i] * SMALL_TEXT) + LABEL_MARGIN;
+            sum += out[i];
+        }
+        int over = total - sum;
+        for (int i = 0; i < n; i++) {
+            out[i] += Math.floorDiv(over, n) + (i < Math.floorMod(over, n) ? 1 : 0);
+        }
+        return out;
+    }
 }

@@ -90,6 +90,22 @@ class ControlStyleTest {
     }
 
     @Test
+    void tabsShareTheRowByTheirLabels() {
+        int[] text = {23, 28, 27, 25, 28, 20};
+        int[] w = ControlStyle.tabWidths(text, 161);
+        int sum = 0;
+        for (int i = 0; i < w.length; i++) {
+            sum += w[i];
+            int room = w[i] - ControlStyle.LABEL_MARGIN;
+            assertTrue(text[i] * ControlStyle.textScale(text[i], room) <= room, "tab " + i + " cuts its label");
+        }
+        assertEquals(161, sum);
+        // a longer translation shrinks every tab evenly, and the row keeps its width
+        int[] tight = ControlStyle.tabWidths(new int[] {60, 60, 60, 60, 60, 61}, 161);
+        assertEquals(161, java.util.Arrays.stream(tight).sum());
+    }
+
+    @Test
     void twoStepArmsThenConfirmsInsideTheWindow() {
         TwoStep t = new TwoStep();
         assertFalse(t.armed(0));

@@ -94,6 +94,29 @@ class CaptureTest {
     }
 
     @Test
+    void oneSlowSnapshotDoesNotStopCaptureForGood() {
+        AtomicLong clock = new AtomicLong();
+        FakeAccess access = new FakeAccess(clock, 50_000);
+        DirtyMarks marks = new DirtyMarks();
+        marks.mark(0, 0);
+        access.loaded.add(DirtyMarks.key(0, 0));
+        long budget = 250_000;
+        long estimate = CaptureLoop.nextEstimate(20_000, 1, 40_000_000, false); // one 40 ms snapshot
+        assertEquals(40_000_000, estimate);
+        int ticks = 0;
+        while (marks.size() > 0 && ticks < 100) {
+            CaptureLoop.Stats st = CaptureLoop.run(marks, access, s -> true, budget, clock::get, estimate);
+            boolean tried = st.snapshots + st.misses + st.refused > 0;
+            estimate = CaptureLoop.nextEstimate(estimate, st.snapshots, st.worstSnapshotNanos,
+                    marks.size() > 0 && !tried);
+            ticks++;
+        }
+        assertEquals(0, marks.size(), "the waiting chunk is captured");
+        assertTrue(ticks < 12, "within a few ticks: " + ticks);
+        assertEquals(5_000, CaptureLoop.nextEstimate(5_000, 0, 0, false), "nothing waiting: unchanged");
+    }
+
+    @Test
     void budgetThrottlesWhenBehindAndStopsBelowMinTps() {
         assertEquals(1_000_000L, CaptureBudget.nanos(1000, 12.0, 15));
         assertEquals(1_000_000L, CaptureBudget.nanos(1000, 45.0, 15));

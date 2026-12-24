@@ -161,7 +161,7 @@ public final class NeroChrome {
 
     /**
      * Draws one clickable control in the Neroland look: its plate, 1 px edge, the 2 px state bar on the left edge, the
-     * focus outline just outside it and its label centred (cut with an ellipsis when it does not fit). A disabled
+     * focus outline just outside it and its label centred (smaller when it does not fit, then cut with an ellipsis). A disabled
      * control ({@code !w.active}) never lights on hover. Nothing is drawn for a hidden widget.
      */
     public static void button(GuiGraphicsExtractor g, Font font, AbstractWidget w, String label, ControlStyle.Kind kind,
@@ -199,13 +199,39 @@ public final class NeroChrome {
         }
         int room = x1 - 3 - textLeft;
         String shown = label;
-        if (font.width(shown) > room) {
+        float scale = ControlStyle.textScale(font.width(label), room);
+        int space = (int) (room / scale);
+        if (font.width(shown) > space) {
             String dots = "...";
-            shown = font.plainSubstrByWidth(label, Math.max(0, room - font.width(dots))).stripTrailing() + dots;
+            shown = font.plainSubstrByWidth(label, Math.max(0, space - font.width(dots))).stripTrailing() + dots;
+        }
+        if (scale < 1f) {
+            small(g, font, shown, textLeft + (room - font.width(shown) * scale) / 2f,
+                    y0 + (w.getHeight() - 8 * scale) / 2f, scale, STYLE[ControlStyle.TEXT]);
+            return;
         }
         int tx = textLeft + (room - font.width(shown)) / 2;
         int ty = y0 + (w.getHeight() - 8) / 2;
         g.text(font, shown, tx, ty, STYLE[ControlStyle.TEXT]);
+    }
+
+    /** Text at a smaller scale, its top left corner at a fractional position. */
+    private static void small(GuiGraphicsExtractor g, Font font, String text, float x, float y, float scale, int colour) {
+        //? if >=1.21.6 {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        //?} else {
+        /*g.pose().pushPose();
+        g.pose().translate(x, y, 0f);
+        g.pose().scale(scale, scale, 1f);
+        *///?}
+        g.text(font, text, 0, 0, colour);
+        //? if >=1.21.6 {
+        g.pose().popMatrix();
+        //?} else {
+        /*g.pose().popPose();
+        *///?}
     }
 
     /** True when the pointer is over a shown control (enabled or not). */

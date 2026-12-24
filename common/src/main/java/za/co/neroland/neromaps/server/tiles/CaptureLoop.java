@@ -73,6 +73,18 @@ public final class CaptureLoop {
         return st;
     }
 
+    /**
+     * The cost estimate for the next tick: the worst snapshot of this one, or half the old estimate when chunks were
+     * waiting and none was even tried. Without the second rule one snapshot slower than the whole budget (a busy
+     * server's first tick) would keep every later tick from starting one, until the server restarts.
+     */
+    static long nextEstimate(long estimateNanos, int snapshots, long worstSnapshotNanos, boolean starved) {
+        if (snapshots > 0) {
+            return Math.max(1_000, worstSnapshotNanos);
+        }
+        return starved ? Math.max(1_000, estimateNanos / 2) : estimateNanos;
+    }
+
     static void merge(Stats into, Stats add) {
         into.add(add);
     }

@@ -1,0 +1,130 @@
+{
+  "modId": "neromaps",
+  "shots": [
+    {
+      "slug": "plot",
+      "camera": [
+        -3,
+        14,
+        25
+      ],
+      "target": [
+        18,
+        0,
+        16
+      ],
+      "settleTicks": 200
+    },
+    {
+      "slug": "entrance",
+      "camera": [
+        -9,
+        2.5,
+        16.5
+      ],
+      "target": [
+        17,
+        3,
+        16.5
+      ]
+    },
+    {
+      "slug": "wall_map",
+      "camera": [
+        7.5,
+        2.6,
+        12.5
+      ],
+      "target": [
+        7.5,
+        3.3,
+        6
+      ],
+      "settleTicks": 300
+    },
+    {
+      "slug": "desk",
+      "camera": [
+        20,
+        2.6,
+        13.5
+      ],
+      "target": [
+        20,
+        2.4,
+        6
+      ]
+    },
+    {
+      "slug": "globe",
+      "camera": [
+        34,
+        2.8,
+        12
+      ],
+      "target": [
+        32.3,
+        2.6,
+        8
+      ]
+    },
+    {
+      "slug": "map_table",
+      "camera": [
+        8.5,
+        3.6,
+        16.6
+      ],
+      "target": [
+        8.5,
+        1.6,
+        20
+      ],
+      "settleTicks": 200
+    },
+    {
+      "slug": "landscape",
+      "camera": [
+        15,
+        6,
+        14
+      ],
+      "target": [
+        21,
+        1,
+        27
+      ]
+    },
+    {
+      "slug": "signpost",
+      "camera": [
+        22,
+        2.4,
+        18
+      ],
+      "target": [
+        25,
+        2.4,
+        23
+      ]
+    },
+    {
+      "slug": "desk_screen",
+      "camera": [
+        19.5,
+        1.5,
+        10.6
+      ],
+      "target": [
+        19.5,
+        1.6,
+        8.5
+      ],
+      "open": [
+        19.5,
+        1.5,
+        8.5
+      ]
+    }
+  ]
+}

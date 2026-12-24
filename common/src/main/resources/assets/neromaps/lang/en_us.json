@@ -633,5 +633,19 @@
   "neromaps.gallery.label.globe": "Planet Globe: an explored world, turning",
   "neromaps.gallery.label.signpost": "Signpost: a label on the map",
   "neromaps.gallery.label.trail_marker": "Trail Marker: a dot on the map",
-  "neromaps.gallery.label.survey_office": "Survey Office: a NeroColonies building with these blocks (three levels)"
+  "neromaps.gallery.label.survey_office": "Survey Office: a NeroColonies building with these blocks (three levels)",
+  "demo.neromaps.name": "NeroMaps",
+  "demo.neromaps.guide.1": "A small landscape, and the maps that draw it",
+  "demo.neromaps.guide.2": "The minimap is in the corner of your screen",
+  "demo.neromaps.guide.3": "Press M to open the world map",
+  "demo.neromaps.wall_map.title": "Wall Map",
+  "demo.neromaps.wall_map.try": "It shows only the ground you have explored",
+  "demo.neromaps.desk.title": "Cartography Desk",
+  "demo.neromaps.desk.try": "Take paper from the barrel and make a chart",
+  "demo.neromaps.globe.title": "Planet Globe",
+  "demo.neromaps.globe.try": "Sneak and use it to open the world map",
+  "demo.neromaps.map_table.title": "Map Table",
+  "demo.neromaps.map_table.try": "Use it to show 32, 64 or 128 blocks",
+  "demo.neromaps.signpost.title": "Signpost and Trail Markers",
+  "demo.neromaps.signpost.try": "Find them on the minimap, then use one"
 }
