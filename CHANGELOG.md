@@ -6,6 +6,27 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-24
+
+### Added
+
+- A NeroMaps exhibit in Neroland Core's demo world (Singleplayer, Nero Mods Demo) on Minecraft 26.3 and newer: a small
+  landscape with a Map Table, a signpost and trail markers in it, a printed wall map that draws it, a Cartography Desk
+  with supplies and a Planet Globe, each with a short sign. The maps follow fog of war as everywhere else, and the
+  exhibit adds no waypoint and stores nothing about you.
+
+### Fixed
+
+- Wall Maps, Map Tables and globes could stay blank until the game or server restarted: one chunk that took longer to
+  read than the whole capture time per tick stopped terrain capture for good. Capture now starts again within a few
+  ticks.
+
+### Changed
+
+- Requires Neroland Core 1.37.2.
+- Updated NeoForge, Forge and Fabric API to their latest builds.
+- Crash reports name two tags differently (`mc_side` and `build`), because Sentry reserves the old names.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

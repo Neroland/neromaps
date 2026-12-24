@@ -60,6 +60,19 @@ public final class MapGallery {
     private MapGallery() {
     }
 
+    /** Places blank wall maps at the given positions, joined into arrays. The blocks behind them must be there already. */
+    public static void placeWallMaps(ServerLevel level, List<BlockPos> maps, Direction facing) {
+        BlockState map = ModBlocks.WALL_MAP.get().defaultBlockState().setValue(MapBlockProperties.FACING, facing);
+        for (BlockPos p : maps) {
+            level.setBlockAndUpdate(p, map);
+        }
+        for (BlockPos p : maps) {
+            // each map joins its neighbours, whatever order they were placed in
+            BlockState joined = Block.updateFromNeighbourShapes(level.getBlockState(p), level, p);
+            level.setBlock(p, joined, Block.UPDATE_CLIENTS);
+        }
+    }
+
     static int build(CommandContext<CommandSourceStack> c) {
         CommandSourceStack source = c.getSource();
         ServerPlayer player = allowed(source);
@@ -94,8 +107,6 @@ public final class MapGallery {
                 level.setBlockAndUpdate(new BlockPos(x0 + dx, fy + dy, z0), wall);
             }
         }
-        BlockState map = ModBlocks.WALL_MAP.get().defaultBlockState().setValue(MapBlockProperties.FACING,
-                Direction.SOUTH);
         List<BlockPos> maps = new java.util.ArrayList<>();
         maps.add(new BlockPos(x0 + 1, fy + 2, z0 + 1));                       // 1 x 1
         maps.add(new BlockPos(x0 + 3, fy + 2, z0 + 1));                       // 2 x 1
@@ -104,14 +115,7 @@ public final class MapGallery {
             maps.add(new BlockPos(x0 + dx, fy + 1, z0 + 1));
             maps.add(new BlockPos(x0 + dx, fy + 2, z0 + 1));
         }
-        for (BlockPos p : maps) {
-            level.setBlockAndUpdate(p, map);
-        }
-        for (BlockPos p : maps) {
-            // each map joins its neighbours, whatever order they were placed in
-            BlockState joined = Block.updateFromNeighbourShapes(level.getBlockState(p), level, p);
-            level.setBlock(p, joined, Block.UPDATE_CLIENTS);
-        }
+        placeWallMaps(level, maps, Direction.SOUTH);
         label(level, new BlockPos(x0 + 1, fy + 3, z0 + 2), "neromaps.gallery.label.wall_map_1");
         label(level, new BlockPos(x0 + 3, fy + 3, z0 + 2), "neromaps.gallery.label.wall_map_2");
         label(level, new BlockPos(x0 + 7, fy + 3, z0 + 2), "neromaps.gallery.label.wall_map_3");

@@ -200,6 +200,8 @@ public final class CaptureService {
         List<ServerLevel> levels = new ArrayList<>();
         s.getAllLevels().forEach(levels::add);
         int n = levels.size();
+        boolean tried = false;
+        boolean waiting = false;
         for (int i = 0; i < n && budget > 0; i++) {
             ServerLevel level = levels.get((rotate + i) % n);
             String dim = dimension(level);
@@ -213,13 +215,16 @@ public final class CaptureService {
             PERF.snapshots.addAndGet(st.snapshots);
             PERF.misses.addAndGet(st.misses);
             PERF.refused.addAndGet(st.refused);
+            tried |= st.snapshots + st.misses + st.refused > 0;
+            waiting |= m.size() > 0;
             if (st.snapshots > 0) {
-                estimateNanos = Math.max(1_000, st.worstSnapshotNanos);
+                estimateNanos = CaptureLoop.nextEstimate(estimateNanos, st.snapshots, st.worstSnapshotNanos, false);
             }
             if (st.refused > 0) {
                 break;
             }
         }
+        estimateNanos = CaptureLoop.nextEstimate(estimateNanos, 0, 0, waiting && !tried);
         rotate++;
         long dt = System.nanoTime() - t0;
         PERF.tickNanos.addAndGet(dt);

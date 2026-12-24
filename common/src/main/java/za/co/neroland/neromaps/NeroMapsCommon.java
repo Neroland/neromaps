@@ -74,6 +74,10 @@ public final class NeroMapsCommon {
         // 7. Server hooks are wired by each loader (server tick, commands, server stopping) into MapServer and
         //    MapCommands.
 
+        //    The exhibit in Core's Nero Mods Demo world. It places blocks only when Core builds such a world.
+        //? if >=26.3
+        za.co.neroland.neromaps.demo.NeroMapsDemoModule.register();
+
         // 8. The NeroLink module (Core's link API) goes last and swallows its own failures.
         za.co.neroland.neromaps.link.MapsLinkModule.init();
     }
