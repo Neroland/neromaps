@@ -20,6 +20,7 @@ All notable changes to NeroMaps are documented here. The format follows
 - Wall Maps, Map Tables and globes could stay blank until the game or server restarted: one chunk that took longer to
   read than the whole capture time per tick stopped terrain capture for good. Capture now starts again within a few
   ticks.
+- The Cartography Desk's tabs show their whole names, and its Inventory label no longer touches the name field. Labels too long for any NeroMaps button are drawn smaller before they are cut short.
 
 ### Changed
 
