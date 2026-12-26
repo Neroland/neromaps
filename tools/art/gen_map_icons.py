@@ -24,6 +24,7 @@ from icon_glyphs import G  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEX = os.path.join(ROOT, "common", "src", "main", "resources", "assets", "neromaps", "textures", "gui")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+MAP = os.path.join(ROOT, "common", "src", "main", "resources", "assets", "neromaps", "map")
 DARK = C['G_DARK'] + (255,)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
@@ -337,13 +338,15 @@ WAYPOINT_GLYPHS = ['dot', 'home', 'bed', 'pickaxe', 'sword', 'chest', 'portal', 
 for n, k in enumerate(WAYPOINT_GLYPHS):
     add(32 + n, f'neromaps:glyph/{k}', 'circle', k, 'M_ORANGE')
 
-# sibling layers 64-167, eight slots per mod
+# sibling layers 64-183, eight slots per mod
 SIB = [
     (64, 'nerospace:station', 'square', 'orbit', 'M_SKY', False),
     (65, 'nerospace:launch_pad', 'tri_down', 'pad', 'M_GREEN', False),
     (66, 'nerospace:rocket', 'tri_down', 'rocket', 'M_GREEN', False),
     (67, 'nerospace:terraform_region', 'area', 'leaf', 'M_GREEN', False),
     (68, 'nerospace:meteor_site', 'tri_up', 'meteor', 'M_VERMILLION', True),
+    (69, 'nerospace:habitat', 'square', 'dome', 'M_SKY', False),
+    (70, 'nerospace:cargo_route', 'tri_down', 'arrow_up', 'M_GREEN', False),
     (72, 'nerotech:pollution', 'area', 'cloud', 'M_VERMILLION', False),
     (80, 'neropower:reactor', 'square', 'atom', 'M_SKY', False),
     (81, 'neropower:beam_link', 'square', 'bolt', 'M_SKY', False),
@@ -358,6 +361,7 @@ SIB = [
     (99, 'nerocolonies:outpost', 'square', 'tent', 'M_SKY', False),
     (104, 'nerofactions:outpost', 'diamond', 'banner', 'M_YELLOW', False),
     (112, 'neroeconomy:my_shop', 'square', 'coin', 'M_ORANGE', False),
+    (113, 'neroeconomy:listed_shop', 'square', 'coin', 'M_YELLOW', False),
     (120, 'nerosecurity:installation', 'square', 'shield', 'M_SKY', False),
     (121, 'nerosecurity:field', 'area', 'shield', 'M_SKY', False),
     (128, 'neroevents:event', 'tri_up', 'burst', 'M_VERMILLION', False),
@@ -372,6 +376,10 @@ SIB = [
     (153, 'nerocompanion:companion_lost', 'ring_dashed', 'question_s', 'M_PURPLE', False),
     (154, 'nerocompanion:home_bay', 'square', 'arch', 'M_SKY', False),
     (160, 'neroagriculture:farm', 'square', 'sprout', 'M_SKY', True),
+    (168, 'neroships:ship', 'square', 'boat', 'M_SKY', False),
+    (169, 'neroships:berth', 'square', 'anchor', 'M_SKY', False),
+    (170, 'neroships:course', 'tri_down', 'arrow_up', 'M_GREEN', False),
+    (176, 'nerostorage:lost_pack', 'square', 'backpack', 'M_PURPLE', False),
 ]
 for s, iid, car, gl, col, cut in SIB:
     add(s, iid, car, gl, col, cut)
@@ -438,7 +446,7 @@ def main():
     atlas = build()
     mtxt = json.dumps(manifest(), indent=2) + "\n"
     png = os.path.join(TEX, "map_icons.png")
-    mpath = os.path.join(OUT, "map_icons.json")
+    mpath = os.path.join(MAP, "map_icons.json")
     if "--check" in sys.argv:
         ok = os.path.exists(png) and Image.open(png).convert("RGBA").tobytes() == atlas.tobytes()
         ok2 = os.path.exists(mpath) and open(mpath, encoding="utf-8").read() == mtxt
@@ -448,8 +456,10 @@ def main():
     os.makedirs(TEX, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     atlas.save(png)
-    with open(mpath, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(mtxt)
+    # the shipped manifest, and the copy write_asset_index.py reads
+    for path in (mpath, os.path.join(OUT, "map_icons.json")):
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(mtxt)
     print(f"wrote {png} ({len(ICONS)} icons) and {mpath}")
 
 

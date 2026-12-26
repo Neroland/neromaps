@@ -6,6 +6,19 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-26
+
+### Fixed
+
+- Ships, berths and ship courses (NeroShips), lost packs (NeroStorage), habitats and cargo routes (Nerospace) and listed
+  shops (NeroEconomy) have their own map icons. They were all drawn as the same plain dot.
+- Crashes caused by another mod's broken mixin are no longer reported as NeroMaps'.
+
+### Changed
+
+- Requires Neroland Core 1.38.1.
+- Dependencies: NeoForge 26.4.1.7-beta.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added

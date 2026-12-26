@@ -596,6 +596,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           github-tag: v${{ needs.detect.outputs.version }}
+          # Tag the commit this run built, not whatever main has reached by now.
+          github-commitish: ${{ github.sha }}
           name: NeroMaps ${{ needs.detect.outputs.version }}
           version: ${{ needs.detect.outputs.version }}
           version-type: ${{ needs.package_release.outputs.version_type }}
