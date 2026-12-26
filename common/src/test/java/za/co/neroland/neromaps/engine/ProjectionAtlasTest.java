@@ -37,4 +37,14 @@ class ProjectionAtlasTest {
         assertArrayEquals(a.uv(IconAtlas.FALLBACK), a.uv("somemod:unknown_icon"));
         assertArrayEquals(a.uv(IconAtlas.FALLBACK), a.uv(null));
     }
+
+    /** Layers of the sibling mods must not fall back to the plain dot. */
+    @Test
+    void siblingLayersHaveTheirOwnIcons() {
+        IconAtlas a = IconAtlas.builtin();
+        for (String id : new String[] {"neroships:ship", "neroships:berth", "neroships:course",
+                "nerostorage:lost_pack", "nerospace:habitat", "nerospace:cargo_route", "neroeconomy:listed_shop"}) {
+            assertTrue(a.has(id), id);
+        }
+    }
 }

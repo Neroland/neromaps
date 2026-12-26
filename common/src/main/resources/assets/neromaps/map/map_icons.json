@@ -1144,6 +1144,48 @@
       "inverted": false,
       "shipped_layer": false
     },
+    "nerospace:habitat": {
+      "slot": 69,
+      "carrier": "square",
+      "glyph": "dome",
+      "colour": "#56B4E9",
+      "colour_name": "M_SKY",
+      "uv": [
+        80,
+        64,
+        16,
+        16
+      ],
+      "micro_uv": [
+        40,
+        208,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "nerospace:cargo_route": {
+      "slot": 70,
+      "carrier": "tri_down",
+      "glyph": "arrow_up",
+      "colour": "#009E73",
+      "colour_name": "M_GREEN",
+      "uv": [
+        96,
+        64,
+        16,
+        16
+      ],
+      "micro_uv": [
+        48,
+        208,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
     "nerotech:pollution": {
       "slot": 72,
       "carrier": "area",
@@ -1431,6 +1473,27 @@
       ],
       "micro_uv": [
         128,
+        216,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "neroeconomy:listed_shop": {
+      "slot": 113,
+      "carrier": "square",
+      "glyph": "coin",
+      "colour": "#F0E442",
+      "colour_name": "M_YELLOW",
+      "uv": [
+        16,
+        112,
+        16,
+        16
+      ],
+      "micro_uv": [
+        136,
         216,
         8,
         8
@@ -1794,6 +1857,90 @@
       ],
       "inverted": false,
       "shipped_layer": false
+    },
+    "neroships:ship": {
+      "slot": 168,
+      "carrier": "square",
+      "glyph": "boat",
+      "colour": "#56B4E9",
+      "colour_name": "M_SKY",
+      "uv": [
+        128,
+        160,
+        16,
+        16
+      ],
+      "micro_uv": [
+        64,
+        232,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "neroships:berth": {
+      "slot": 169,
+      "carrier": "square",
+      "glyph": "anchor",
+      "colour": "#56B4E9",
+      "colour_name": "M_SKY",
+      "uv": [
+        144,
+        160,
+        16,
+        16
+      ],
+      "micro_uv": [
+        72,
+        232,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "neroships:course": {
+      "slot": 170,
+      "carrier": "tri_down",
+      "glyph": "arrow_up",
+      "colour": "#009E73",
+      "colour_name": "M_GREEN",
+      "uv": [
+        160,
+        160,
+        16,
+        16
+      ],
+      "micro_uv": [
+        80,
+        232,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
+    },
+    "nerostorage:lost_pack": {
+      "slot": 176,
+      "carrier": "square",
+      "glyph": "backpack",
+      "colour": "#CC79A7",
+      "colour_name": "M_PURPLE",
+      "uv": [
+        0,
+        176,
+        16,
+        16
+      ],
+      "micro_uv": [
+        128,
+        232,
+        8,
+        8
+      ],
+      "inverted": false,
+      "shipped_layer": true
     }
   }
 }

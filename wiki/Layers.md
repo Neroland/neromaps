@@ -81,8 +81,8 @@ to remember where you visited, which it does not do yet.
 |---|---|---|---|
 | My shops | Yours | Your own shop blocks | on |
 
-Other players' shops are not shown. Letting a shop owner list a shop on everyone's map needs an opt-in setting in
-NeroEconomy that does not exist yet.
+Newer NeroEconomy versions add a **Listed shops** layer: the shops whose owners chose to list them for everyone. Other
+players' shops are never shown without that choice.
 
 ## NeroSecurity (0.7.1-beta.1)
 
@@ -126,6 +126,28 @@ A mount is not shown while another player is riding it (or riding with it), so i
 |---|---|---|---|
 | Companions | Yours | Your companions: live ones where they are, unloaded or lost ones at their last known spot. Parked and capsuled companions are not drawn | on |
 | Home Bays | Yours | Bays your companions are parked in or call home, with the number parked | on |
+
+## NeroShips
+
+| Layer | Scope | Shows | Minimap |
+|---|---|---|---|
+| Your ships | Members (owner, captains, crew) | Each afloat ship you belong to, at its live position (never stored) | on |
+| Course | Yours | A line ahead of the ship you are steering | on |
+| Ship routes | Members | The stops of your ships' routes and the way between them | on |
+| Berths nearby | Nearby, 128 blocks | Berth Markers, with the berth's name | on |
+
+## NeroStorage
+
+| Layer | Scope | Shows | Minimap |
+|---|---|---|---|
+| Lost packs | Yours | Where your own worn pack fell when you died, until you pick it up | on |
+
+## Icons
+
+Ships, berths, courses, lost packs, habitats, cargo routes and listed shops each have their own icon since 1.5.1; before
+that they were drawn as the plain dot any layer without an icon gets.
+
+![Map icons for a ship, a berth, a course, a lost pack, a habitat, a cargo route and a listed shop](https://raw.githubusercontent.com/Neroland/neromaps/main/art/map-icons-1.5.1.png)
 
 ## Mods with no layer in 0.1.0
 
