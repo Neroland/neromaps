@@ -6,6 +6,11 @@ All notable changes to NeroMaps are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- For contributors: the Run, Debug and Server tasks in the workspace now build the Neroland mods they need before the game
+  starts, through `tools/launch.py`. They also cover Minecraft 26.4.1.
+
 ## [1.5.1] - 2026-12-26
 
 ### Fixed
