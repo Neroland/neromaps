@@ -2,43 +2,43 @@
  "version": 1,
  "blocks": {
   "neropower:battery_bank_controller": {
-   "rgb": "54575d",
+   "rgb": "55575c",
    "tint": "none"
   },
   "neropower:battery_cell_advanced": {
-   "rgb": "54575e",
+   "rgb": "54575d",
    "tint": "none"
   },
   "neropower:battery_cell_basic": {
-   "rgb": "4e565f",
+   "rgb": "4f565e",
    "tint": "none"
   },
   "neropower:battery_cell_elite": {
-   "rgb": "57595f",
+   "rgb": "58595e",
    "tint": "none"
   },
   "neropower:beam_receiver": {
-   "rgb": "48545e",
+   "rgb": "49545d",
    "tint": "none"
   },
   "neropower:beam_relay": {
-   "rgb": "5d5a5e",
+   "rgb": "5e5a5d",
    "tint": "none"
   },
   "neropower:beam_splitter": {
-   "rgb": "50616c",
+   "rgb": "51616b",
    "tint": "none"
   },
   "neropower:beam_transmitter": {
-   "rgb": "5d5a5e",
+   "rgb": "5e5a5e",
    "tint": "none"
   },
   "neropower:betavoltaic_cell": {
-   "rgb": "45545f",
+   "rgb": "46545e",
    "tint": "none"
   },
   "neropower:breeder_blanket": {
-   "rgb": "57646b",
+   "rgb": "58646a",
    "tint": "none"
   },
   "neropower:circuit_breaker": {
@@ -50,23 +50,23 @@
    "tint": "none"
   },
   "neropower:control_rod_assembly": {
-   "rgb": "4f5961",
+   "rgb": "505860",
    "tint": "none"
   },
   "neropower:dry_cask": {
-   "rgb": "45545f",
+   "rgb": "46545e",
    "tint": "none"
   },
   "neropower:europium_control_rod_assembly": {
-   "rgb": "5b5a60",
+   "rgb": "5c5a60",
    "tint": "none"
   },
   "neropower:fission_casing": {
-   "rgb": "5e5c5a",
+   "rgb": "5f5c59",
    "tint": "none"
   },
   "neropower:fission_core": {
-   "rgb": "445059",
+   "rgb": "455059",
    "tint": "none"
   },
   "neropower:fuel_cell": {
@@ -74,7 +74,7 @@
    "tint": "none"
   },
   "neropower:graphite_moderator": {
-   "rgb": "282c33",
+   "rgb": "2a2c31",
    "tint": "none"
   },
   "neropower:load_bank": {
@@ -90,7 +90,7 @@
    "tint": "none"
   },
   "neropower:orbital_receiver": {
-   "rgb": "515a62",
+   "rgb": "525961",
    "tint": "none"
   },
   "neropower:phased_array_emitter": {
@@ -98,7 +98,7 @@
    "tint": "none"
   },
   "neropower:power_monitor": {
-   "rgb": "3c4953",
+   "rgb": "3d4952",
    "tint": "none"
   },
   "neropower:radioisotope_generator": {
@@ -130,23 +130,23 @@
    "tint": "none"
   },
   "neropower:spent_fuel_pool": {
-   "rgb": "3e4c56",
+   "rgb": "3f4c55",
    "tint": "none"
   },
   "neropower:stirling_generator": {
-   "rgb": "44525d",
+   "rgb": "45525c",
    "tint": "none"
   },
   "neropower:surge_bank": {
-   "rgb": "4a515a",
+   "rgb": "4b5158",
    "tint": "none"
   },
   "neropower:turbine_helm": {
-   "rgb": "505f69",
+   "rgb": "515f69",
    "tint": "none"
   },
   "neropower:turbine_shroud": {
-   "rgb": "4d5c66",
+   "rgb": "4e5c66",
    "tint": "none"
   },
   "neropower:turbine_spindle": {
@@ -158,7 +158,7 @@
    "tint": "none"
   },
   "neropower:turbine_steam_port": {
-   "rgb": "51606b",
+   "rgb": "52606a",
    "tint": "none"
   },
   "neropower:vitrifier": {

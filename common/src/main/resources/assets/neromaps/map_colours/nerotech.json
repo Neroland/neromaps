@@ -6,11 +6,11 @@
    "tint": "none"
   },
   "nerotech:advanced_fabricator": {
-   "rgb": "4b5c67",
+   "rgb": "4d5b65",
    "tint": "none"
   },
   "nerotech:advanced_ore_processor": {
-   "rgb": "3e4c56",
+   "rgb": "3f4c56",
    "tint": "none"
   },
   "nerotech:analytics_terminal": {
@@ -26,7 +26,7 @@
    "tint": "none"
   },
   "nerotech:atmospheric_condenser": {
-   "rgb": "2b363e",
+   "rgb": "2c353d",
    "tint": "none"
   },
   "nerotech:auto_crafter": {
@@ -58,7 +58,7 @@
    "tint": "none"
   },
   "nerotech:component_forge": {
-   "rgb": "625e52",
+   "rgb": "635e51",
    "tint": "none"
   },
   "nerotech:control_console": {
@@ -66,7 +66,7 @@
    "tint": "none"
   },
   "nerotech:conveyor_belt": {
-   "rgb": "4d646d",
+   "rgb": "5f5b5e",
    "tint": "none"
   },
   "nerotech:coolant_pump": {
@@ -102,11 +102,11 @@
    "tint": "none"
   },
   "nerotech:fabricator": {
-   "rgb": "455660",
+   "rgb": "48545e",
    "tint": "none"
   },
   "nerotech:filament_spooler": {
-   "rgb": "49575f",
+   "rgb": "4f545b",
    "tint": "none"
   },
   "nerotech:foundry_brick": {
@@ -122,7 +122,7 @@
    "tint": "none"
   },
   "nerotech:fusion_casing": {
-   "rgb": "485f6a",
+   "rgb": "535a62",
    "tint": "none"
   },
   "nerotech:fusion_containment_glass": {
@@ -190,11 +190,11 @@
    "tint": "none"
   },
   "nerotech:radiator": {
-   "rgb": "657d8a",
+   "rgb": "6b7a86",
    "tint": "none"
   },
   "nerotech:reaction_vat": {
-   "rgb": "66757b",
+   "rgb": "68747a",
    "tint": "none"
   },
   "nerotech:remediator": {
@@ -202,7 +202,7 @@
    "tint": "none"
   },
   "nerotech:robotic_arm": {
-   "rgb": "57646d",
+   "rgb": "5a626a",
    "tint": "none"
   },
   "nerotech:scrubber": {
@@ -210,7 +210,7 @@
    "tint": "none"
   },
   "nerotech:singularity_vault": {
-   "rgb": "3f505a",
+   "rgb": "434e57",
    "tint": "none"
   },
   "nerotech:solar_array": {
@@ -222,7 +222,7 @@
    "tint": "none"
   },
   "nerotech:tech_guide": {
-   "rgb": "466570",
+   "rgb": "5e5a5d",
    "tint": "none"
   },
   "nerotech:wind_turbine": {

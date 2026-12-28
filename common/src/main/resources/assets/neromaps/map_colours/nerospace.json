@@ -6,7 +6,7 @@
    "tint": "none"
   },
   "nerospace:alien_bricks": {
-   "rgb": "507264",
+   "rgb": "639880",
    "tint": "none"
   },
   "nerospace:alien_crystal_block": {
@@ -18,11 +18,11 @@
    "tint": "none"
   },
   "nerospace:alien_pillar": {
-   "rgb": "637672",
+   "rgb": "63977f",
    "tint": "none"
   },
   "nerospace:alien_tile": {
-   "rgb": "4b7161",
+   "rgb": "588d76",
    "tint": "none"
   },
   "nerospace:ammonia_cloudstone": {
@@ -118,7 +118,7 @@
    "tint": "none"
   },
   "nerospace:cracked_alien_bricks": {
-   "rgb": "4b6c5f",
+   "rgb": "60917a",
    "tint": "none"
   },
   "nerospace:crater_bricks": {
