@@ -2,63 +2,63 @@
  "version": 1,
  "blocks": {
   "neronotes:disk_exchanger": {
-   "rgb": "0c3d45",
+   "rgb": "104852",
    "tint": "none"
   },
   "neronotes:disk_press": {
-   "rgb": "0d3c44",
+   "rgb": "104750",
    "tint": "none"
   },
   "neronotes:harmonic_gate": {
-   "rgb": "351648",
+   "rgb": "3f1b55",
    "tint": "none"
   },
   "neronotes:pattern_wall": {
-   "rgb": "191022",
+   "rgb": "1f1429",
    "tint": "none"
   },
   "neronotes:publish_lectern": {
-   "rgb": "361648",
+   "rgb": "401b56",
    "tint": "none"
   },
   "neronotes:resonant_block_deep_bass": {
-   "rgb": "180d29",
+   "rgb": "1e1132",
    "tint": "none"
   },
   "neronotes:resonant_block_glassy_pluck": {
-   "rgb": "0e2329",
+   "rgb": "112a31",
    "tint": "none"
   },
   "neronotes:resonant_block_high_lead": {
-   "rgb": "112713",
+   "rgb": "142e17",
    "tint": "none"
   },
   "neronotes:resonant_block_low_drone": {
-   "rgb": "0e1d1e",
+   "rgb": "112324",
    "tint": "none"
   },
   "neronotes:resonant_block_percussion": {
-   "rgb": "271019",
+   "rgb": "2f131f",
    "tint": "none"
   },
   "neronotes:resonant_block_sub_pad": {
-   "rgb": "101529",
+   "rgb": "141a31",
    "tint": "none"
   },
   "neronotes:resonant_block_synth_texture": {
-   "rgb": "271812",
+   "rgb": "2f1d16",
    "tint": "none"
   },
   "neronotes:resonator": {
-   "rgb": "10252b",
+   "rgb": "142c33",
    "tint": "none"
   },
   "neronotes:transport_lectern": {
-   "rgb": "2e143f",
+   "rgb": "37194b",
    "tint": "none"
   },
   "neronotes:voice_pedestal": {
-   "rgb": "490d88",
+   "rgb": "4b118b",
    "tint": "none"
   }
  }

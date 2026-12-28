@@ -6,7 +6,7 @@ NeroMaps is the minimap and world-map mod of the Neroland mod family, built on *
 the heart of the mod and is on by default; the world map, waypoints, sharing and the companion-app map follow.
 It has to be performant, highly customisable, and show features from the other Nero mods.
 
-**Status: 1.5.1 (`mod_version`; 1.5.0 adds `demo/NeroMapsDemoModule`, the exhibit for Core's Nero Mods Demo world (`>=26.3` only; it writes nothing to the player store, and its maps show each visitor only the ground they have explored; check it with `:fabric:26.4.1:captureDemo`); 1.4.0 added Minecraft 26.4.1; 1.3.0 marks the world spawn and the player's own respawn point on both maps (protocol 3, `Payloads.SpawnPoints`, nothing stored); 1.1.0 added Minecraft 26.4 on NeoForge, Fabric and Forge). Requires Core 1.37.3.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
+**Status: 1.6.0 (`mod_version`; 1.6.0 gives the block textures the Neroland block style; 1.5.0 adds `demo/NeroMapsDemoModule`, the exhibit for Core's Nero Mods Demo world (`>=26.3` only; it writes nothing to the player store, and its maps show each visitor only the ground they have explored; check it with `:fabric:26.4.1:captureDemo`); 1.4.0 added Minecraft 26.4.1; 1.3.0 marks the world spawn and the player's own respawn point on both maps (protocol 3, `Payloads.SpawnPoints`, nothing stored); 1.1.0 added Minecraft 26.4 on NeoForge, Fabric and Forge). Requires Core 1.39.2.** On top of 0.x (the client map engine, waypoints with the one player store, server policy and sync, the
 `neromaps:main` payloads, server commands, the Waypoint Compass, server terrain capture with fog of war, consent-only
 sharing, Core's map layer API, the survival blocks and screens, compliance and the link module), 1.0 adds network
 protocol 2, map ink, time-lapse, flow lines and the Lifeline, located alerts and pings, marker cards, instrument maps and
@@ -33,7 +33,7 @@ new block or item, nothing stored, no Java or manifest dependency on NeroColonie
 | `common/src/main/java/za/co/neroland/neromaps/` | Loader-agnostic code (vanilla + Core APIs only, no loader imports) |
 | `common/src/main/resources/` | Shared assets, lang, mixin config, `pack.mcmeta`, mod-list logo |
 | `fabric/`, `forge/`, `neoforge/` | One branch per loader: entry points, `PlatformInfo` implementation, manifest templates |
-| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (family logo), `build_colour_table.py` (block/biome colour table), the Gradle MCP server |
+| `tools/` | `ecj.prefs` (analyzer settings), `gen_logo.py` (family logo), `build_colour_table.py` (block/biome colour table), `art/` (texture, icon, model and sound generators), `neroland_style.py` (finishes block textures), the Gradle MCP server |
 | `art/` | Logo outputs |
 | `wiki/` | Player-facing wiki pages, published to the public GitHub wiki |
 
@@ -121,6 +121,11 @@ Neroland Core is resolved from `mavenLocal()` or GitHub Packages; see [USING-COR
 - **Maps never gate gameplay**, and nothing in another mod may become unreachable without NeroMaps.
 - **English only for new text**, and every string lives in the lang file. No datagen: JSON is hand-authored or
   produced by Python tools in `tools/`.
+- **Block textures go through `tools/neroland_style.py`** (`save_block`, called by `tools/art/artlib.py`; `--check` fails on
+  an unfinished one). It keeps every pixel's hue and only changes shading, with one fixed curve, so the wall map frames still
+  join. Glow layers stay as drawn. Never run a hue change over a block. `python3 -B tools/art/gen_map_art.py --check`
+  compares every generated texture and model. The colour tables in `map_colours/` are averaged from the block textures of
+  the Nero mods: after a texture change there, run `tools/build_colour_table.py` again.
 
 ## Conventions
 

@@ -1,6 +1,10 @@
 {
  "version": 1,
  "blocks": {
+  "nerospace:acid_crust": {
+   "rgb": "b39527",
+   "tint": "none"
+  },
   "nerospace:alien_bricks": {
    "rgb": "507264",
    "tint": "none"
@@ -21,6 +25,10 @@
    "rgb": "4b7161",
    "tint": "none"
   },
+  "nerospace:ammonia_cloudstone": {
+   "rgb": "e1c5a1",
+   "tint": "none"
+  },
   "nerospace:anorthosite": {
    "rgb": "c8c8c1",
    "tint": "none"
@@ -33,8 +41,24 @@
    "rgb": "393035",
    "tint": "none"
   },
+  "nerospace:asteroid_bricks": {
+   "rgb": "756555",
+   "tint": "none"
+  },
+  "nerospace:asteroid_regolith": {
+   "rgb": "75685a",
+   "tint": "none"
+  },
+  "nerospace:asteroid_rock": {
+   "rgb": "574d43",
+   "tint": "none"
+  },
   "nerospace:aurora_stone": {
    "rgb": "38749c",
+   "tint": "none"
+  },
+  "nerospace:band_bricks": {
+   "rgb": "7f7063",
    "tint": "none"
   },
   "nerospace:basalt_column": {
@@ -49,52 +73,148 @@
    "rgb": "614e3d",
    "tint": "none"
   },
+  "nerospace:brine": {
+   "rgb": "40705f",
+   "tint": "none"
+  },
   "nerospace:budding_nyx_crystal": {
    "rgb": "7447a4",
    "tint": "none"
   },
+  "nerospace:callisto_ice": {
+   "rgb": "5b4c40",
+   "tint": "none"
+  },
+  "nerospace:callisto_rock": {
+   "rgb": "362c26",
+   "tint": "none"
+  },
+  "nerospace:caloris_glass": {
+   "rgb": "bf6a2a",
+   "tint": "none"
+  },
   "nerospace:cargo_pad": {
-   "rgb": "758659",
+   "rgb": "798f64",
+   "tint": "none"
+  },
+  "nerospace:chaos_ice": {
+   "rgb": "c0c8ca",
    "tint": "none"
   },
   "nerospace:cheese_wheel": {
-   "rgb": "eab639",
+   "rgb": "fac23d",
+   "tint": "none"
+  },
+  "nerospace:chondrite": {
+   "rgb": "4d4439",
    "tint": "none"
   },
   "nerospace:cindrite_block": {
-   "rgb": "885727",
+   "rgb": "8d5929",
    "tint": "none"
   },
   "nerospace:combustion_generator": {
-   "rgb": "7e5d56",
+   "rgb": "8b6863",
    "tint": "none"
   },
   "nerospace:cracked_alien_bricks": {
    "rgb": "4b6c5f",
    "tint": "none"
   },
+  "nerospace:crater_bricks": {
+   "rgb": "5f5043",
+   "tint": "none"
+  },
   "nerospace:crater_glass": {
    "rgb": "e9e6da",
+   "tint": "none"
+  },
+  "nerospace:crater_regolith": {
+   "rgb": "78644f",
    "tint": "none"
   },
   "nerospace:crazed_crystal": {
    "rgb": "c5d0de",
    "tint": "none"
   },
+  "nerospace:cryolava_rock": {
+   "rgb": "39443d",
+   "tint": "none"
+  },
+  "nerospace:cryovent": {
+   "rgb": "c0d8e4",
+   "tint": "none"
+  },
   "nerospace:crystal_spire": {
    "rgb": "b079e5",
+   "tint": "none"
+  },
+  "nerospace:cut_europa_ice": {
+   "rgb": "d6e3e7",
+   "tint": "none"
+  },
+  "nerospace:cut_titan_ice": {
+   "rgb": "647485",
+   "tint": "none"
+  },
+  "nerospace:cyan_bricks": {
+   "rgb": "b2e4ea",
+   "tint": "none"
+  },
+  "nerospace:cyan_cloudstone": {
+   "rgb": "6ec7d0",
+   "tint": "none"
+  },
+  "nerospace:dark_storm_basalt": {
+   "rgb": "1f2841",
    "tint": "none"
   },
   "nerospace:dawnband_stone": {
    "rgb": "564147",
    "tint": "none"
   },
+  "nerospace:derelict_deck": {
+   "rgb": "6b737c",
+   "tint": "none"
+  },
+  "nerospace:derelict_docking_ring": {
+   "rgb": "706666",
+   "tint": "none"
+  },
+  "nerospace:derelict_hatch": {
+   "rgb": "6e7179",
+   "tint": "none"
+  },
+  "nerospace:derelict_lamp": {
+   "rgb": "64707b",
+   "tint": "none"
+  },
+  "nerospace:derelict_plating": {
+   "rgb": "6c737d",
+   "tint": "none"
+  },
+  "nerospace:derelict_window": {
+   "rgb": "8c9ba3",
+   "tint": "none"
+  },
+  "nerospace:deuterium_ice": {
+   "rgb": "679ec2",
+   "tint": "none"
+  },
   "nerospace:docking_port": {
-   "rgb": "6694a6",
+   "rgb": "729eb0",
    "tint": "none"
   },
   "nerospace:docking_ring": {
-   "rgb": "9d877c",
+   "rgb": "a5968e",
+   "tint": "none"
+  },
+  "nerospace:drift_catcher": {
+   "rgb": "a19a9f",
+   "tint": "none"
+  },
+  "nerospace:drive_core": {
+   "rgb": "63737b",
    "tint": "none"
   },
   "nerospace:dry_ice": {
@@ -109,6 +229,18 @@
    "rgb": "724936",
    "tint": "none"
   },
+  "nerospace:europa_ice": {
+   "rgb": "e2ecf0",
+   "tint": "none"
+  },
+  "nerospace:europa_ice_bricks": {
+   "rgb": "c2d5dd",
+   "tint": "none"
+  },
+  "nerospace:europium_lamp": {
+   "rgb": "64333c",
+   "tint": "none"
+  },
   "nerospace:frost_crystal_cluster": {
    "rgb": "b5e0fa",
    "tint": "none"
@@ -117,16 +249,28 @@
    "rgb": "608eb1",
    "tint": "none"
   },
+  "nerospace:fuel_depot_tank": {
+   "rgb": "a3a7b5",
+   "tint": "none"
+  },
   "nerospace:fuel_refinery": {
-   "rgb": "6e6770",
+   "rgb": "79747f",
    "tint": "none"
   },
   "nerospace:fuel_tank": {
-   "rgb": "756670",
+   "rgb": "7f717f",
+   "tint": "none"
+  },
+  "nerospace:ganymede_ice": {
+   "rgb": "8b9198",
+   "tint": "none"
+  },
+  "nerospace:ganymede_rock": {
+   "rgb": "4f4a49",
    "tint": "none"
   },
   "nerospace:glacite_block": {
-   "rgb": "5c869d",
+   "rgb": "5d8aa5",
    "tint": "none"
   },
   "nerospace:glowcap_block": {
@@ -137,12 +281,28 @@
    "rgb": "8ad757",
    "tint": "none"
   },
+  "nerospace:gold_haze_rock": {
+   "rgb": "c89b47",
+   "tint": "none"
+  },
   "nerospace:gravity_plate": {
-   "rgb": "68778e",
+   "rgb": "76879e",
    "tint": "none"
   },
   "nerospace:gravity_shard_block": {
    "rgb": "b7a2f4",
+   "tint": "none"
+  },
+  "nerospace:groove_bricks": {
+   "rgb": "969da5",
+   "tint": "none"
+  },
+  "nerospace:grooved_terrain": {
+   "rgb": "7e8389",
+   "tint": "none"
+  },
+  "nerospace:ground_station": {
+   "rgb": "3f4354",
    "tint": "none"
   },
   "nerospace:helium3_pocket": {
@@ -150,7 +310,7 @@
    "tint": "none"
   },
   "nerospace:hull_plating": {
-   "rgb": "7d888d",
+   "rgb": "8f9ba2",
    "tint": "none"
   },
   "nerospace:hull_window": {
@@ -158,27 +318,39 @@
    "tint": "none"
   },
   "nerospace:hydration_module": {
-   "rgb": "55718e",
+   "rgb": "607d9e",
    "tint": "none"
   },
   "nerospace:hydroponics_tray": {
-   "rgb": "52ad7b",
+   "rgb": "5dc68b",
+   "tint": "none"
+  },
+  "nerospace:hydrothermal_vent": {
+   "rgb": "7e4f39",
    "tint": "none"
   },
   "nerospace:landing_pod": {
-   "rgb": "6c8a9b",
+   "rgb": "7997aa",
    "tint": "none"
   },
   "nerospace:launch_controller": {
-   "rgb": "2e343c",
+   "rgb": "363d47",
    "tint": "none"
   },
   "nerospace:launch_controller_part": {
-   "rgb": "2e343c",
+   "rgb": "363d47",
    "tint": "none"
   },
   "nerospace:launch_gantry": {
-   "rgb": "6e604d",
+   "rgb": "72665a",
+   "tint": "none"
+  },
+  "nerospace:lineae_salt": {
+   "rgb": "a76040",
+   "tint": "none"
+  },
+  "nerospace:liquid_methane": {
+   "rgb": "312110",
    "tint": "none"
   },
   "nerospace:lunar_basalt": {
@@ -209,32 +381,60 @@
    "rgb": "b66a42",
    "tint": "none"
   },
+  "nerospace:metallic_hydrogen": {
+   "rgb": "6e635a",
+   "tint": "none"
+  },
   "nerospace:meteor_core": {
-   "rgb": "636c68",
+   "rgb": "687673",
    "tint": "none"
   },
   "nerospace:meteor_rock": {
    "rgb": "44474c",
    "tint": "none"
   },
+  "nerospace:methane_frost": {
+   "rgb": "beced6",
+   "tint": "none"
+  },
   "nerospace:methane_ice": {
    "rgb": "9fd4f3",
+   "tint": "none"
+  },
+  "nerospace:methane_slate": {
+   "rgb": "3e727a",
    "tint": "none"
   },
   "nerospace:mirror_crystal": {
    "rgb": "1f2834",
    "tint": "none"
   },
+  "nerospace:mission_display": {
+   "rgb": "404a5d",
+   "tint": "none"
+  },
+  "nerospace:neptune_ice": {
+   "rgb": "264798",
+   "tint": "none"
+  },
   "nerospace:nerosium_block": {
-   "rgb": "bd5aa4",
+   "rgb": "c75baf",
    "tint": "none"
   },
   "nerospace:nerosium_grinder": {
-   "rgb": "7a6987",
+   "rgb": "857798",
    "tint": "none"
   },
   "nerospace:nerosteel_block": {
-   "rgb": "698a6c",
+   "rgb": "779c7a",
+   "tint": "none"
+  },
+  "nerospace:nitrogen_bricks": {
+   "rgb": "dde2ef",
+   "tint": "none"
+  },
+  "nerospace:nitrogen_ice": {
+   "rgb": "d2d7e2",
    "tint": "none"
   },
   "nerospace:nyx_crystal_cluster": {
@@ -249,8 +449,12 @@
    "rgb": "32244d",
    "tint": "none"
   },
+  "nerospace:oxidant_ice": {
+   "rgb": "e3edee",
+   "tint": "none"
+  },
   "nerospace:oxygen_generator": {
-   "rgb": "6792ba",
+   "rgb": "6e9dca",
    "tint": "none"
   },
   "nerospace:packed_cryo_ice": {
@@ -258,7 +462,11 @@
    "tint": "none"
   },
   "nerospace:passive_generator": {
-   "rgb": "559471",
+   "rgb": "5ea27e",
+   "tint": "none"
+  },
+  "nerospace:penitente_blade": {
+   "rgb": "e4edf1",
    "tint": "none"
   },
   "nerospace:perchlorate_crust": {
@@ -269,40 +477,88 @@
    "rgb": "468bb6",
    "tint": "none"
   },
+  "nerospace:pluto_rock": {
+   "rgb": "4d2f2b",
+   "tint": "none"
+  },
   "nerospace:polished_lunar_basalt": {
    "rgb": "4c4d52",
    "tint": "none"
   },
+  "nerospace:polished_vent_basalt": {
+   "rgb": "25292f",
+   "tint": "none"
+  },
+  "nerospace:pyrite_bricks": {
+   "rgb": "6d5a32",
+   "tint": "none"
+  },
+  "nerospace:pyrite_sand": {
+   "rgb": "b89949",
+   "tint": "none"
+  },
   "nerospace:quarry_controller": {
-   "rgb": "655b70",
+   "rgb": "6e677e",
    "tint": "none"
   },
   "nerospace:quarry_frame": {
-   "rgb": "4468b5",
+   "rgb": "4a6ebe",
    "tint": "none"
   },
   "nerospace:quarry_landmark": {
-   "rgb": "6d537c",
+   "rgb": "7c5d8d",
    "tint": "none"
   },
   "nerospace:red_regolith": {
    "rgb": "b3542c",
    "tint": "none"
   },
+  "nerospace:red_spot_stone": {
+   "rgb": "a54424",
+   "tint": "none"
+  },
   "nerospace:regolith": {
    "rgb": "9b9b95",
    "tint": "none"
   },
+  "nerospace:relay_receiver": {
+   "rgb": "6f737f",
+   "tint": "none"
+  },
+  "nerospace:relay_uplink": {
+   "rgb": "64747e",
+   "tint": "none"
+  },
+  "nerospace:ring_bricks": {
+   "rgb": "ddca9d",
+   "tint": "none"
+  },
+  "nerospace:ring_dust_stone": {
+   "rgb": "baac90",
+   "tint": "none"
+  },
   "nerospace:rocket_fuel": {
-   "rgb": "e47e22",
+   "rgb": "fd8923",
    "tint": "none"
   },
   "nerospace:rocket_launch_pad": {
-   "rgb": "916558",
+   "rgb": "956961",
    "tint": "none"
   },
   "nerospace:rose_crystal": {
    "rgb": "f6a6d9",
+   "tint": "none"
+  },
+  "nerospace:saturn_ice": {
+   "rgb": "cbb98c",
+   "tint": "none"
+  },
+  "nerospace:scorched_basalt": {
+   "rgb": "3e322d",
+   "tint": "none"
+  },
+  "nerospace:scorched_bricks": {
+   "rgb": "473933",
    "tint": "none"
   },
   "nerospace:shadow_lichen": {
@@ -313,24 +569,40 @@
    "rgb": "c9b69d",
    "tint": "none"
   },
+  "nerospace:shell_ice": {
+   "rgb": "5c98b7",
+   "tint": "none"
+  },
+  "nerospace:shield_panel": {
+   "rgb": "777a82",
+   "tint": "none"
+  },
+  "nerospace:shipyard_fabricator": {
+   "rgb": "afa8a2",
+   "tint": "none"
+  },
   "nerospace:smoke_crystal": {
    "rgb": "25253a",
    "tint": "none"
   },
+  "nerospace:smoker_chimney": {
+   "rgb": "3b362c",
+   "tint": "none"
+  },
   "nerospace:solar_panel": {
-   "rgb": "5f6379",
+   "rgb": "6b708a",
    "tint": "none"
   },
   "nerospace:solar_panel_t2": {
-   "rgb": "5d637b",
+   "rgb": "6a708c",
    "tint": "none"
   },
   "nerospace:solar_panel_t3": {
-   "rgb": "5f667a",
+   "rgb": "6b738a",
    "tint": "none"
   },
   "nerospace:solar_wing": {
-   "rgb": "656f81",
+   "rgb": "737f94",
    "tint": "none"
   },
   "nerospace:spore_moss": {
@@ -342,27 +614,43 @@
    "tint": "none"
   },
   "nerospace:star_guide": {
-   "rgb": "6e4f83",
+   "rgb": "795794",
    "tint": "none"
   },
   "nerospace:station_core": {
-   "rgb": "a2a7b7",
+   "rgb": "b2b7ca",
    "tint": "none"
   },
   "nerospace:station_floor": {
-   "rgb": "9a9aaa",
+   "rgb": "aaaabc",
    "tint": "none"
   },
   "nerospace:station_wall": {
-   "rgb": "b8b8c6",
+   "rgb": "c6c6d6",
+   "tint": "none"
+  },
+  "nerospace:storm_bricks": {
+   "rgb": "3056ad",
    "tint": "none"
   },
   "nerospace:stripped_bio_bark_log": {
    "rgb": "7d6853",
    "tint": "none"
   },
+  "nerospace:suit_dock": {
+   "rgb": "747c7f",
+   "tint": "none"
+  },
+  "nerospace:suit_fabricator": {
+   "rgb": "6b778c",
+   "tint": "none"
+  },
   "nerospace:sulfur_crust": {
    "rgb": "67573a",
+   "tint": "none"
+  },
+  "nerospace:sunbaked_regolith": {
+   "rgb": "b6967b",
    "tint": "none"
   },
   "nerospace:sunglass_crystal": {
@@ -370,19 +658,71 @@
    "tint": "none"
   },
   "nerospace:telescope": {
-   "rgb": "7f8c93",
+   "rgb": "91a0a8",
    "tint": "none"
   },
   "nerospace:terraform_monitor": {
-   "rgb": "5b767d",
+   "rgb": "638088",
    "tint": "none"
   },
   "nerospace:terraformer": {
-   "rgb": "618478",
+   "rgb": "6c9085",
+   "tint": "none"
+  },
+  "nerospace:tholin_brick_slab": {
+   "rgb": "b66e35",
+   "tint": "none"
+  },
+  "nerospace:tholin_brick_stairs": {
+   "rgb": "b66e35",
+   "tint": "none"
+  },
+  "nerospace:tholin_brick_wall": {
+   "rgb": "b66e35",
+   "tint": "none"
+  },
+  "nerospace:tholin_bricks": {
+   "rgb": "b66e35",
+   "tint": "none"
+  },
+  "nerospace:tholin_frost": {
+   "rgb": "b59e9e",
+   "tint": "none"
+  },
+  "nerospace:tholin_sand": {
+   "rgb": "b77037",
+   "tint": "none"
+  },
+  "nerospace:tholin_sandstone": {
+   "rgb": "c37c40",
+   "tint": "none"
+  },
+  "nerospace:titan_ice": {
+   "rgb": "5d6c7e",
+   "tint": "none"
+  },
+  "nerospace:titan_ice_bricks": {
+   "rgb": "627182",
    "tint": "none"
   },
   "nerospace:truss": {
-   "rgb": "6c737a",
+   "rgb": "7d858d",
+   "tint": "none"
+  },
+  "nerospace:tube_mat": {
+   "rgb": "487469",
+   "tint": "none"
+  },
+  "nerospace:tunnel_bore": {
+   "rgb": "71667d",
+   "tint": "none"
+  },
+  "nerospace:tunnel_bore_t2": {
+   "rgb": "626686",
+   "tint": "none"
+  },
+  "nerospace:tunnel_bore_t3": {
+   "rgb": "71737e",
    "tint": "none"
   },
   "nerospace:twilight_crystal": {
@@ -393,12 +733,32 @@
    "rgb": "7a808c",
    "tint": "none"
   },
+  "nerospace:uranus_ice": {
+   "rgb": "b5e1e5",
+   "tint": "none"
+  },
+  "nerospace:vent_basalt": {
+   "rgb": "22262b",
+   "tint": "none"
+  },
+  "nerospace:vent_basalt_bricks": {
+   "rgb": "1f2227",
+   "tint": "none"
+  },
+  "nerospace:venus_basalt": {
+   "rgb": "534224",
+   "tint": "none"
+  },
   "nerospace:village_core": {
-   "rgb": "6f9081",
+   "rgb": "7da192",
    "tint": "none"
   },
   "nerospace:void_crystal": {
    "rgb": "a867e3",
+   "tint": "none"
+  },
+  "nerospace:wind_ridge_stone": {
+   "rgb": "2f3e6d",
    "tint": "none"
   },
   "nerospace:xertz_soil": {
@@ -411,6 +771,31 @@
   }
  },
  "biomes": {
+  "nerospace:asteroid_belt": {
+   "grass": "8c8378",
+   "foliage": "8c8378",
+   "water": "8fd8e8"
+  },
+  "nerospace:callisto_highlands": {
+   "grass": "1a1410",
+   "foliage": "1a1410",
+   "water": "6a5040"
+  },
+  "nerospace:callisto_lowlands": {
+   "grass": "a08060",
+   "foliage": "a08060",
+   "water": "6a5040"
+  },
+  "nerospace:callisto_plains": {
+   "grass": "a08060",
+   "foliage": "a08060",
+   "water": "2a2018"
+  },
+  "nerospace:callisto_rifts": {
+   "grass": "a08060",
+   "foliage": "a08060",
+   "water": "6a5040"
+  },
   "nerospace:cindara": {
    "grass": "4a3a33",
    "foliage": "5a3a2a",
@@ -425,6 +810,61 @@
    "grass": "7a6a2a",
    "foliage": "7a6a2a",
    "water": "70402a"
+  },
+  "nerospace:europa_abyss": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "06131f"
+  },
+  "nerospace:europa_chaos": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0a1e30"
+  },
+  "nerospace:europa_ice_plains": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0a1e30"
+  },
+  "nerospace:europa_lineae": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0a1e30"
+  },
+  "nerospace:europa_penitentes": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0a1e30"
+  },
+  "nerospace:europa_shell": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0a1e30"
+  },
+  "nerospace:europa_vent_fields": {
+   "grass": "c4d6de",
+   "foliage": "c4d6de",
+   "water": "0b1a1c"
+  },
+  "nerospace:ganymede_highlands": {
+   "grass": "1a1c22",
+   "foliage": "1a1c22",
+   "water": "808890"
+  },
+  "nerospace:ganymede_lowlands": {
+   "grass": "c0c8d0",
+   "foliage": "c0c8d0",
+   "water": "808890"
+  },
+  "nerospace:ganymede_plains": {
+   "grass": "c0c8d0",
+   "foliage": "c0c8d0",
+   "water": "202028"
+  },
+  "nerospace:ganymede_rifts": {
+   "grass": "c0c8d0",
+   "foliage": "c0c8d0",
+   "water": "808890"
   },
   "nerospace:glacira": {
    "grass": "c8e8f0",
@@ -456,6 +896,31 @@
    "foliage": "6fbf5a",
    "water": "5a7a5a"
   },
+  "nerospace:icy_drift": {
+   "grass": "9fc4d6",
+   "foliage": "9fc4d6",
+   "water": "8fd8e8"
+  },
+  "nerospace:jupiter_highlands": {
+   "grass": "3a2010",
+   "foliage": "3a2010",
+   "water": "c06020"
+  },
+  "nerospace:jupiter_lowlands": {
+   "grass": "e09040",
+   "foliage": "e09040",
+   "water": "c06020"
+  },
+  "nerospace:jupiter_plains": {
+   "grass": "e09040",
+   "foliage": "e09040",
+   "water": "3a2018"
+  },
+  "nerospace:jupiter_rifts": {
+   "grass": "e09040",
+   "foliage": "e09040",
+   "water": "c06020"
+  },
   "nerospace:luna_crater_field": {
    "grass": "7d7d78",
    "foliage": "7d7d78",
@@ -486,6 +951,46 @@
    "foliage": "9a4322",
    "water": "7a4a2e"
   },
+  "nerospace:mercury_highlands": {
+   "grass": "2a1008",
+   "foliage": "2a1008",
+   "water": "c45a28"
+  },
+  "nerospace:mercury_lowlands": {
+   "grass": "e07030",
+   "foliage": "e07030",
+   "water": "c45a28"
+  },
+  "nerospace:mercury_plains": {
+   "grass": "e07030",
+   "foliage": "e07030",
+   "water": "3a1408"
+  },
+  "nerospace:mercury_rifts": {
+   "grass": "e07030",
+   "foliage": "e07030",
+   "water": "c45a28"
+  },
+  "nerospace:neptune_highlands": {
+   "grass": "081028",
+   "foliage": "081028",
+   "water": "1840a0"
+  },
+  "nerospace:neptune_lowlands": {
+   "grass": "2060e0",
+   "foliage": "2060e0",
+   "water": "1840a0"
+  },
+  "nerospace:neptune_plains": {
+   "grass": "2060e0",
+   "foliage": "2060e0",
+   "water": "101830"
+  },
+  "nerospace:neptune_rifts": {
+   "grass": "2060e0",
+   "foliage": "2060e0",
+   "water": "1840a0"
+  },
   "nerospace:nyxara_dayside": {
    "grass": "b3743a",
    "foliage": "b3743a",
@@ -501,10 +1006,65 @@
    "foliage": "5b2d8e",
    "water": "9b5de5"
   },
+  "nerospace:pluto_highlands": {
+   "grass": "101018",
+   "foliage": "101018",
+   "water": "8898b0"
+  },
+  "nerospace:pluto_lowlands": {
+   "grass": "c8d0e0",
+   "foliage": "c8d0e0",
+   "water": "8898b0"
+  },
+  "nerospace:pluto_plains": {
+   "grass": "c8d0e0",
+   "foliage": "c8d0e0",
+   "water": "181820"
+  },
+  "nerospace:pluto_rifts": {
+   "grass": "c8d0e0",
+   "foliage": "c8d0e0",
+   "water": "8898b0"
+  },
+  "nerospace:saturn_highlands": {
+   "grass": "3a3020",
+   "foliage": "3a3020",
+   "water": "c4a060"
+  },
+  "nerospace:saturn_lowlands": {
+   "grass": "e8d090",
+   "foliage": "e8d090",
+   "water": "c4a060"
+  },
+  "nerospace:saturn_plains": {
+   "grass": "e8d090",
+   "foliage": "e8d090",
+   "water": "3a3020"
+  },
+  "nerospace:saturn_rifts": {
+   "grass": "e8d090",
+   "foliage": "e8d090",
+   "water": "c4a060"
+  },
   "nerospace:terraformed": {
    "grass": "2bffb0",
    "foliage": "19e8c0",
    "water": "1ff0e0"
+  },
+  "nerospace:terraformed_callisto_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_callisto_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_callisto_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
   },
   "nerospace:terraformed_cindara_hydrated": {
    "grass": "9a9244",
@@ -515,6 +1075,36 @@
    "grass": "7a703a",
    "foliage": "6d6432",
    "water": "5c8faf"
+  },
+  "nerospace:terraformed_europa_hydrated": {
+   "grass": "8fc4da",
+   "foliage": "8fc4da",
+   "water": "2c7fa6"
+  },
+  "nerospace:terraformed_europa_living": {
+   "grass": "8fc4da",
+   "foliage": "8fc4da",
+   "water": "2f8fbf"
+  },
+  "nerospace:terraformed_europa_rooted": {
+   "grass": "8fc4da",
+   "foliage": "8fc4da",
+   "water": "2c6e8e"
+  },
+  "nerospace:terraformed_ganymede_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_ganymede_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_ganymede_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
   },
   "nerospace:terraformed_glacira_hydrated": {
    "grass": "78a68a",
@@ -540,6 +1130,21 @@
    "grass": "3fd47a",
    "foliage": "2fb86a",
    "water": "1fc0d0"
+  },
+  "nerospace:terraformed_jupiter_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_jupiter_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_jupiter_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
   },
   "nerospace:terraformed_luna_hydrated": {
    "grass": "93a29a",
@@ -576,6 +1181,36 @@
    "foliage": "3fb04a",
    "water": "3f76e4"
   },
+  "nerospace:terraformed_mercury_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_mercury_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_mercury_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_neptune_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_neptune_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_neptune_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
   "nerospace:terraformed_nyxara_hydrated": {
    "grass": "4f7f8f",
    "foliage": "436f7e",
@@ -591,15 +1226,150 @@
    "foliage": "4c607e",
    "water": "3b5a8a"
   },
+  "nerospace:terraformed_pluto_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_pluto_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_pluto_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_saturn_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_saturn_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_saturn_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
   "nerospace:terraformed_savanna": {
    "grass": "bfb755",
    "foliage": "aea42a",
    "water": "4c8fbf"
   },
+  "nerospace:terraformed_titan_hydrated": {
+   "grass": "7a6a3a",
+   "foliage": "7a6a3a",
+   "water": "3d2a14"
+  },
+  "nerospace:terraformed_titan_living": {
+   "grass": "8a7a44",
+   "foliage": "8a7a44",
+   "water": "3d2a14"
+  },
+  "nerospace:terraformed_titan_rooted": {
+   "grass": "7a5a3a",
+   "foliage": "7a5a3a",
+   "water": "3d2a14"
+  },
   "nerospace:terraformed_tundra": {
    "grass": "80b497",
    "foliage": "60a17b",
    "water": "3d57d6"
+  },
+  "nerospace:terraformed_uranus_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_uranus_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_uranus_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_venus_hydrated": {
+   "grass": "7aa85a",
+   "foliage": "7aa85a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_venus_living": {
+   "grass": "8fbf6a",
+   "foliage": "8fbf6a",
+   "water": "3a6a88"
+  },
+  "nerospace:terraformed_venus_rooted": {
+   "grass": "6a8f4e",
+   "foliage": "6a8f4e",
+   "water": "3a6a88"
+  },
+  "nerospace:titan_cryovolcanic_fields": {
+   "grass": "5e6e5a",
+   "foliage": "5e6e5a",
+   "water": "3d2a14"
+  },
+  "nerospace:titan_dunes": {
+   "grass": "a8622f",
+   "foliage": "a8622f",
+   "water": "3d2a14"
+  },
+  "nerospace:titan_ice_plains": {
+   "grass": "9aa4a8",
+   "foliage": "9aa4a8",
+   "water": "3d2a14"
+  },
+  "nerospace:titan_methane_seas": {
+   "grass": "8a6a3a",
+   "foliage": "8a6a3a",
+   "water": "3d2a14"
+  },
+  "nerospace:uranus_highlands": {
+   "grass": "103038",
+   "foliage": "103038",
+   "water": "208888"
+  },
+  "nerospace:uranus_lowlands": {
+   "grass": "40e0d0",
+   "foliage": "40e0d0",
+   "water": "208888"
+  },
+  "nerospace:uranus_plains": {
+   "grass": "40e0d0",
+   "foliage": "40e0d0",
+   "water": "103038"
+  },
+  "nerospace:uranus_rifts": {
+   "grass": "40e0d0",
+   "foliage": "40e0d0",
+   "water": "208888"
+  },
+  "nerospace:venus_highlands": {
+   "grass": "6a4010",
+   "foliage": "6a4010",
+   "water": "c48820"
+  },
+  "nerospace:venus_lowlands": {
+   "grass": "e8c040",
+   "foliage": "e8c040",
+   "water": "c48820"
+  },
+  "nerospace:venus_plains": {
+   "grass": "e8c040",
+   "foliage": "e8c040",
+   "water": "4a3010"
+  },
+  "nerospace:venus_rifts": {
+   "grass": "e8c040",
+   "foliage": "e8c040",
+   "water": "c48820"
   }
  }
 }

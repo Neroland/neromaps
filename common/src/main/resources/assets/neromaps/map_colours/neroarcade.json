@@ -2,19 +2,39 @@
  "version": 1,
  "blocks": {
   "neroarcade:arcade_cabinet": {
-   "rgb": "171d2a",
+   "rgb": "1b2232",
    "tint": "none"
   },
   "neroarcade:arcade_exchange": {
-   "rgb": "272e3d",
+   "rgb": "2e3748",
+   "tint": "none"
+  },
+  "neroarcade:arena_pad": {
+   "rgb": "21283a",
    "tint": "none"
   },
   "neroarcade:cartridge_duplicator": {
-   "rgb": "2b3343",
+   "rgb": "333c4e",
+   "tint": "none"
+  },
+  "neroarcade:champions_cup": {
+   "rgb": "c18d2d",
+   "tint": "none"
+  },
+  "neroarcade:champions_cup_bronze": {
+   "rgb": "a0623c",
+   "tint": "none"
+  },
+  "neroarcade:champions_cup_silver": {
+   "rgb": "949fb1",
    "tint": "none"
   },
   "neroarcade:game_bench": {
-   "rgb": "2c3342",
+   "rgb": "333c4d",
+   "tint": "none"
+  },
+  "neroarcade:holo_projector": {
+   "rgb": "21283a",
    "tint": "none"
   },
   "neroarcade:link_bus": {
@@ -22,11 +42,15 @@
    "tint": "none"
   },
   "neroarcade:link_cable": {
-   "rgb": "0c3d4b",
+   "rgb": "0f4758",
    "tint": "none"
   },
   "neroarcade:marquee_screen": {
-   "rgb": "171d2a",
+   "rgb": "1b2232",
+   "tint": "none"
+  },
+  "neroarcade:tournament_desk": {
+   "rgb": "e1b057",
    "tint": "none"
   }
  }

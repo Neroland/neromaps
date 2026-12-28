@@ -2,15 +2,19 @@
  "version": 1,
  "blocks": {
   "nerocompanion:charging_pad": {
-   "rgb": "2f6c68",
+   "rgb": "377e7a",
    "tint": "none"
   },
   "nerocompanion:companion_bay": {
-   "rgb": "29867e",
+   "rgb": "309c92",
    "tint": "none"
   },
   "nerocompanion:hand_crank_charger": {
-   "rgb": "2a2e34",
+   "rgb": "31363d",
+   "tint": "none"
+  },
+  "nerocompanion:squad_beacon": {
+   "rgb": "376c6b",
    "tint": "none"
   }
  }

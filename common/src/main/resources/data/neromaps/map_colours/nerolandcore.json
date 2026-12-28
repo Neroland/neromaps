@@ -1,12 +1,32 @@
 {
  "version": 1,
  "blocks": {
+  "nerolandcore:abyssite_ore": {
+   "rgb": "4854ab",
+   "tint": "none"
+  },
   "nerolandcore:amber_sap_ore": {
    "rgb": "6b543d",
    "tint": "none"
   },
   "nerolandcore:battery": {
-   "rgb": "7b6970",
+   "rgb": "847480",
+   "tint": "none"
+  },
+  "nerolandcore:brine_salt_ore": {
+   "rgb": "7fa4bd",
+   "tint": "none"
+  },
+  "nerolandcore:caelite_ore": {
+   "rgb": "a6d9db",
+   "tint": "none"
+  },
+  "nerolandcore:callistite_ore": {
+   "rgb": "66503f",
+   "tint": "none"
+  },
+  "nerolandcore:charonite_ore": {
+   "rgb": "cfc9d8",
    "tint": "none"
   },
   "nerolandcore:cheese_ore": {
@@ -17,20 +37,32 @@
    "rgb": "8c827b",
    "tint": "none"
   },
+  "nerolandcore:cinnabar_ore": {
+   "rgb": "7e3a2f",
+   "tint": "none"
+  },
+  "nerolandcore:clathrate_ore": {
+   "rgb": "9ba2a7",
+   "tint": "none"
+  },
   "nerolandcore:creative_battery": {
-   "rgb": "917a6f",
+   "rgb": "99837d",
    "tint": "none"
   },
   "nerolandcore:creative_fluid_tank": {
-   "rgb": "9d6790",
+   "rgb": "ad75a1",
    "tint": "none"
   },
   "nerolandcore:creative_gas_tank": {
-   "rgb": "9b688f",
+   "rgb": "ab77a0",
    "tint": "none"
   },
   "nerolandcore:creative_item_store": {
-   "rgb": "9d6790",
+   "rgb": "ae76a1",
+   "tint": "none"
+  },
+  "nerolandcore:cronium_ore": {
+   "rgb": "cab683",
    "tint": "none"
   },
   "nerolandcore:deepslate_nerosium_ore": {
@@ -41,12 +73,28 @@
    "rgb": "353836",
    "tint": "none"
   },
+  "nerolandcore:europium_ore": {
+   "rgb": "633f48",
+   "tint": "none"
+  },
+  "nerolandcore:ferronickel_block": {
+   "rgb": "b9b19f",
+   "tint": "none"
+  },
+  "nerolandcore:ferronickel_ore": {
+   "rgb": "787470",
+   "tint": "none"
+  },
   "nerolandcore:fluid_tank": {
-   "rgb": "596da5",
+   "rgb": "667bb4",
+   "tint": "none"
+  },
+  "nerolandcore:ganymedite_ore": {
+   "rgb": "989ea5",
    "tint": "none"
   },
   "nerolandcore:gas_tank": {
-   "rgb": "5f916f",
+   "rgb": "6ea780",
    "tint": "none"
   },
   "nerolandcore:glacite_ore": {
@@ -61,12 +109,24 @@
    "rgb": "989893",
    "tint": "none"
   },
+  "nerolandcore:iridium_block": {
+   "rgb": "dce6f4",
+   "tint": "none"
+  },
+  "nerolandcore:iridium_ore": {
+   "rgb": "656c7a",
+   "tint": "none"
+  },
   "nerolandcore:item_store": {
-   "rgb": "50596e",
+   "rgb": "5c667e",
+   "tint": "none"
+  },
+  "nerolandcore:jovium_ore": {
+   "rgb": "6b4b40",
    "tint": "none"
   },
   "nerolandcore:nero_alloy_block": {
-   "rgb": "26a79b",
+   "rgb": "2cc1b3",
    "tint": "none"
   },
   "nerolandcore:nerosium_ore": {
@@ -75,6 +135,10 @@
   },
   "nerolandcore:nerosteel_ore": {
    "rgb": "7f8880",
+   "tint": "none"
+  },
+  "nerolandcore:ore_reclaimer": {
+   "rgb": "7d8595",
    "tint": "none"
   },
   "nerolandcore:plasma_glass_block": {
@@ -86,19 +150,27 @@
    "tint": "none"
   },
   "nerolandcore:raw_nerosium_block": {
-   "rgb": "641d49",
+   "rgb": "6f2155",
    "tint": "none"
   },
   "nerolandcore:sentry_test": {
-   "rgb": "bc915f",
+   "rgb": "c1986c",
    "tint": "none"
   },
   "nerolandcore:starsteel_block": {
-   "rgb": "8cb2d0",
+   "rgb": "9bc5e6",
+   "tint": "none"
+  },
+  "nerolandcore:tesserite_ore": {
+   "rgb": "695731",
    "tint": "none"
   },
   "nerolandcore:trash_can": {
-   "rgb": "595d6b",
+   "rgb": "63687b",
+   "tint": "none"
+  },
+  "nerolandcore:vent_sulfide_ore": {
+   "rgb": "524931",
    "tint": "none"
   },
   "nerolandcore:void_crystal_block": {
@@ -107,6 +179,10 @@
   },
   "nerolandcore:voidglass_ore": {
    "rgb": "494468",
+   "tint": "none"
+  },
+  "nerolandcore:volatile_ice": {
+   "rgb": "9ed0c2",
    "tint": "none"
   },
   "nerolandcore:xertz_quartz_ore": {

@@ -10,23 +10,27 @@
    "tint": "none"
   },
   "neroagriculture:biofuel_converter": {
-   "rgb": "a8afb4",
+   "rgb": "b9c2c8",
    "tint": "none"
   },
   "neroagriculture:colonite_fragment_block": {
-   "rgb": "c3ceda",
+   "rgb": "c9d5e2",
    "tint": "none"
   },
   "neroagriculture:colonite_grow_bed": {
-   "rgb": "a3b2b4",
+   "rgb": "b4c5c7",
+   "tint": "none"
+  },
+  "neroagriculture:crew_feast": {
+   "rgb": "c2997c",
    "tint": "none"
   },
   "neroagriculture:crop_tower_controller": {
-   "rgb": "979fa1",
+   "rgb": "a6afb1",
    "tint": "none"
   },
   "neroagriculture:crop_tower_frame": {
-   "rgb": "abb7b5",
+   "rgb": "bccac7",
    "tint": "none"
   },
   "neroagriculture:engineered_food_crop": {
@@ -34,43 +38,47 @@
    "tint": "none"
   },
   "neroagriculture:fertiliser_applicator": {
-   "rgb": "a7afb4",
+   "rgb": "b9c1c7",
    "tint": "none"
   },
   "neroagriculture:fertiliser_processor": {
-   "rgb": "969fa0",
+   "rgb": "a5afb0",
    "tint": "none"
   },
   "neroagriculture:field_generator": {
-   "rgb": "a8afb4",
+   "rgb": "b9c2c8",
    "tint": "none"
   },
   "neroagriculture:forgite_fragment_block": {
-   "rgb": "9f8982",
+   "rgb": "b39a91",
    "tint": "none"
   },
   "neroagriculture:forgite_grow_bed": {
-   "rgb": "9fa9aa",
+   "rgb": "b0bcbc",
    "tint": "none"
   },
   "neroagriculture:fragment_decor": {
-   "rgb": "95afae",
+   "rgb": "a2c0be",
    "tint": "none"
   },
   "neroagriculture:fragment_extractor": {
-   "rgb": "979fa1",
+   "rgb": "a5afb1",
    "tint": "none"
   },
   "neroagriculture:fragment_infuser": {
-   "rgb": "979fa1",
+   "rgb": "a6afb1",
+   "tint": "none"
+  },
+  "neroagriculture:galley_stove": {
+   "rgb": "918980",
    "tint": "none"
   },
   "neroagriculture:genetics_station": {
-   "rgb": "969fa1",
+   "rgb": "a5afb1",
    "tint": "none"
   },
   "neroagriculture:greenhouse_controller": {
-   "rgb": "969fa0",
+   "rgb": "a5afb1",
    "tint": "none"
   },
   "neroagriculture:greenhouse_door": {
@@ -78,7 +86,7 @@
    "tint": "none"
   },
   "neroagriculture:greenhouse_frame": {
-   "rgb": "b2babe",
+   "rgb": "c4cdd2",
    "tint": "none"
   },
   "neroagriculture:greenhouse_glass": {
@@ -86,7 +94,7 @@
    "tint": "none"
   },
   "neroagriculture:harvester": {
-   "rgb": "a8afb4",
+   "rgb": "b9c2c8",
    "tint": "none"
   },
   "neroagriculture:nutrient": {
@@ -94,23 +102,31 @@
    "tint": "none"
   },
   "neroagriculture:orbite_fragment_block": {
-   "rgb": "68bca8",
+   "rgb": "71d1ba",
    "tint": "none"
   },
   "neroagriculture:orbite_grow_bed": {
-   "rgb": "9bb0ae",
+   "rgb": "abc3c1",
    "tint": "none"
   },
   "neroagriculture:oxygen_plant": {
-   "rgb": "a8afb4",
+   "rgb": "b9c2c8",
+   "tint": "none"
+  },
+  "neroagriculture:pantry": {
+   "rgb": "7b8388",
    "tint": "none"
   },
   "neroagriculture:planter": {
-   "rgb": "a7afb4",
+   "rgb": "b9c1c7",
    "tint": "none"
   },
   "neroagriculture:pollination_beacon": {
-   "rgb": "acbcb3",
+   "rgb": "bccec4",
+   "tint": "none"
+  },
+  "neroagriculture:prep_counter": {
+   "rgb": "928f7e",
    "tint": "none"
   },
   "neroagriculture:prospora_crop": {
@@ -122,31 +138,35 @@
    "tint": "none"
   },
   "neroagriculture:seed_research_bench": {
-   "rgb": "969fa1",
+   "rgb": "a5afb1",
    "tint": "none"
   },
   "neroagriculture:seed_synthesizer": {
-   "rgb": "969fa1",
+   "rgb": "a5afb1",
+   "tint": "none"
+  },
+  "neroagriculture:serving_counter": {
+   "rgb": "999da0",
    "tint": "none"
   },
   "neroagriculture:terraforming_controller": {
-   "rgb": "979fa2",
+   "rgb": "a6afb2",
    "tint": "none"
   },
   "neroagriculture:territe_fragment_block": {
-   "rgb": "545454",
+   "rgb": "616161",
    "tint": "none"
   },
   "neroagriculture:territe_grow_bed": {
-   "rgb": "99a4a6",
+   "rgb": "aab6b8",
    "tint": "none"
   },
   "neroagriculture:voidite_fragment_block": {
-   "rgb": "777b90",
+   "rgb": "878ca4",
    "tint": "none"
   },
   "neroagriculture:voidite_grow_bed": {
-   "rgb": "9da9ac",
+   "rgb": "adbbbf",
    "tint": "none"
   }
  }
