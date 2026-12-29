@@ -103,7 +103,12 @@ def split_id(ref, default_ns="minecraft"):
 def first_model(state):
     if "variants" in state:
         variants = state["variants"]
-        key = "" if "" in variants else sorted(variants.keys())[0]
+        if "" in variants:
+            key = ""
+        elif any(k.startswith("host=") for k in variants):
+            key = next(iter(variants))  # an ore lists the rock a placed one shows first
+        else:
+            key = sorted(variants.keys())[0]
         v = variants[key]
         if isinstance(v, list):
             v = v[0]
