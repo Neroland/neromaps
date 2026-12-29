@@ -2,35 +2,39 @@
  "version": 1,
  "blocks": {
   "nerofactions:atmosphere_processor": {
-   "rgb": "708677",
+   "rgb": "7c9585",
    "tint": "none"
   },
   "nerofactions:community_workbench": {
-   "rgb": "6d684c",
+   "rgb": "7c7757",
    "tint": "none"
   },
   "nerofactions:contract_board": {
-   "rgb": "91907d",
+   "rgb": "9d9d89",
    "tint": "none"
   },
   "nerofactions:corporate_terminal": {
-   "rgb": "806d41",
+   "rgb": "907b4a",
    "tint": "none"
   },
   "nerofactions:deconstructor": {
-   "rgb": "6b5348",
+   "rgb": "7c6053",
    "tint": "none"
   },
   "nerofactions:faction_registry": {
-   "rgb": "91907d",
+   "rgb": "9d9d89",
    "tint": "none"
   },
   "nerofactions:navigation_beacon": {
-   "rgb": "506c79",
+   "rgb": "597889",
    "tint": "none"
   },
   "nerofactions:quota_board": {
-   "rgb": "8d7b5c",
+   "rgb": "9e8967",
+   "tint": "none"
+  },
+  "nerofactions:sector_standard": {
+   "rgb": "424c57",
    "tint": "none"
   },
   "nerofactions:trade_terminal": {
@@ -38,7 +42,11 @@
    "tint": "none"
   },
   "nerofactions:void_altar": {
-   "rgb": "614b75",
+   "rgb": "6c5483",
+   "tint": "none"
+  },
+  "nerofactions:war_table": {
+   "rgb": "333d48",
    "tint": "none"
   }
  }

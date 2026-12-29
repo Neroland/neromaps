@@ -2,31 +2,31 @@
  "version": 1,
  "blocks": {
   "neroeconomy:auto_trader": {
-   "rgb": "554242",
+   "rgb": "624d4d",
    "tint": "none"
   },
   "neroeconomy:bank_terminal": {
-   "rgb": "4b433f",
+   "rgb": "564e4a",
    "tint": "none"
   },
   "neroeconomy:exchange_terminal": {
-   "rgb": "3a3745",
+   "rgb": "434052",
    "tint": "none"
   },
   "neroeconomy:market_board": {
-   "rgb": "655646",
+   "rgb": "6c5e50",
    "tint": "none"
   },
   "neroeconomy:merchant_stall": {
-   "rgb": "a8bd92",
+   "rgb": "b3d09d",
    "tint": "none"
   },
   "neroeconomy:player_shop": {
-   "rgb": "8d6a50",
+   "rgb": "9e7456",
    "tint": "none"
   },
   "neroeconomy:trading_terminal": {
-   "rgb": "2c4548",
+   "rgb": "345154",
    "tint": "none"
   }
  }

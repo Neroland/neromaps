@@ -2,55 +2,167 @@
  "version": 1,
  "blocks": {
   "neropower:battery_bank_controller": {
-   "rgb": "4a4b50",
+   "rgb": "55575c",
    "tint": "none"
   },
   "neropower:battery_cell_advanced": {
-   "rgb": "484b51",
+   "rgb": "54575d",
    "tint": "none"
   },
   "neropower:battery_cell_basic": {
-   "rgb": "444a52",
+   "rgb": "4f565e",
    "tint": "none"
   },
   "neropower:battery_cell_elite": {
-   "rgb": "4b4d52",
+   "rgb": "58595e",
    "tint": "none"
   },
   "neropower:beam_receiver": {
-   "rgb": "3e4850",
+   "rgb": "49545d",
    "tint": "none"
   },
   "neropower:beam_relay": {
-   "rgb": "524e51",
+   "rgb": "5e5a5d",
+   "tint": "none"
+  },
+  "neropower:beam_splitter": {
+   "rgb": "51616b",
    "tint": "none"
   },
   "neropower:beam_transmitter": {
-   "rgb": "524f51",
+   "rgb": "5e5a5e",
+   "tint": "none"
+  },
+  "neropower:betavoltaic_cell": {
+   "rgb": "46545e",
+   "tint": "none"
+  },
+  "neropower:breeder_blanket": {
+   "rgb": "58646a",
+   "tint": "none"
+  },
+  "neropower:circuit_breaker": {
+   "rgb": "82524a",
+   "tint": "none"
+  },
+  "neropower:condenser": {
+   "rgb": "445059",
    "tint": "none"
   },
   "neropower:control_rod_assembly": {
-   "rgb": "444c54",
+   "rgb": "505860",
+   "tint": "none"
+  },
+  "neropower:dry_cask": {
+   "rgb": "46545e",
+   "tint": "none"
+  },
+  "neropower:europium_control_rod_assembly": {
+   "rgb": "5c5a60",
    "tint": "none"
   },
   "neropower:fission_casing": {
-   "rgb": "55524d",
+   "rgb": "5f5c59",
    "tint": "none"
   },
   "neropower:fission_core": {
-   "rgb": "3b454d",
+   "rgb": "455059",
+   "tint": "none"
+  },
+  "neropower:fuel_cell": {
+   "rgb": "4e5f6a",
+   "tint": "none"
+  },
+  "neropower:graphite_moderator": {
+   "rgb": "2a2c31",
+   "tint": "none"
+  },
+  "neropower:load_bank": {
+   "rgb": "4e5a65",
+   "tint": "none"
+  },
+  "neropower:moderator_tank": {
+   "rgb": "685251",
+   "tint": "none"
+  },
+  "neropower:momentum_wheel": {
+   "rgb": "37434c",
    "tint": "none"
   },
   "neropower:orbital_receiver": {
-   "rgb": "484e54",
+   "rgb": "525961",
+   "tint": "none"
+  },
+  "neropower:phased_array_emitter": {
+   "rgb": "465f68",
+   "tint": "none"
+  },
+  "neropower:power_monitor": {
+   "rgb": "3d4952",
    "tint": "none"
   },
   "neropower:radioisotope_generator": {
-   "rgb": "696451",
+   "rgb": "6e6c5d",
+   "tint": "none"
+  },
+  "neropower:reactor_control_computer": {
+   "rgb": "49545a",
+   "tint": "none"
+  },
+  "neropower:reactor_steam_port": {
+   "rgb": "4c575e",
+   "tint": "none"
+  },
+  "neropower:shielding_block": {
+   "rgb": "9ba2a8",
+   "tint": "none"
+  },
+  "neropower:shielding_glass": {
+   "rgb": "8f7f7b",
+   "tint": "none"
+  },
+  "neropower:smes_coil": {
+   "rgb": "414250",
+   "tint": "none"
+  },
+  "neropower:smes_controller": {
+   "rgb": "8f9fab",
+   "tint": "none"
+  },
+  "neropower:spent_fuel_pool": {
+   "rgb": "3f4c55",
    "tint": "none"
   },
   "neropower:stirling_generator": {
-   "rgb": "3a4750",
+   "rgb": "45525c",
+   "tint": "none"
+  },
+  "neropower:surge_bank": {
+   "rgb": "4b5158",
+   "tint": "none"
+  },
+  "neropower:turbine_helm": {
+   "rgb": "515f69",
+   "tint": "none"
+  },
+  "neropower:turbine_shroud": {
+   "rgb": "4e5c66",
+   "tint": "none"
+  },
+  "neropower:turbine_spindle": {
+   "rgb": "474a53",
+   "tint": "none"
+  },
+  "neropower:turbine_stator": {
+   "rgb": "4c5d68",
+   "tint": "none"
+  },
+  "neropower:turbine_steam_port": {
+   "rgb": "52606a",
+   "tint": "none"
+  },
+  "neropower:vitrifier": {
+   "rgb": "35414a",
    "tint": "none"
   }
  }

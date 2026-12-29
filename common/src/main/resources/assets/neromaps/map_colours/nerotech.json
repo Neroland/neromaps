@@ -2,59 +2,127 @@
  "version": 1,
  "blocks": {
   "nerotech:accelerator_coil": {
-   "rgb": "458b94",
+   "rgb": "4a97a1",
    "tint": "none"
   },
   "nerotech:advanced_fabricator": {
-   "rgb": "425059",
+   "rgb": "4d5b65",
    "tint": "none"
   },
   "nerotech:advanced_ore_processor": {
-   "rgb": "36424a",
+   "rgb": "3f4c56",
    "tint": "none"
   },
   "nerotech:analytics_terminal": {
-   "rgb": "414f59",
+   "rgb": "4b5b66",
+   "tint": "none"
+  },
+  "nerotech:annunciator_panel": {
+   "rgb": "44535e",
+   "tint": "none"
+  },
+  "nerotech:assembly_station": {
+   "rgb": "4e5e63",
+   "tint": "none"
+  },
+  "nerotech:atmospheric_condenser": {
+   "rgb": "2c353d",
    "tint": "none"
   },
   "nerotech:auto_crafter": {
-   "rgb": "3b4851",
+   "rgb": "44535e",
    "tint": "none"
   },
   "nerotech:battery_bank": {
-   "rgb": "3c4b54",
+   "rgb": "455762",
    "tint": "none"
   },
   "nerotech:bio_generator": {
-   "rgb": "394851",
+   "rgb": "43535e",
+   "tint": "none"
+  },
+  "nerotech:blast_foundry": {
+   "rgb": "694b42",
+   "tint": "none"
+  },
+  "nerotech:centrifuge": {
+   "rgb": "46555f",
    "tint": "none"
   },
   "nerotech:chemical_processor": {
-   "rgb": "364a53",
+   "rgb": "3f5560",
    "tint": "none"
   },
   "nerotech:collider_core": {
-   "rgb": "3a4b54",
+   "rgb": "435761",
+   "tint": "none"
+  },
+  "nerotech:component_forge": {
+   "rgb": "635e51",
+   "tint": "none"
+  },
+  "nerotech:control_console": {
+   "rgb": "43525d",
    "tint": "none"
   },
   "nerotech:conveyor_belt": {
-   "rgb": "42575e",
+   "rgb": "5f5b5e",
    "tint": "none"
   },
   "nerotech:coolant_pump": {
-   "rgb": "3a4d57",
+   "rgb": "435a64",
+   "tint": "none"
+  },
+  "nerotech:cryo_coolant": {
+   "rgb": "5fb9fb",
+   "tint": "none"
+  },
+  "nerotech:cryo_distiller": {
+   "rgb": "526068",
+   "tint": "none"
+  },
+  "nerotech:crystal_grower": {
+   "rgb": "798a8b",
+   "tint": "none"
+  },
+  "nerotech:deep_core_drill": {
+   "rgb": "14191e",
+   "tint": "none"
+  },
+  "nerotech:drill_derrick": {
+   "rgb": "9ca1a9",
    "tint": "none"
   },
   "nerotech:electrolyzer": {
-   "rgb": "394d56",
+   "rgb": "435964",
+   "tint": "none"
+  },
+  "nerotech:europium_flux_lattice": {
+   "rgb": "354750",
    "tint": "none"
   },
   "nerotech:fabricator": {
-   "rgb": "3c4a53",
+   "rgb": "48545e",
+   "tint": "none"
+  },
+  "nerotech:filament_spooler": {
+   "rgb": "4f545b",
+   "tint": "none"
+  },
+  "nerotech:foundry_brick": {
+   "rgb": "684439",
+   "tint": "none"
+  },
+  "nerotech:foundry_heat_port": {
+   "rgb": "bf6f3c",
+   "tint": "none"
+  },
+  "nerotech:fuel_injector": {
+   "rgb": "435661",
    "tint": "none"
   },
   "nerotech:fusion_casing": {
-   "rgb": "3e525c",
+   "rgb": "535a62",
    "tint": "none"
   },
   "nerotech:fusion_containment_glass": {
@@ -62,67 +130,107 @@
    "tint": "none"
   },
   "nerotech:fusion_reactor": {
-   "rgb": "3e4e54",
+   "rgb": "465961",
    "tint": "none"
   },
   "nerotech:gas_turbine": {
-   "rgb": "384a54",
+   "rgb": "415761",
    "tint": "none"
   },
   "nerotech:geothermal_generator": {
-   "rgb": "3a4852",
+   "rgb": "43545f",
    "tint": "none"
   },
   "nerotech:grid_controller": {
-   "rgb": "3b4e57",
+   "rgb": "445a64",
+   "tint": "none"
+  },
+  "nerotech:heat_exchanger": {
+   "rgb": "d0793e",
+   "tint": "none"
+  },
+  "nerotech:heat_pipe": {
+   "rgb": "7f6353",
+   "tint": "none"
+  },
+  "nerotech:induction_charger": {
+   "rgb": "5c6f79",
    "tint": "none"
   },
   "nerotech:item_sorter": {
-   "rgb": "414c55",
+   "rgb": "4c5962",
+   "tint": "none"
+  },
+  "nerotech:laser_etcher": {
+   "rgb": "555a5a",
    "tint": "none"
   },
   "nerotech:nero_generator": {
-   "rgb": "394650",
+   "rgb": "43525d",
    "tint": "none"
   },
   "nerotech:ore_processor": {
-   "rgb": "36414a",
+   "rgb": "3e4c56",
+   "tint": "none"
+  },
+  "nerotech:plasma_crucible": {
+   "rgb": "4a4444",
+   "tint": "none"
+  },
+  "nerotech:plate_press": {
+   "rgb": "535c64",
+   "tint": "none"
+  },
+  "nerotech:polymer_resin": {
+   "rgb": "eecea0",
+   "tint": "none"
+  },
+  "nerotech:process_tank": {
+   "rgb": "38454f",
    "tint": "none"
   },
   "nerotech:radiator": {
-   "rgb": "596c78",
+   "rgb": "6b7a86",
+   "tint": "none"
+  },
+  "nerotech:reaction_vat": {
+   "rgb": "68747a",
    "tint": "none"
   },
   "nerotech:remediator": {
-   "rgb": "44535d",
+   "rgb": "4e606c",
    "tint": "none"
   },
   "nerotech:robotic_arm": {
-   "rgb": "4b565e",
+   "rgb": "5a626a",
    "tint": "none"
   },
   "nerotech:scrubber": {
-   "rgb": "424f59",
+   "rgb": "4c5c67",
    "tint": "none"
   },
   "nerotech:singularity_vault": {
-   "rgb": "37444d",
+   "rgb": "434e57",
    "tint": "none"
   },
   "nerotech:solar_array": {
-   "rgb": "2e444d",
+   "rgb": "36505a",
+   "tint": "none"
+  },
+  "nerotech:sulfuric_acid": {
+   "rgb": "ceec58",
    "tint": "none"
   },
   "nerotech:tech_guide": {
-   "rgb": "3d5962",
+   "rgb": "5e5a5d",
    "tint": "none"
   },
   "nerotech:wind_turbine": {
-   "rgb": "3d5059",
+   "rgb": "475d67",
    "tint": "none"
   },
   "nerotech:wireless_node": {
-   "rgb": "3d535c",
+   "rgb": "465f69",
    "tint": "none"
   }
  }

@@ -2,67 +2,71 @@
  "version": 1,
  "blocks": {
   "nerocolonies:colony_beacon": {
-   "rgb": "294757",
+   "rgb": "2f5064",
    "tint": "none"
   },
   "nerocolonies:colony_depot": {
-   "rgb": "484441",
+   "rgb": "514d4b",
    "tint": "none"
   },
   "nerocolonies:fabricator_station": {
-   "rgb": "3f465b",
+   "rgb": "474f68",
    "tint": "none"
   },
   "nerocolonies:farm_station": {
-   "rgb": "3c5041",
+   "rgb": "42594b",
    "tint": "none"
   },
   "nerocolonies:gratitude_cache": {
-   "rgb": "5d536a",
+   "rgb": "695f7a",
    "tint": "none"
   },
   "nerocolonies:habitat_block": {
-   "rgb": "6b8292",
+   "rgb": "7992a4",
    "tint": "none"
   },
   "nerocolonies:habitat_module": {
-   "rgb": "5f7080",
+   "rgb": "6c8092",
    "tint": "none"
   },
   "nerocolonies:habitat_pod": {
-   "rgb": "637787",
+   "rgb": "70879a",
    "tint": "none"
   },
   "nerocolonies:hydroponics_station": {
-   "rgb": "365961",
+   "rgb": "3d646e",
    "tint": "none"
   },
   "nerocolonies:needs_board": {
-   "rgb": "545e65",
+   "rgb": "606b73",
    "tint": "none"
   },
   "nerocolonies:outpost_beacon": {
-   "rgb": "294153",
+   "rgb": "304c60",
    "tint": "none"
   },
   "nerocolonies:oxygen_generator": {
-   "rgb": "2e4f5b",
+   "rgb": "345867",
    "tint": "none"
   },
   "nerocolonies:planning_table": {
-   "rgb": "444242",
+   "rgb": "4d4b4d",
    "tint": "none"
   },
   "nerocolonies:refinery_station": {
-   "rgb": "504e44",
+   "rgb": "5a574f",
    "tint": "none"
   },
   "nerocolonies:research_station": {
-   "rgb": "363754",
+   "rgb": "3f4062",
    "tint": "none"
   },
   "nerocolonies:storage_crate": {
-   "rgb": "42464e",
+   "rgb": "4b515b",
+   "tint": "none"
+  },
+  "nerocolonies:trade_dock": {
+   "rgb": "817a7a",
    "tint": "none"
   }
  }

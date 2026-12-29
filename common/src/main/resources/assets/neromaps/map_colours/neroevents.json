@@ -2,7 +2,7 @@
  "version": 1,
  "blocks": {
   "neroevents:bent_strut": {
-   "rgb": "515a64",
+   "rgb": "5e6974",
    "tint": "none"
   },
   "neroevents:cooled_crust": {
@@ -13,28 +13,32 @@
    "rgb": "382f2d",
    "tint": "none"
   },
+  "neroevents:distress_beacon": {
+   "rgb": "76828f",
+   "tint": "none"
+  },
   "neroevents:event_console": {
-   "rgb": "2d4b4b",
+   "rgb": "355858",
    "tint": "none"
   },
   "neroevents:hull_plating": {
-   "rgb": "666e7a",
+   "rgb": "757f8c",
    "tint": "none"
   },
   "neroevents:meteor_slag": {
-   "rgb": "3c2f2c",
+   "rgb": "443634",
    "tint": "none"
   },
   "neroevents:salvage_crate": {
-   "rgb": "7b766e",
+   "rgb": "86837f",
    "tint": "none"
   },
   "neroevents:scorched_panel": {
-   "rgb": "595a62",
+   "rgb": "676871",
    "tint": "none"
   },
   "neroevents:war_beacon": {
-   "rgb": "343c42",
+   "rgb": "40444c",
    "tint": "none"
   }
  }

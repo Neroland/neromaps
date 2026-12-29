@@ -2,7 +2,8 @@
 """Builds the NeroMaps block and biome colour table.
 
 Reads block textures from a vanilla client jar and from each Nero mod's own namespace, averages the top face of
-every block (pixels with alpha >= 128, in linear RGB, back to sRGB), records the biome tint class, and writes one
+every block (pixels with alpha >= 128, in linear RGB, back to sRGB; an overlay drawn over vanilla stone or deepslate
+is laid over one flat grey first), records the biome tint class, and writes one
 deterministic JSON file per namespace:
 
     assets/neromaps/map_colours/<ns>.json   (client, reloadable by resource pack)
@@ -30,6 +31,9 @@ GRASS_TINTED = {"grass_block", "short_grass", "grass", "tall_grass", "fern", "la
                 "potted_fern", "pink_petals", "bush"}
 FIXED_FOLIAGE = {"spruce_leaves": 0x619961, "birch_leaves": 0x80A755}
 UNTINTED_LEAVES = {"azalea_leaves", "flowering_azalea_leaves", "cherry_leaves", "pale_oak_leaves"}
+# A block drawn as an overlay over a vanilla base (an ore over stone) gets the overlay laid over one flat grey for
+# that base, so its colour does not depend on a vanilla texture.
+BASE_GREYS = {"minecraft:block/stone": 0x7D7D7D, "minecraft:block/deepslate": 0x505050}
 
 
 class Source:
@@ -99,7 +103,12 @@ def split_id(ref, default_ns="minecraft"):
 def first_model(state):
     if "variants" in state:
         variants = state["variants"]
-        key = "" if "" in variants else sorted(variants.keys())[0]
+        if "" in variants:
+            key = ""
+        elif any(k.startswith("host=") for k in variants):
+            key = next(iter(variants))  # an ore lists the rock a placed one shows first
+        else:
+            key = sorted(variants.keys())[0]
         v = variants[key]
         if isinstance(v, list):
             v = v[0]
@@ -172,6 +181,25 @@ def top_texture(textures, elements):
     return None
 
 
+def top_layers(textures, elements):
+    """The textures drawn on the highest top face, bottom layer first; more than one only for a layered model."""
+    layers = []
+    best_y = -1e9
+    for e in elements:
+        up = e.get("faces", {}).get("up")
+        if not up or "texture" not in up:
+            continue
+        y = e.get("to", [0, 0, 0])[1]
+        if y > best_y:
+            best_y = y
+            layers = []
+        if y == best_y and e.get("from", [0, 0, 0])[::2] == [0, 0] and e.get("to", [16, 16, 16])[::2] == [16, 16]:
+            t = deref(textures, up["texture"])
+            if t and split_id(t) not in [split_id(x) for x in layers]:
+                layers.append(t)
+    return layers
+
+
 def srgb_to_linear(c):
     c = c / 255.0
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -211,6 +239,52 @@ def average(assets, tex_ref):
     return (linear_to_srgb(r / n) << 16) | (linear_to_srgb(g / n) << 8) | linear_to_srgb(bl / n)
 
 
+def frame(assets, tex_ref):
+    ns, path = split_id(tex_ref)
+    b = assets.read("assets/%s/textures/%s.png" % (ns, path))
+    if b is None:
+        return None
+    try:
+        im = Image.open(io.BytesIO(b)).convert("RGBA")
+    except Exception:
+        return None
+    w, h = im.size
+    return im.crop((0, 0, w, w)) if h > w else im
+
+
+def layered(assets, layers):
+    """Averages an overlay laid over a base from BASE_GREYS; None when the model is not of that kind."""
+    grey = BASE_GREYS.get("%s:%s" % split_id(layers[0]))
+    if grey is None:
+        return None
+    base = (LIN[(grey >> 16) & 255], LIN[(grey >> 8) & 255], LIN[grey & 255])
+    size = None
+    pixels = None
+    for ref in layers[1:]:
+        im = frame(assets, ref)
+        if im is None:
+            return None
+        if size is None:
+            size = im.size
+            pixels = [base] * (size[0] * size[1])
+        elif im.size != size:
+            return None
+        data = im.tobytes()
+        for i in range(len(pixels)):
+            a = data[i * 4 + 3] / 255.0
+            if a > 0:
+                p = pixels[i]
+                pixels[i] = (LIN[data[i * 4]] * a + p[0] * (1 - a), LIN[data[i * 4 + 1]] * a + p[1] * (1 - a),
+                             LIN[data[i * 4 + 2]] * a + p[2] * (1 - a))
+    if not pixels:
+        return None
+    n = len(pixels)
+    r = sum(p[0] for p in pixels) / n
+    g = sum(p[1] for p in pixels) / n
+    bl = sum(p[2] for p in pixels) / n
+    return (linear_to_srgb(r) << 16) | (linear_to_srgb(g) << 8) | linear_to_srgb(bl)
+
+
 def multiply(a, b):
     return ((((a >> 16) & 255) * ((b >> 16) & 255) // 255) << 16) | ((((a >> 8) & 255) * ((b >> 8) & 255) // 255) << 8) \
         | ((a & 255) * (b & 255) // 255)
@@ -233,7 +307,10 @@ def block_entry(assets, ns, name):
     tex = top_texture(textures, elements)
     if tex is None:
         return None
-    rgb = average(assets, tex)
+    layers = top_layers(textures, elements)
+    rgb = layered(assets, layers) if len(layers) > 1 else None
+    if rgb is None:
+        rgb = average(assets, tex)
     if rgb is None:
         return None
     tint = "none"

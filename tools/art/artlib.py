@@ -1,6 +1,7 @@
 """Shared helpers for the NeroMaps art tools (Pillow only)."""
 import json
 import os
+import sys
 
 from PIL import Image
 
@@ -8,12 +9,17 @@ from palette import C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.append(os.path.join(ROOT, "tools"))
+import neroland_style  # noqa: E402
+
 ASSETS = os.path.join(ROOT, "common", "src", "main", "resources", "assets", "neromaps")
 TEX = os.path.join(ASSETS, "textures")
 MODELS = os.path.join(ASSETS, "models")
 OUT = os.path.join(HERE, "out")
 CLEAR = (0, 0, 0, 0)
 WRITTEN = []          # (relative path under assets/neromaps, (w, h) or None, purpose)
+CHECK = False         # True: write nothing, compare with the files on disk and collect the differences in DRIFT
+DRIFT = []
 
 KEY = {'.': CLEAR, 'k': 'G_DARK', 'g': 'GRAPHITE', 'G': 'GRAPHITE_4', 't': 'TRIM', 's': 'STEEL', 'd': 'STEEL_DK',
        'l': 'G_LIGHT', 'a': 'MAP_ACCENT', 'A': 'MAP_ACCENT_BRIGHT', 'm': 'MAP_ACCENT_DIM', 'p': 'PAPER',
@@ -72,19 +78,42 @@ def stamp(dst, src, x, y):
     dst.alpha_composite(src, (x, y))
 
 
+def _same_pixels(im, path):
+    if not os.path.exists(path):
+        return False
+    with Image.open(path) as old:
+        return old.size == im.size and old.convert("RGBA").tobytes() == im.convert("RGBA").tobytes()
+
+
 def save(im, rel, purpose):
+    """Writes a texture. Block textures get the Neroland block style (tools/neroland_style.py), others are as drawn."""
     path = os.path.join(TEX, rel)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    im.save(path)
+    block = rel.startswith("block/")
     WRITTEN.append(("textures/" + rel, im.size, purpose))
+    if CHECK:
+        if block:
+            im = neroland_style.finish(im, os.path.splitext(os.path.basename(rel))[0], "neromaps")
+        if not _same_pixels(im, path):
+            DRIFT.append("textures/" + rel)
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if block:
+        neroland_style.save_block(im, path)
+    else:
+        im.save(path)
     return path
 
 
 def save_json(obj, base, rel, purpose):
     path = os.path.join(base, rel)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(obj, indent=2) + "\n")
+    text = json.dumps(obj, indent=2) + "\n"
     if base == MODELS:
         WRITTEN.append(("models/" + rel, None, purpose))
+    if CHECK:
+        if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
+            DRIFT.append(os.path.relpath(path, ASSETS).replace(os.sep, "/"))
+        return path
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
     return path

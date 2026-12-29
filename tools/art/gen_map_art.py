@@ -3,9 +3,10 @@
 gen_map_art.py -- every NeroMaps texture and parent model except the icon atlas (gen_map_icons.py) and sounds.
 
     python3 tools/art/gen_map_art.py           # write textures/** and models/** and tools/art/out/art_index.json
-    python3 tools/art/gen_map_art.py --check   # fail if any generated file is missing
+    python3 tools/art/gen_map_art.py --check   # write nothing; fail if a generated file is missing or differs
 
 Fixed seeds; Pillow + numpy only; no hand-edited binaries, no borrowed textures.
+Block textures are finished by tools/neroland_style.py on the way out (artlib.save).
 """
 import json
 import os
@@ -41,17 +42,17 @@ BIOME_STYLES = {
 
 
 def main():
+    artlib.CHECK = "--check" in sys.argv
     rects = art_gui.run()
     art_blocks.run()
     art_models.run()
+    if artlib.CHECK:
+        print(len(artlib.WRITTEN), "files |", "missing or different: " + ", ".join(artlib.DRIFT) if artlib.DRIFT
+              else "all up to date")
+        sys.exit(1 if artlib.DRIFT else 0)
     os.makedirs(artlib.OUT, exist_ok=True)
     index = {"files": [{"path": "assets/neromaps/" + p, "size": list(s) if s else None, "purpose": why}
                        for p, s, why in artlib.WRITTEN], "sheets": rects, "palette": HEX}
-    if "--check" in sys.argv:
-        missing = [f["path"] for f in index["files"]
-                   if not os.path.exists(os.path.join(artlib.ASSETS, f["path"][len("assets/neromaps/"):]))]
-        print(len(index["files"]), "files |", "missing: " + ", ".join(missing) if missing else "all present")
-        sys.exit(1 if missing else 0)
     with open(os.path.join(artlib.OUT, "art_index.json"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(index, indent=1) + "\n")
     with open(os.path.join(artlib.OUT, "biome_styles.json"), "w", encoding="utf-8", newline="\n") as fh:

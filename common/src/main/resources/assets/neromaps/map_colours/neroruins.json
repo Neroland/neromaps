@@ -2,27 +2,31 @@
  "version": 1,
  "blocks": {
   "neroruins:arc_grate": {
-   "rgb": "495f5f",
+   "rgb": "546e6d",
+   "tint": "none"
+  },
+  "neroruins:atmosphere_core": {
+   "rgb": "787d87",
    "tint": "none"
   },
   "neroruins:ballast_plate": {
-   "rgb": "576d6a",
+   "rgb": "637e7b",
    "tint": "none"
   },
   "neroruins:card_reader": {
-   "rgb": "5f7a78",
+   "rgb": "6d8c8a",
    "tint": "none"
   },
   "neroruins:conduit": {
-   "rgb": "4b3d3a",
+   "rgb": "574845",
    "tint": "none"
   },
   "neroruins:conduit_lock": {
-   "rgb": "34373e",
+   "rgb": "3e4149",
    "tint": "none"
   },
   "neroruins:conduit_source": {
-   "rgb": "426772",
+   "rgb": "486b77",
    "tint": "none"
   },
   "neroruins:glyph_clue": {
@@ -30,7 +34,7 @@
    "tint": "none"
   },
   "neroruins:glyph_lock": {
-   "rgb": "1d1a26",
+   "rgb": "221f2d",
    "tint": "none"
   },
   "neroruins:glyph_stone": {
@@ -38,39 +42,51 @@
    "tint": "none"
   },
   "neroruins:lattice_floor": {
-   "rgb": "1d1a26",
+   "rgb": "221f2d",
    "tint": "none"
   },
   "neroruins:latticework": {
-   "rgb": "292439",
+   "rgb": "312b43",
    "tint": "none"
   },
   "neroruins:log_terminal": {
-   "rgb": "5d8587",
+   "rgb": "669294",
+   "tint": "none"
+  },
+  "neroruins:precursor_gate_core": {
+   "rgb": "53565f",
+   "tint": "none"
+  },
+  "neroruins:precursor_gate_frame": {
+   "rgb": "4c6b79",
    "tint": "none"
   },
   "neroruins:reinforced_lattice_floor": {
-   "rgb": "1d282e",
+   "rgb": "222e35",
    "tint": "none"
   },
   "neroruins:reinforced_latticework": {
-   "rgb": "252c38",
+   "rgb": "2b3341",
    "tint": "none"
   },
   "neroruins:reinforced_rusted_survey_hull": {
-   "rgb": "586865",
+   "rgb": "667975",
    "tint": "none"
   },
   "neroruins:reinforced_survey_hull": {
-   "rgb": "566d6b",
+   "rgb": "637d7c",
+   "tint": "none"
+  },
+  "neroruins:relic_bench": {
+   "rgb": "57606b",
    "tint": "none"
   },
   "neroruins:relic_socket": {
-   "rgb": "1d1a26",
+   "rgb": "221f2d",
    "tint": "none"
   },
   "neroruins:resonance_clue": {
-   "rgb": "ad3636",
+   "rgb": "c23c3c",
    "tint": "none"
   },
   "neroruins:resonance_crystal_block": {
@@ -78,27 +94,27 @@
    "tint": "none"
   },
   "neroruins:resonance_pylon": {
-   "rgb": "241f35",
+   "rgb": "2b253f",
    "tint": "none"
   },
   "neroruins:ruin_spawner": {
-   "rgb": "557474",
+   "rgb": "628686",
    "tint": "none"
   },
   "neroruins:rusted_survey_hull": {
-   "rgb": "637673",
+   "rgb": "718884",
    "tint": "none"
   },
   "neroruins:sealed_door": {
-   "rgb": "5f7a78",
+   "rgb": "6d8c8a",
    "tint": "none"
   },
   "neroruins:survey_hull": {
-   "rgb": "5f7a78",
+   "rgb": "6d8c8a",
    "tint": "none"
   },
   "neroruins:vault_cache": {
-   "rgb": "394b4c",
+   "rgb": "425759",
    "tint": "none"
   }
  }

@@ -4,10 +4,19 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-28
 
 ### Changed
 
+- Block textures have new, slightly brighter shading, in one style shared by all Neroland mods. Every
+  block keeps its own colours. The glowing parts look the same as before.
+- Blocks of the other Neroland mods have their new shades on the map too. Blocks and Nerospace biomes that were added
+  since the last update of the map colours now have their own entries.
+- The map colours follow the latest block textures of the other Neroland mods. The seven Neroland Core ores that are
+  drawn over stone or deepslate now show as that rock with a hint of the ore, not as plain rock.
+- Requires Neroland Core 1.39.2.
+- For contributors: block textures are finished by `tools/neroland_style.py` (`--check`), and
+  `tools/art/gen_map_art.py --check` now compares every generated texture and model without writing anything.
 - For contributors: the Run, Debug and Server tasks in the workspace now build the Neroland mods they need before the game
   starts, through `tools/launch.py`, and the Fabric jars Gradle asks for whichever loader you start. They also cover
   Minecraft 26.4.1.
