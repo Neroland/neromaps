@@ -4,6 +4,12 @@ All notable changes to NeroMaps are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
+
 ## [1.6.0] - 2026-12-28
 
 ### Changed
